@@ -24,6 +24,7 @@ RUN pnpm install --frozen-lockfile --filter "@b-calendar/web..."
 RUN pnpm --filter @b-calendar/web build
 
 FROM node:24-slim
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=3000 STORAGE=postgres WEB_ROOT=/app/web MEDIA_DIR=/app/data/media
 WORKDIR /app
 COPY --from=api --chown=node:node /out .
