@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type {
   AuthConfigResponseDto,
   MeResponseDto,
@@ -473,6 +473,8 @@ function CalendarEditor({
   const [now, setNow] = useState(() => Date.now());
   const [chosen, setChosen] = useState<Step | null>(() => parseStep(location.search));
   const [publishing, setPublishing] = useState(false);
+  // Where a finger went down on the door, to swipe to the next or the previous one.
+  const swipe = useRef<{ readonly x: number; readonly y: number } | null>(null);
 
   const load = useCallback(() => {
     admin.calendar(calendarId).then(setDetails, (caught: unknown) => {
@@ -595,6 +597,69 @@ function CalendarEditor({
   const door =
     typeof step === 'string' ? undefined : doors.find((candidate) => candidate.id === step.door);
 
+  const tiles = (
+    <>
+      {steps.map((candidate) => {
+        const active = sameStep(candidate, step);
+        const railDoor =
+          typeof candidate === 'string'
+            ? undefined
+            : doors.find((item) => item.id === candidate.door);
+        // Ready: a hatch with a title and a photo; sharing once her phone gets notifications.
+        const missing =
+          railDoor === undefined
+            ? null
+            : railDoor.content.title.trim() === ''
+              ? 'mangler tittel'
+              : railDoor.content.imageUrl === null
+                ? 'mangler bilde'
+                : null;
+        const done =
+          (railDoor !== undefined && missing === null) ||
+          (candidate === 'share' && details.subscriberCount > 0);
+        return (
+          <button
+            key={stepParam(candidate)}
+            className={`rail__tile${active ? ' rail__tile--active' : ''}${done ? ' rail__tile--done' : ''}${railDoor?.content.imageUrl != null ? ' rail__tile--photo' : ''}`}
+            title={missing ?? undefined}
+            onClick={() => {
+              go(candidate);
+            }}
+            aria-current={active ? 'step' : undefined}
+            ref={(element) => {
+              // Keep the door being edited in view in the phone's dock.
+              if (active && element?.closest('.rail--dock') != null) {
+                element.scrollIntoView({ inline: 'center', block: 'nearest' });
+              }
+            }}
+          >
+            {railDoor?.content.imageUrl != null && (
+              <img className="rail__photo" src={railDoor.content.imageUrl} alt="" />
+            )}
+            <span className="rail__label">
+              {candidate === 'setup'
+                ? 'Oppsett'
+                : candidate === 'share'
+                  ? 'Del'
+                  : `Luke ${String(railDoor?.number ?? '')}`}
+            </span>
+            {done && <span className="rail__done">✓</span>}
+            {(railDoor?.featured === true || railDoor?.hidden === true) && (
+              <span
+                className="rail__bow"
+                aria-label={railDoor.hidden ? 'Hemmelig luke' : 'Spesiell luke'}
+              >
+                {railDoor.hidden ? '🤫' : '🎀'}
+              </span>
+            )}
+          </button>
+        );
+      })}
+      <button className="rail__tile rail__tile--add" onClick={addDoor}>
+        <span className="rail__label">＋ Ny luke</span>
+      </button>
+    </>
+  );
   return (
     <div className="wizard">
       <header className="wizard__top">
@@ -605,7 +670,7 @@ function CalendarEditor({
             navigate(`/admin/${calendar.id}/preview`);
           }}
         >
-          👀 Forhåndsvis kalenderen
+          👀 Forhåndsvis
         </button>
       </header>
 
@@ -626,63 +691,38 @@ function CalendarEditor({
       </div>
       {error !== null && <p className="error">{error}</p>}
 
-      <nav className="rail" aria-label="Steg">
-        {steps.map((candidate) => {
-          const active = sameStep(candidate, step);
-          const railDoor =
-            typeof candidate === 'string'
-              ? undefined
-              : doors.find((item) => item.id === candidate.door);
-          // Ready: a hatch with a title and a photo; sharing once her phone gets notifications.
-          const missing =
-            railDoor === undefined
-              ? null
-              : railDoor.content.title.trim() === ''
-                ? 'mangler tittel'
-                : railDoor.content.imageUrl === null
-                  ? 'mangler bilde'
-                  : null;
-          const done =
-            (railDoor !== undefined && missing === null) ||
-            (candidate === 'share' && details.subscriberCount > 0);
-          return (
-            <button
-              key={stepParam(candidate)}
-              className={`rail__tile${active ? ' rail__tile--active' : ''}${done ? ' rail__tile--done' : ''}${railDoor?.content.imageUrl != null ? ' rail__tile--photo' : ''}`}
-              title={missing ?? undefined}
-              onClick={() => {
-                go(candidate);
-              }}
-              aria-current={active ? 'step' : undefined}
-            >
-              {railDoor?.content.imageUrl != null && (
-                <img className="rail__photo" src={railDoor.content.imageUrl} alt="" />
-              )}
-              <span className="rail__label">
-                {candidate === 'setup'
-                  ? 'Oppsett'
-                  : candidate === 'share'
-                    ? 'Del'
-                    : `Luke ${String(railDoor?.number ?? '')}`}
-              </span>
-              {done && <span className="rail__done">✓</span>}
-              {(railDoor?.featured === true || railDoor?.hidden === true) && (
-                <span
-                  className="rail__bow"
-                  aria-label={railDoor.hidden ? 'Hemmelig luke' : 'Spesiell luke'}
-                >
-                  {railDoor.hidden ? '🤫' : '🎀'}
-                </span>
-              )}
-            </button>
-          );
-        })}
-        <button className="rail__tile rail__tile--add" onClick={addDoor}>
-          <span className="rail__label">＋ Ny luke</span>
-        </button>
+      <nav className="rail rail--top" aria-label="Steg">
+        {tiles}
       </nav>
 
-      <section className="wizard__stage" key={stepParam(step)}>
+      <section
+        className="wizard__stage"
+        key={stepParam(step)}
+        onTouchStart={(event) => {
+          const touch = event.touches[0];
+          const target = event.target as HTMLElement;
+          swipe.current =
+            touch === undefined || target.closest('input, textarea, select, .rail') !== null
+              ? null
+              : { x: touch.clientX, y: touch.clientY };
+        }}
+        onTouchEnd={(event) => {
+          const start = swipe.current;
+          const touch = event.changedTouches[0];
+          swipe.current = null;
+          if (start === null || touch === undefined) {
+            return;
+          }
+          const dx = touch.clientX - start.x;
+          if (Math.abs(dx) < 80 || Math.abs(touch.clientY - start.y) > 50) {
+            return;
+          }
+          const target = dx < 0 ? following : previous;
+          if (target !== undefined) {
+            go(target);
+          }
+        }}
+      >
         {step === 'setup' && (
           <div className="door-form">
             <h2 className="door-form__title">⚙️ Oppsett</h2>
@@ -826,6 +866,9 @@ function CalendarEditor({
       </section>
 
       <footer className="wizard__nav">
+        <nav className="rail rail--dock" aria-label="Luker">
+          {tiles}
+        </nav>
         {details.unpublishedChanges && (
           <div className="unpublished" role="status">
             <span>✏️ Upubliserte endringer – ingen ser dem før du publiserer.</span>

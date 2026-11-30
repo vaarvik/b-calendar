@@ -2318,3 +2318,154 @@ button {
   position: relative;
   z-index: 41;
 }
+
+/* The admin on a phone, like Kahoot: a compact top, the door in the middle, the doors in a dock
+   at the bottom with ＋ and Publiser; swipe the door sideways for the next or the previous one. */
+.rail--dock {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .wizard {
+    gap: 12px;
+  }
+
+  .wizard__top {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .wizard__name {
+    overflow: hidden;
+    font-size: 1.35rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wizard__top .button {
+    flex: 0 0 auto;
+    padding: 8px 12px;
+    font-size: 0.85rem;
+  }
+
+  .publish {
+    padding: 8px 10px 8px 14px;
+    font-size: 0.82rem;
+  }
+
+  .publish .button {
+    padding: 8px 14px;
+  }
+
+  .rail--top,
+  .admin__who {
+    display: none;
+  }
+
+  .rail--dock {
+    display: flex;
+    order: -1;
+    flex-basis: 100%;
+    gap: 6px;
+    padding: 6px 2px;
+  }
+
+  .rail--dock .rail__tile {
+    width: 58px;
+    height: 58px;
+    border-radius: 10px;
+    font-size: 0.72rem;
+  }
+
+  .wizard__nav {
+    gap: 8px;
+    padding: 6px 0 calc(env(safe-area-inset-bottom) + 8px);
+    border-top: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(12px);
+  }
+
+  .wizard__nav > .button,
+  .wizard__count {
+    display: none;
+  }
+
+  .publish--pending {
+    display: none;
+  }
+
+  .unpublished {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .unpublished span {
+    display: none;
+  }
+
+  .unpublished .button {
+    flex: 1;
+  }
+
+  .unpublished .button::before {
+    content: '✏️ ';
+  }
+
+  .door-form {
+    padding: 14px;
+  }
+
+  .activity-editor__kinds {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* Activity kinds as Kahoot-like tiles. */
+.activity-editor__kinds .chip {
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  text-align: left;
+}
+
+.activity-editor__kinds .chip:nth-child(2) {
+  background: color-mix(in srgb, #e8546b 28%, transparent);
+}
+
+.activity-editor__kinds .chip:nth-child(3) {
+  background: color-mix(in srgb, #4f8de8 28%, transparent);
+}
+
+.activity-editor__kinds .chip:nth-child(4) {
+  background: color-mix(in srgb, #f3c74a 28%, transparent);
+}
+
+.activity-editor__kinds .chip:nth-child(5) {
+  background: color-mix(in srgb, #4fbf7f 28%, transparent);
+}
+
+.activity-editor__kinds .chip:nth-child(6) {
+  background: color-mix(in srgb, #b46be8 28%, transparent);
+}
+
+/* The door strip scrolls inside its column instead of widening the page. */
+.admin,
+.wizard {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.member__head {
+  flex-wrap: wrap;
+}
+
+.member__head .member__name {
+  flex: 1 1 140px;
+  width: auto;
+}
+
+.member__head .member__group {
+  flex: 0 1 8em;
+}
