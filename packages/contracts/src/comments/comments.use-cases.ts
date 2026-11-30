@@ -70,3 +70,33 @@ export interface AddGiverDoorComment {
    */
   execute(input: AddGiverDoorCommentInput): Promise<DoorComment>;
 }
+
+export interface OwnDoorCommentInput extends DoorCommentsInput {
+  readonly commentId: CommentId;
+}
+
+/** A member changes their own comment's text. */
+export interface EditDoorComment {
+  /**
+   * @throws NotFoundError when the comment is not theirs behind that door.
+   * @throws WatchOnlyError on the follower link.
+   * @throws ValidationError when the text is empty or too long.
+   * @throws UnauthenticatedError, DoorLockedError as ListDoorComments.
+   */
+  execute(input: OwnDoorCommentInput & { readonly text: string }): Promise<DoorComment>;
+}
+
+/** A member removes their own comment. */
+export interface RemoveOwnDoorComment {
+  /** @throws as EditDoorComment. */
+  execute(input: OwnDoorCommentInput): Promise<void>;
+}
+
+/** The giver changes one of their own comments. */
+export interface EditGiverDoorComment {
+  /**
+   * @throws NotFoundError when no giver's comment has this id.
+   * @throws ValidationError when the text is empty or too long.
+   */
+  execute(input: { readonly commentId: CommentId; readonly text: string }): Promise<DoorComment>;
+}

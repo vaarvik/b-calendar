@@ -35,6 +35,14 @@ export class InMemoryDoorCommentRepository implements DoorCommentReader, DoorCom
     return Promise.resolve();
   }
 
+  public save(comment: DoorComment): Promise<void> {
+    if (!this.rows.has(comment.id)) {
+      return Promise.reject(new NotFoundError('DoorComment', comment.id));
+    }
+    this.rows.set(comment.id, structuredClone(comment));
+    return Promise.resolve();
+  }
+
   public remove(id: CommentId): Promise<void> {
     if (!this.rows.delete(id)) {
       return Promise.reject(new NotFoundError('DoorComment', id));

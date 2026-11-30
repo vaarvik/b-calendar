@@ -67,6 +67,7 @@ export class TestData {
       memberId: null,
       text: 'Gleder meg!',
       createdAt: T0,
+      editedAt: null,
       ...overrides,
     };
   }

@@ -23,6 +23,15 @@ export interface CalendarClient {
     number: number,
     comment: AddDoorCommentRequestDto,
   ): Promise<DoorCommentDto>;
+  /** A member changes their own comment. */
+  editComment(
+    access: CalendarAccess,
+    number: number,
+    commentId: string,
+    text: string,
+  ): Promise<DoorCommentDto>;
+  /** A member removes their own comment. */
+  removeComment(access: CalendarAccess, number: number, commentId: string): Promise<void>;
   /** The reactions behind an opened door. */
   reactions(access: CalendarAccess, number: number): Promise<DoorReactionsResponseDto>;
   /** A member's emoji on the door or a comment, or taken back; the door's reactions after. */

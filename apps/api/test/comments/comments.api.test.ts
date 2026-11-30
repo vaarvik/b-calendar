@@ -149,4 +149,44 @@ describe('comments behind a door over HTTP', () => {
     expect(after.json<DoorCommentsResponseDto>().comments).toEqual([]);
     expect(anonymous.statusCode).toBe(401);
   });
+
+  it('lets a member change and remove their own comment, and the giver change theirs', async () => {
+    const created = (await post(member.key, 1, { text: 'Hei' })).json<{ id: string }>();
+    const url = `/v1/calendars/ida-30/doors/1/comments/${created.id}`;
+    const auth = api.adminHeaders();
+    const doorId = (
+      await api.app.inject({ url: `/v1/admin/calendars/${calendar.id}`, headers: auth })
+    ).json<{ doors: { id: string }[] }>().doors[0]?.id;
+    const givers = await api.app.inject({
+      method: 'POST',
+      url: `/v1/admin/doors/${String(doorId)}/comments`,
+      headers: auth,
+      payload: { author: 'Johann', text: 'Kos deg' },
+    });
+
+    const edited = await api.app.inject({
+      method: 'PUT',
+      url,
+      headers: { 'x-access-key': member.key },
+      payload: { text: 'Hei igjen' },
+    });
+    const giverEdited = await api.app.inject({
+      method: 'PUT',
+      url: `/v1/admin/comments/${givers.json<{ id: string }>().id}`,
+      headers: auth,
+      payload: { text: 'Kos dere' },
+    });
+    const removed = await api.app.inject({
+      method: 'DELETE',
+      url,
+      headers: { 'x-access-key': member.key },
+    });
+
+    expect(edited.json()).toMatchObject({
+      text: 'Hei igjen',
+      editedAt: expect.any(String) as unknown,
+    });
+    expect(giverEdited.json()).toMatchObject({ text: 'Kos dere' });
+    expect(removed.statusCode).toBe(204);
+  });
 });

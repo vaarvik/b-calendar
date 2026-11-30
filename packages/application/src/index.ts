@@ -42,3 +42,6 @@ export * from './activities/view-activity.use-case.js';
 export * from './activities/view-giver-activity.use-case.js';
 export * from './members/set-member-group.use-case.js';
 export * from './notifications/push-member.notifier.js';
+export * from './comments/edit-door-comment.use-case.js';
+export * from './comments/edit-giver-door-comment.use-case.js';
+export * from './comments/remove-own-door-comment.use-case.js';

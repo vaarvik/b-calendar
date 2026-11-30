@@ -2123,3 +2123,198 @@ button {
   width: 7.5em;
   min-width: 0;
 }
+
+/* Comments the way Messenger shows them: own on the right, reactions on the bubble's corner. */
+.bubble {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  max-width: 85%;
+  justify-self: start;
+}
+
+.bubble--mine {
+  justify-items: end;
+  justify-self: end;
+}
+
+.bubble--reacted {
+  margin-bottom: 10px;
+}
+
+.bubble__author {
+  padding: 0 12px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.bubble__wrap {
+  position: relative;
+  max-width: 100%;
+}
+
+.bubble__body {
+  padding: 8px 12px;
+  border-radius: 18px 18px 18px 4px;
+  background: var(--surface-strong);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  cursor: default;
+}
+
+.bubble--mine .bubble__body {
+  border-radius: 18px 18px 4px 18px;
+  background: color-mix(in srgb, var(--accent-2) 55%, transparent);
+}
+
+.bubble--giver .bubble__body {
+  border: 1px solid var(--accent);
+}
+
+.bubble__badge {
+  position: absolute;
+  right: -6px;
+  bottom: -14px;
+  display: inline-flex;
+  gap: 1px;
+  align-items: center;
+  padding: 1px 6px;
+  border: 2px solid var(--bg-2);
+  border-radius: 999px;
+  background: var(--bg-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  cursor: pointer;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
+
+.bubble--mine .bubble__badge {
+  right: auto;
+  left: -6px;
+}
+
+.bubble__badge-count {
+  margin-left: 3px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.bubble__meta {
+  padding: 0 12px;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+
+.bubble--reacted .bubble__meta {
+  padding-top: 10px;
+}
+
+.bubble__who {
+  padding: 0 12px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.bubble__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  border: 0;
+  background: rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.bubble__menu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 41;
+  display: grid;
+  gap: 8px;
+  animation: reaction-picker 0.18s ease-out;
+}
+
+.bubble--mine .bubble__menu {
+  right: 0;
+  left: auto;
+  justify-items: end;
+}
+
+.bubble__emojis {
+  display: flex;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: var(--bg-2);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.bubble__emoji {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.45rem;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.bubble__emoji:hover,
+.bubble__emoji:focus-visible {
+  transform: scale(1.25);
+}
+
+.bubble__emoji--mine {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.bubble__actions {
+  display: grid;
+  min-width: 170px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--bg-2);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+}
+
+.bubble__actions button {
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.bubble__actions button:last-child {
+  border-bottom: 0;
+}
+
+.bubble__danger {
+  color: var(--accent-2) !important;
+}
+
+.bubble__edit {
+  display: grid;
+  gap: 6px;
+  min-width: min(260px, 70vw);
+}
+
+.bubble__edit-actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.bubble--menu .bubble__body {
+  position: relative;
+  z-index: 41;
+}

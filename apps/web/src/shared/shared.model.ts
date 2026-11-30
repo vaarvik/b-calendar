@@ -31,6 +31,12 @@ export interface RecipientCopy {
   readonly giver: string;
   /** Under the comments on the follower link. */
   readonly watchOnly: string;
+  readonly edit: string;
+  readonly remove: string;
+  readonly save: string;
+  readonly cancel: string;
+  readonly edited: string;
+  readonly removeConfirm: string;
   readonly activity: ActivityCopy;
   /** Over a door's song. */
   readonly songForYou: string;
@@ -97,6 +103,12 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     react: 'Reager',
     giver: 'Giveren 🎁',
     watchOnly: '👀 Du følger med, så du kan lese, men ikke skrive eller reagere.',
+    edit: 'Rediger',
+    remove: 'Slett',
+    save: 'Lagre',
+    cancel: 'Avbryt',
+    edited: 'redigert',
+    removeConfirm: 'Slette kommentaren?',
     activity: {
       answered: (count, of) => `${String(count)} av ${String(of)} har svart`,
       revealsAt: (when) => `Svarene kommer ${when}`,
@@ -160,6 +172,12 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     react: 'React',
     giver: 'The giver 🎁',
     watchOnly: '👀 You are following along: you can read, not write or react.',
+    edit: 'Edit',
+    remove: 'Delete',
+    save: 'Save',
+    cancel: 'Cancel',
+    edited: 'edited',
+    removeConfirm: 'Delete the comment?',
     activity: {
       answered: (count, of) => `${String(count)} of ${String(of)} have answered`,
       revealsAt: (when) => `Answers come out ${when}`,

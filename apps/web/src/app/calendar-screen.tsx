@@ -311,6 +311,7 @@ export function CalendarScreen({ slug }: { readonly slug: string }) {
             access={access}
             number={shown.number}
             viewer={calendar.viewer}
+            memberId={calendar.memberId}
             copy={copy}
           />
         </DoorSheet>

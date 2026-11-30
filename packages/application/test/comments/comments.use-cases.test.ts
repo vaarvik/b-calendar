@@ -1,6 +1,9 @@
 import {
   AddDoorCommentUseCase,
   AddGiverDoorCommentUseCase,
+  EditDoorCommentUseCase,
+  EditGiverDoorCommentUseCase,
+  RemoveOwnDoorCommentUseCase,
   KeyCalendarAccessAuthenticator,
   ListAdminDoorCommentsUseCase,
   ListDoorCommentsUseCase,
@@ -77,6 +80,9 @@ async function setup() {
       validator,
     ),
     list: new ListDoorCommentsUseCase(locator, comments),
+    edit: new EditDoorCommentUseCase(locator, comments, comments, clock, validator),
+    removeOwn: new RemoveOwnDoorCommentUseCase(locator, comments, comments),
+    editGiver: new EditGiverDoorCommentUseCase(comments, comments, clock, validator),
     listAdmin: new ListAdminDoorCommentsUseCase(comments),
     remove: new RemoveDoorCommentUseCase(comments),
   };
@@ -203,5 +209,53 @@ describe('AddGiverDoorComment', () => {
     await expect(
       giver.execute({ doorId: open.id, author: ' ', text: 'Hei' }),
     ).rejects.toBeInstanceOf(ValidationError);
+  });
+});
+
+describe('EditDoorComment and RemoveOwnDoorComment', () => {
+  it('lets a member change and remove their own comment, and nobody else’s', async () => {
+    const { add, giver, edit, removeOwn, list, hers, followers, clock, open } = await setup();
+    const mine = await add.execute({ ...hers, number: 1, text: 'Hei' });
+    const givers = await giver.execute({ doorId: open.id, author: 'Johann', text: 'Kos deg' });
+    clock.set(hoursAfter(T0, 1));
+
+    await expect(
+      edit.execute({ ...hers, number: 1, commentId: mine.id, text: ' Hei igjen ' }),
+    ).resolves.toEqual({ ...mine, text: 'Hei igjen', editedAt: hoursAfter(T0, 1) });
+    await expect(
+      edit.execute({ ...hers, number: 1, commentId: givers.id, text: 'Nei' }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    await expect(
+      edit.execute({ ...followers, number: 1, commentId: mine.id, text: 'Nei' }),
+    ).rejects.toBeInstanceOf(WatchOnlyError);
+    await expect(
+      edit.execute({ ...hers, number: 1, commentId: mine.id, text: ' ' }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      removeOwn.execute({ ...followers, number: 1, commentId: mine.id }),
+    ).rejects.toBeInstanceOf(WatchOnlyError);
+    await expect(
+      removeOwn.execute({ ...hers, number: 1, commentId: givers.id }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    await removeOwn.execute({ ...hers, number: 1, commentId: mine.id });
+    await expect(list.execute({ ...hers, number: 1 })).resolves.toEqual([givers]);
+  });
+});
+
+describe('EditGiverDoorComment', () => {
+  it('lets the giver change their own comments only', async () => {
+    const { add, giver, editGiver, hers, open, clock } = await setup();
+    const givers = await giver.execute({ doorId: open.id, author: 'Johann', text: 'Kos deg' });
+    const hersComment = await add.execute({ ...hers, number: 1, text: 'Hei' });
+    clock.set(hoursAfter(T0, 2));
+
+    await expect(editGiver.execute({ commentId: givers.id, text: 'Kos dere' })).resolves.toEqual({
+      ...givers,
+      text: 'Kos dere',
+      editedAt: hoursAfter(T0, 2),
+    });
+    await expect(
+      editGiver.execute({ commentId: hersComment.id, text: 'Nei' }),
+    ).rejects.toBeInstanceOf(NotFoundError);
   });
 });

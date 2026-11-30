@@ -30,6 +30,7 @@ export class ViewCalendarUseCase implements ViewCalendar {
     return {
       viewer: viewer.kind,
       name: viewer.kind === 'member' ? viewer.member.name : null,
+      memberId: viewer.kind === 'member' ? viewer.member.id : null,
       slug: calendar.slug,
       title: calendar.title,
       theme: calendar.theme,

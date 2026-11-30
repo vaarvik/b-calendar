@@ -89,6 +89,7 @@ export interface DoorCommentsTable {
   member_id: string | null;
   text: string;
   created_at: Date;
+  edited_at: Date | null;
 }
 
 export interface ActivityAnswersTable {

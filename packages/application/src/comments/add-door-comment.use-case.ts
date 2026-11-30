@@ -35,6 +35,7 @@ export class AddDoorCommentUseCase implements AddDoorComment {
       memberId: viewer.member.id,
       text,
       createdAt: this.clock.now(),
+      editedAt: null,
     };
     await this.comments.create(comment);
     // The door has opened (the locator saw to that), so telling the others gives nothing away.

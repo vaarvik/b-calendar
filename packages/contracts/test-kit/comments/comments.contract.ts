@@ -73,6 +73,20 @@ export function describeDoorCommentRepositoryContract(
       await expect(fixture.current.writer.create(comment)).rejects.toBeInstanceOf(ConflictError);
     });
 
+    it('changes a comment’s text, and throws NotFoundError for an unknown one', async () => {
+      const data = new TestData();
+      const comment = data.comment(await door(data));
+      await fixture.current.writer.create(comment);
+      const edited = { ...comment, text: 'Rettet 🎉', editedAt: hoursAfter(T0, 1) };
+
+      await fixture.current.writer.save(edited);
+
+      await expect(fixture.current.reader.getById(comment.id)).resolves.toEqual(edited);
+      await expect(
+        fixture.current.writer.save(data.comment(comment.doorId)),
+      ).rejects.toBeInstanceOf(NotFoundError);
+    });
+
     it('removes a comment, and throws NotFoundError when it is already gone', async () => {
       const data = new TestData();
       const comment = data.comment(await door(data));

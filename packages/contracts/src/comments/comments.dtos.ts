@@ -16,6 +16,7 @@ export interface DoorCommentDto {
   readonly memberId: string | null;
   readonly text: string;
   readonly createdAt: string;
+  readonly editedAt: string | null;
 }
 
 export const DoorCommentDtoSchema: z.ZodType<DoorCommentDto> = z.object({
@@ -25,6 +26,7 @@ export const DoorCommentDtoSchema: z.ZodType<DoorCommentDto> = z.object({
   memberId: z.string().nullable(),
   text: z.string(),
   createdAt: z.string(),
+  editedAt: z.string().nullable().default(null),
 });
 
 export interface DoorCommentsResponseDto {
@@ -49,4 +51,13 @@ export const AddDoorCommentRequestDtoSchema: z.ZodType<AddDoorCommentRequestDto>
   author: z.string().max(100).exactOptional(),
   text: z.string().max(2000),
   endpoint: z.string().max(2000).exactOptional(),
+});
+
+/** A comment's new text. */
+export interface EditDoorCommentRequestDto {
+  readonly text: string;
+}
+
+export const EditDoorCommentRequestDtoSchema: z.ZodType<EditDoorCommentRequestDto> = z.object({
+  text: z.string().max(2000),
 });

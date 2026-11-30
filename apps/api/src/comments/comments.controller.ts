@@ -5,6 +5,7 @@ import {
   DoorCommentDtoSchema,
   DoorCommentsResponseDtoSchema,
   DoorIdSchema,
+  EditDoorCommentRequestDtoSchema,
   UnauthenticatedError,
 } from '@b-calendar/contracts';
 import type {
@@ -45,6 +46,9 @@ export class CommentsController implements HttpController {
       listDoorComments,
       listAdminDoorComments,
       removeDoorComment,
+      editDoorComment,
+      removeOwnDoorComment,
+      editGiverDoorComment,
     } = this.useCases;
 
     app.get('/v1/calendars/:slug/doors/:number/comments', async (request, reply) => {
@@ -60,6 +64,28 @@ export class CommentsController implements HttpController {
       const body = this.validator.validate(AddDoorCommentRequestDtoSchema, request.body);
       const comment = await addDoorComment.execute({ ...this.door(request), ...body });
       return reply.status(201).send(DoorCommentDtoSchema.parse(this.dtos.comment(comment)));
+    });
+
+    app.put('/v1/calendars/:slug/doors/:number/comments/:commentId', async (request) => {
+      const { commentId } = this.validator.validate(CommentParamsSchema, request.params);
+      const { text } = this.validator.validate(EditDoorCommentRequestDtoSchema, request.body);
+      const comment = await editDoorComment.execute({ ...this.door(request), commentId, text });
+      return DoorCommentDtoSchema.parse(this.dtos.comment(comment));
+    });
+
+    app.delete('/v1/calendars/:slug/doors/:number/comments/:commentId', async (request, reply) => {
+      const { commentId } = this.validator.validate(CommentParamsSchema, request.params);
+      await removeOwnDoorComment.execute({ ...this.door(request), commentId });
+      return reply.status(204).send();
+    });
+
+    app.put('/v1/admin/comments/:commentId', async (request) => {
+      const owner = this.admin.requireAdmin(request);
+      const { commentId } = this.validator.validate(CommentParamsSchema, request.params);
+      await this.ownership.comment(owner, commentId);
+      const { text } = this.validator.validate(EditDoorCommentRequestDtoSchema, request.body);
+      const comment = await editGiverDoorComment.execute({ commentId, text });
+      return DoorCommentDtoSchema.parse(this.dtos.comment(comment));
     });
 
     app.get('/v1/admin/doors/:doorId/comments', async (request) => {

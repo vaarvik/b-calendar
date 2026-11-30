@@ -36,6 +36,7 @@ export class AddGiverDoorCommentUseCase implements AddGiverDoorComment {
       memberId: null,
       text,
       createdAt: now,
+      editedAt: null,
     };
     await this.comments.create(comment);
     // Before the door opens the comment waits quietly; a notification would give the door away.

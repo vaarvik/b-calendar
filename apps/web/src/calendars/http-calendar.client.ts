@@ -77,6 +77,29 @@ export class HttpCalendarClient implements CalendarClient {
     });
   }
 
+  public editComment(
+    access: CalendarAccess,
+    number: number,
+    commentId: string,
+    text: string,
+  ): Promise<DoorCommentDto> {
+    return this.http.request({
+      method: 'PUT',
+      path: `${this.base(access)}/doors/${String(number)}/comments/${commentId}`,
+      headers: this.headers(access),
+      body: { text },
+      schema: DoorCommentDtoSchema,
+    });
+  }
+
+  public removeComment(access: CalendarAccess, number: number, commentId: string): Promise<void> {
+    return this.http.request({
+      method: 'DELETE',
+      path: `${this.base(access)}/doors/${String(number)}/comments/${commentId}`,
+      headers: this.headers(access),
+    });
+  }
+
   public reactions(access: CalendarAccess, number: number): Promise<DoorReactionsResponseDto> {
     return this.http.request({
       path: `${this.base(access)}/doors/${String(number)}/reactions`,

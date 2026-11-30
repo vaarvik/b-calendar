@@ -207,6 +207,15 @@ export class HttpAdminClient implements AdminClient {
     });
   }
 
+  public editComment(commentId: string, text: string): Promise<DoorCommentDto> {
+    return this.send({
+      method: 'PUT',
+      path: `/v1/admin/comments/${commentId}`,
+      body: { text },
+      schema: DoorCommentDtoSchema,
+    });
+  }
+
   public removeComment(commentId: string): Promise<void> {
     return this.send({ method: 'DELETE', path: `/v1/admin/comments/${commentId}` });
   }

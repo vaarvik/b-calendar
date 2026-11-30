@@ -14,5 +14,7 @@ export interface DoorCommentWriter {
   /** @throws ConflictError when the id is taken. */
   create(comment: DoorComment): Promise<void>;
   /** @throws NotFoundError when no comment has this id. */
+  save(comment: DoorComment): Promise<void>;
+  /** @throws NotFoundError when no comment has this id. */
   remove(id: CommentId): Promise<void>;
 }

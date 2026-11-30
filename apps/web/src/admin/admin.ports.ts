@@ -72,6 +72,8 @@ export interface AdminClient {
   /** A published door's comments, oldest first. */
   doorComments(doorId: string): Promise<readonly DoorCommentDto[]>;
   removeComment(commentId: string): Promise<void>;
+  /** Changes one of the giver's own comments. */
+  editComment(commentId: string, text: string): Promise<DoorCommentDto>;
   /** The giver's comment behind a published door, also one that has not opened. */
   addComment(doorId: string, comment: AddDoorCommentRequestDto): Promise<DoorCommentDto>;
   /** A published door's reactions, as the giver sees them. */

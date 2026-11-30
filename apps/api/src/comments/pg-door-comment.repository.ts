@@ -51,6 +51,7 @@ export class PgDoorCommentRepository implements DoorCommentReader, DoorCommentWr
       memberId: row.member_id as MemberId | null,
       text: row.text,
       createdAt: row.created_at,
+      editedAt: row.edited_at,
     };
   }
 
@@ -66,10 +67,22 @@ export class PgDoorCommentRepository implements DoorCommentReader, DoorCommentWr
           member_id: comment.memberId,
           text: comment.text,
           created_at: comment.createdAt,
+          edited_at: comment.editedAt,
         })
         .execute();
     } catch (error) {
       throw this.errors.translate(error);
+    }
+  }
+
+  public async save(comment: DoorComment): Promise<void> {
+    const result = await this.db
+      .updateTable('door_comments')
+      .set({ text: comment.text, edited_at: comment.editedAt })
+      .where('id', '=', comment.id)
+      .executeTakeFirst();
+    if (result.numUpdatedRows === 0n) {
+      throw new NotFoundError('DoorComment', comment.id);
     }
   }
 

@@ -1,6 +1,6 @@
 import type { DoorPreview, RecipientDoor } from '../doors/doors.model.js';
 import type { Member } from '../members/members.model.js';
-import type { CalendarId, AccountId } from '../shared/shared.model.js';
+import type { AccountId, CalendarId, MemberId } from '../shared/shared.model.js';
 import type {
   Calendar,
   CalendarAccess,
@@ -97,6 +97,8 @@ export interface RecipientCalendar {
   readonly viewer: CalendarViewerKind;
   /** The member's name, for the greeting; null on the follower link. */
   readonly name: string | null;
+  /** The member's id, so their own comments show as theirs; null on the follower link. */
+  readonly memberId: MemberId | null;
   readonly slug: string;
   readonly title: string;
   readonly theme: CalendarTheme;

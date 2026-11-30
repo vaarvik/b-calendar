@@ -71,6 +71,7 @@ export const CalendarDetailsResponseDtoSchema: z.ZodType<CalendarDetailsResponse
 export interface RecipientCalendarResponseDto {
   readonly viewer: CalendarViewerKind;
   readonly name: string | null;
+  readonly memberId: string | null;
   /**
    * The same, as app versions from before members read it: a Home Screen app resumed without
    * reloading still runs the old bundle. Remove in December 2026.
@@ -89,6 +90,7 @@ export const RecipientCalendarResponseDtoSchema: z.ZodType<RecipientCalendarResp
   {
     viewer: z.enum(CALENDAR_VIEWER_KINDS),
     name: z.string().nullable(),
+    memberId: z.string().nullable().default(null),
     role: z.enum(['recipient', 'follower']),
     recipientName: z.string(),
     slug: z.string(),

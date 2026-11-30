@@ -43,6 +43,9 @@ import {
   SetMemberGroupUseCase,
   ViewActivityUseCase,
   ViewGiverActivityUseCase,
+  EditDoorCommentUseCase,
+  EditGiverDoorCommentUseCase,
+  RemoveOwnDoorCommentUseCase,
 } from '@b-calendar/application';
 import type {
   AccountLimits,
@@ -676,6 +679,20 @@ export class CompositionRoot {
             listDoorComments: new ListDoorCommentsUseCase(openedDoors, comments),
             listAdminDoorComments: new ListAdminDoorCommentsUseCase(comments),
             removeDoorComment: new RemoveDoorCommentUseCase(comments),
+            editDoorComment: new EditDoorCommentUseCase(
+              openedDoors,
+              comments,
+              comments,
+              clock,
+              validator,
+            ),
+            removeOwnDoorComment: new RemoveOwnDoorCommentUseCase(openedDoors, comments, comments),
+            editGiverDoorComment: new EditGiverDoorCommentUseCase(
+              comments,
+              comments,
+              clock,
+              validator,
+            ),
           },
           admin,
           ownership,

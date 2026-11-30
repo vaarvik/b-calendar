@@ -8,11 +8,13 @@ import type {
   ReactionEmoji,
 } from '@b-calendar/contracts';
 import { useServices } from '../app/services';
+import { CommentBubble } from './comment-bubble';
+import type { BubbleCopy } from './comment-bubble';
 import { ReactionBar } from './reaction-bar';
 import type { ReactionCopy } from './reaction-bar';
 
 /** The words of the comment section, in her language on her calendar, Norwegian in the admin. */
-export interface CommentsCopy extends ReactionCopy {
+export interface CommentsCopy extends ReactionCopy, BubbleCopy {
   readonly comments: string;
   readonly noComments: string;
   readonly writeComment: string;
@@ -41,8 +43,13 @@ interface DoorCommentsProps {
    * member's link writes with the member's name).
    */
   readonly nameKey: string | null;
-  /** The admin can remove comments. */
-  readonly onRemove?: (comment: DoorCommentDto) => Promise<void>;
+  /** Whether whoever is looking wrote it: on the right, and theirs to edit. */
+  readonly isMine: (comment: DoorCommentDto) => boolean;
+  /** Changes a comment's text; offered on one's own. */
+  readonly onEdit: ((comment: DoorCommentDto, text: string) => Promise<DoorCommentDto>) | null;
+  /** Removes a comment; offered where `canRemove`. */
+  readonly onRemove: ((comment: DoorCommentDto) => Promise<void>) | null;
+  readonly canRemove: (comment: DoorCommentDto) => boolean;
   /** Shown above the field, e.g. for the giver on a door that has not opened. */
   readonly hint?: string;
   /** Shown instead of the field when there is none. */
@@ -59,7 +66,10 @@ export function DoorComments({
   add,
   reactions,
   nameKey,
+  isMine,
+  onEdit,
   onRemove,
+  canRemove,
   hint,
   watchOnly,
 }: DoorCommentsProps) {
@@ -129,45 +139,40 @@ export function DoorComments({
         <p className="comments__empty">{copy.noComments}</p>
       )}
       <ul className="comments__list">
-        {comments?.map((comment) => (
-          <li
-            key={comment.id}
-            className={`comments__item comments__item--${comment.memberId === null ? comment.role : 'member'}`}
-          >
-            <span className="comments__meta">
-              {comment.author}
-              {comment.role === 'giver' ? ' 🎁' : ''} ·{' '}
-              {format.format(Date.parse(comment.createdAt))}
-            </span>
-            <span className="comments__text">{comment.text}</span>
-            <ReactionBar
-              summaries={reacted.comments[comment.id] ?? []}
-              onToggle={react?.(comment.id) ?? null}
+        {comments?.map((comment) => {
+          const mine = isMine(comment);
+          return (
+            <CommentBubble
+              key={comment.id}
+              comment={comment}
+              mine={mine}
+              reactions={reacted.comments[comment.id] ?? []}
               copy={copy}
-              small
+              time={format.format(Date.parse(comment.createdAt))}
+              onReact={react?.(comment.id) ?? null}
+              onEdit={
+                onEdit !== null && mine
+                  ? async (text) => {
+                      const edited = await onEdit(comment, text);
+                      setComments((current) =>
+                        (current ?? []).map((item) => (item.id === edited.id ? edited : item)),
+                      );
+                    }
+                  : null
+              }
+              onRemove={
+                onRemove !== null && canRemove(comment)
+                  ? async () => {
+                      await onRemove(comment);
+                      setComments((current) =>
+                        (current ?? []).filter((item) => item.id !== comment.id),
+                      );
+                    }
+                  : null
+              }
             />
-            {onRemove !== undefined && (
-              <button
-                type="button"
-                className="button button--ghost button--small"
-                onClick={() => {
-                  if (confirm('Slette kommentaren?')) {
-                    onRemove(comment).then(
-                      () => {
-                        setComments((current) =>
-                          (current ?? []).filter((item) => item.id !== comment.id),
-                        );
-                      },
-                      () => undefined,
-                    );
-                  }
-                }}
-              >
-                Slett
-              </button>
-            )}
-          </li>
-        ))}
+          );
+        })}
       </ul>
       {hint !== undefined && <p className="comments__empty">{hint}</p>}
       {add === null && watchOnly !== undefined && <p className="comments__empty">{watchOnly}</p>}
@@ -220,11 +225,14 @@ export function RecipientDoorComments({
   access,
   number,
   viewer,
+  memberId,
   copy,
 }: {
   readonly access: CalendarAccess;
   readonly number: number;
   readonly viewer: CalendarViewerKind;
+  /** The member looking; null on the follower link. */
+  readonly memberId: string | null;
   readonly copy: CommentsCopy & { readonly watchOnly: string };
 }) {
   const { calendars } = useServices();
@@ -247,6 +255,19 @@ export function RecipientDoorComments({
     () => ({ load: loadReactions, toggle: member ? toggle : null }),
     [loadReactions, toggle, member],
   );
+  const isMine = useCallback(
+    (comment: DoorCommentDto) => memberId !== null && comment.memberId === memberId,
+    [memberId],
+  );
+  const onEdit = useCallback(
+    (comment: DoorCommentDto, text: string) =>
+      calendars.editComment(access, number, comment.id, text),
+    [calendars, access, number],
+  );
+  const onRemove = useCallback(
+    (comment: DoorCommentDto) => calendars.removeComment(access, number, comment.id),
+    [calendars, access, number],
+  );
   return (
     <DoorComments
       copy={copy}
@@ -254,6 +275,10 @@ export function RecipientDoorComments({
       add={member ? add : null}
       reactions={reactions}
       nameKey={null}
+      isMine={isMine}
+      onEdit={member ? onEdit : null}
+      onRemove={member ? onRemove : null}
+      canRemove={isMine}
       watchOnly={copy.watchOnly}
     />
   );
@@ -268,7 +293,16 @@ const GIVER_COPY: CommentsCopy = {
   commentFailed: 'Kommentaren ble ikke sendt. Er luken publisert?',
   react: 'Reager',
   giver: 'Deg 🎁',
+  edit: 'Rediger',
+  remove: 'Slett',
+  save: 'Lagre',
+  cancel: 'Avbryt',
+  edited: 'redigert',
+  removeConfirm: 'Slette kommentaren?',
 };
+
+const isGivers = (comment: DoorCommentDto) => comment.role === 'giver';
+const anyone = () => true;
 
 /**
  * The comment section in the admin: the giver writes behind any published door, also one that
@@ -289,6 +323,10 @@ export function GiverDoorComments({
     [admin, doorId],
   );
   const remove = useCallback((comment: DoorCommentDto) => admin.removeComment(comment.id), [admin]);
+  const editGiver = useCallback(
+    (comment: DoorCommentDto, text: string) => admin.editComment(comment.id, text),
+    [admin],
+  );
   const loadReactions = useCallback(() => admin.doorReactions(doorId), [admin, doorId]);
   const toggle = useCallback(
     (commentId: string | null, emoji: ReactionEmoji) => admin.react(doorId, { commentId, emoji }),
@@ -306,7 +344,10 @@ export function GiverDoorComments({
       add={add}
       reactions={reactions}
       nameKey="giver"
+      isMine={isGivers}
+      onEdit={editGiver}
       onRemove={remove}
+      canRemove={anyone}
       {...(opened
         ? {}
         : {

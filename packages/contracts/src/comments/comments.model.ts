@@ -16,6 +16,8 @@ export interface DoorComment {
   readonly memberId: MemberId | null;
   readonly text: string;
   readonly createdAt: Date;
+  /** When its writer last changed it; null when never. */
+  readonly editedAt: Date | null;
 }
 
 /** What a follower's name and a comment's text may be. */
