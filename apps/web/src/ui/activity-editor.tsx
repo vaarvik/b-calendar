@@ -10,47 +10,47 @@ const KINDS: readonly { readonly value: Choice; readonly label: string; readonly
     { value: 'none', label: 'Ingen', hint: '' },
     {
       value: 'poll',
-      label: '🗳️ Avstemning',
+      label: 'Avstemning',
       hint: 'Alle stemmer. Resultatet vises når svarene avsløres.',
     },
     {
       value: 'herd',
-      label: '🐑 Følg flokken',
+      label: 'Følg flokken',
       hint: 'Hot or not / Would you rather: du får poeng hvis du velger det de fleste velger.',
     },
     {
       value: 'quiz',
-      label: '❓ Gjett riktig',
+      label: 'Gjett riktig',
       hint: 'Ett svar er riktig: hvem sa det, hvem er på bildet, to sannheter og en løgn …',
     },
     {
       value: 'team',
-      label: '👯 Lag mot lag',
+      label: 'Lag mot lag',
       hint: 'Én gruppe svarer, den andre gjetter hva de svarte. Sett grupper under Personer.',
     },
     {
       value: 'guess',
-      label: '🔍 Gjett ordet',
+      label: 'Gjett ordet',
       hint: 'Alle skriver svaret sitt: emoji-gåte, uskarpt bilde, zoomet inn … Små skrivefeil i store/små bokstaver og aksenter teller ikke.',
     },
     {
       value: 'telephone',
-      label: '📞 Bildetelefon',
+      label: 'Bildetelefon',
       hint: 'Over flere luker: alle får et hemmelig ord og tar bilde av det, neste luke gjetter de ordet fra bildet til personen før seg, så bilde av gjettet … Den siste luken viser hele kjedene.',
     },
     {
       value: 'photo',
-      label: '📸 BeReal',
+      label: 'BeReal',
       hint: 'Alle tar et bilde når luken åpner (bruk 🎲 tilfeldig tid). Bildene vises samtidig ved avsløringen.',
     },
     {
       value: 'santa',
-      label: '🎅 Hemmelig nisse',
+      label: 'Hemmelig nisse',
       hint: 'Appen trekker hvem som er nisse for hvem. Hilsenen (tekst, bilde eller GIF) kommer frem med en gang, fra «noen 🤫». Ved avsløringen ser alle hvem som var hvem sin nisse.',
     },
     {
       value: 'pair',
-      label: '💌 To og to',
+      label: 'To og to',
       hint: 'Alle får én person å skrive til, f.eks. «skriv noe fint til …». Kommer frem med en gang.',
     },
   ];
@@ -259,7 +259,7 @@ export function ActivityEditor({
                 set({ optionsFromMembers: e.target.checked });
               }}
             />
-            <span>👥 Alternativene er personene i kalenderen</span>
+            <span>Alternativene er personene i kalenderen</span>
           </label>
           {!activity.optionsFromMembers && (
             <div className="activity-editor__options">
@@ -457,7 +457,7 @@ export function ActivityEditor({
                 set({ anonymous: e.target.checked });
               }}
             />
-            <span>🤫 Hemmelig avsender til avsløringen</span>
+            <span>Hemmelig avsender til avsløringen</span>
           </label>
           <label className="toggle">
             <input
@@ -467,13 +467,13 @@ export function ActivityEditor({
                 set({ public: e.target.checked });
               }}
             />
-            <span>📣 Alle får se alle meldingene ved avsløringen</span>
+            <span>Alle får se alle meldingene ved avsløringen</span>
           </label>
         </>
       )}
 
       <div className="field">
-        🖼️ Bilde å gjette fra (valgfritt)
+        Bilde å gjette fra (valgfritt)
         {value.image === null ? (
           <label
             className={`button button--ghost button--small${uploading ? ' button--busy' : ''}`}
@@ -515,8 +515,8 @@ export function ActivityEditor({
                 }
               }}
             >
-              <option value="blur">🌫️ Uskarpt, blir skarpere</option>
-              <option value="zoom">🔍 Zoomet inn, zoomer ut</option>
+              <option value="blur">Uskarpt, blir skarpere</option>
+              <option value="zoom">Zoomet inn, zoomer ut</option>
               <option value="none">Vanlig</option>
             </select>
             <button

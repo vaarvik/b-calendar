@@ -92,7 +92,7 @@ function MemberRow({
           }}
         />
         <span className={`chip${due > 0 && opened === due ? ' chip--good' : ''}`}>
-          👀 {opened} av {due} åpnet
+          {opened} av {due} åpnet
         </span>
       </div>
       <a className="admin__link" href={link} target="_blank" rel="noreferrer">
@@ -107,7 +107,7 @@ function MemberRow({
             });
           }}
         >
-          📋 Kopier lenke
+          Kopier lenke
         </button>
         <button
           className="button button--ghost"
@@ -121,7 +121,7 @@ function MemberRow({
             }
           }}
         >
-          🔄 Ny lenke
+          Ny lenke
         </button>
         <button
           className="button button--danger"
@@ -133,7 +133,7 @@ function MemberRow({
             }
           }}
         >
-          🗑 Fjern
+          Fjern
         </button>
       </div>
     </li>
@@ -148,7 +148,7 @@ export function MembersSection({ details, now, onChanged, onNotice }: MembersSec
 
   return (
     <fieldset className="door-form__section">
-      <legend>👥 Personer</legend>
+      <legend>Personer</legend>
       <p className="admin__muted">
         Hver person får sin egen lenke og åpner lukene selv. Hold lenkene hemmelige: lenken er hvem
         man er.
@@ -213,7 +213,7 @@ export function MembersSection({ details, now, onChanged, onNotice }: MembersSec
           }}
         />
         <button className="button" type="submit" disabled={adding || name.trim() === ''}>
-          ＋ Legg til
+          Legg til
         </button>
       </form>
     </fieldset>

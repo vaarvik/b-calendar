@@ -53,7 +53,7 @@ export function SongGift({ src, copy }: SongGiftProps) {
         {playing ? '❚❚' : '▶'}
       </button>
       <div className="song-gift__body">
-        <p className="song-gift__label">🎵 {copy.songForYou}</p>
+        <p className="song-gift__label">{copy.songForYou}</p>
         <input
           className="song-gift__progress"
           type="range"

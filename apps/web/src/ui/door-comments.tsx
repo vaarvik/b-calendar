@@ -142,7 +142,7 @@ export function DoorComments({
   return (
     <section className="comments" aria-label={copy.comments}>
       <ReactionBar summaries={reacted.door} onToggle={react?.(null) ?? null} copy={copy} />
-      <h3 className="comments__title">💬 {copy.comments}</h3>
+      <h3 className="comments__title">{copy.comments}</h3>
       {comments !== null && comments.length === 0 && (
         <p className="comments__empty">{copy.noComments}</p>
       )}

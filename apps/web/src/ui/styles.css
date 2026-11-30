@@ -1770,6 +1770,7 @@ button {
 
 /* Reactions on a door and its comments: tap to add or take back, hold to see who. */
 .reactions {
+  position: relative;
   display: grid;
   gap: 6px;
   margin: 0 0 14px;
@@ -1836,6 +1837,11 @@ button {
 }
 
 .reactions__picker {
+  /* A popover over what is around it, like Messenger's, never pushing it down. */
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
   display: flex;
   gap: 4px;
   justify-self: start;
@@ -2390,10 +2396,6 @@ button {
 
   .unpublished .button {
     flex: 1;
-  }
-
-  .unpublished .button::before {
-    content: '✏️ ';
   }
 
   .door-form {

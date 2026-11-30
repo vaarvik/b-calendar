@@ -75,7 +75,7 @@ export function DoorSheet({ number, content, now, copy, onClose, children }: Doo
                   below.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }}
               >
-                💬 {copy.comments} ↓
+                {copy.comments} ↓
               </button>
             )}
           </>

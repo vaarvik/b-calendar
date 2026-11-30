@@ -194,7 +194,7 @@ function LogIn() {
   return (
     <main className="admin">
       <section className="card form sign-in">
-        <h1>Lag din egen kalender 🎁</h1>
+        <h1>Lag din egen kalender</h1>
         <p className="admin__muted">
           Logg inn for å lage kalendere og dele dem. De du deler med trenger bare lenken sin.
         </p>
@@ -656,7 +656,7 @@ function CalendarEditor({
         );
       })}
       <button className="rail__tile rail__tile--add" onClick={addDoor}>
-        <span className="rail__label">＋ Ny luke</span>
+        <span className="rail__label">Ny luke</span>
       </button>
     </>
   );
@@ -670,7 +670,7 @@ function CalendarEditor({
             navigate(`/admin/${calendar.id}/preview`);
           }}
         >
-          👀 Forhåndsvis
+          Forhåndsvis
         </button>
       </header>
 
@@ -725,10 +725,10 @@ function CalendarEditor({
       >
         {step === 'setup' && (
           <div className="door-form">
-            <h2 className="door-form__title">⚙️ Oppsett</h2>
+            <h2 className="door-form__title">Oppsett</h2>
             <SettingsForm
               initial={calendar}
-              submitLabel="💾 Lagre oppsett"
+              submitLabel="Lagre oppsett"
               onSubmit={async (settings) => {
                 await admin.updateCalendar(calendar.id, settings);
                 load();
@@ -780,10 +780,10 @@ function CalendarEditor({
 
         {step === 'share' && (
           <div className="door-form">
-            <h2 className="door-form__title">🚀 Del</h2>
+            <h2 className="door-form__title">Del</h2>
             <MembersSection details={details} now={now} onChanged={load} onNotice={setNotice} />
             <fieldset className="door-form__section">
-              <legend>👀 Følgerlenke (for deg og andre som bare vil se på)</legend>
+              <legend>Følgerlenke (for deg og andre som bare vil se på)</legend>
               <p className="admin__muted">
                 Viser lukene etter hvert som de åpner, med de samme varslene. Åpner du en luke her,
                 teller det ikke for noen.
@@ -800,7 +800,7 @@ function CalendarEditor({
                     });
                   }}
                 >
-                  📋 Kopier følgerlenke
+                  Kopier følgerlenke
                 </button>
                 <button
                   className="button button--danger"
@@ -816,12 +816,12 @@ function CalendarEditor({
                     }
                   }}
                 >
-                  🔄 Ny følgerlenke
+                  Ny følgerlenke
                 </button>
               </div>
             </fieldset>
             <fieldset className="door-form__section">
-              <legend>🗂 Versjoner</legend>
+              <legend>Versjoner</legend>
               {details.versions.length === 0 ? (
                 <p className="admin__muted">Ingenting publisert ennå.</p>
               ) : (
@@ -837,7 +837,7 @@ function CalendarEditor({
               )}
             </fieldset>
             <fieldset className="door-form__section">
-              <legend>🔔 Varsler</legend>
+              <legend>Varsler</legend>
               <p className="wizard__big">
                 {details.subscriberCount === 0
                   ? 'Ingen har slått på varsler ennå.'
@@ -861,7 +861,7 @@ function CalendarEditor({
                     );
                   }}
                 >
-                  📣 Send testvarsel
+                  Send testvarsel
                 </button>
               </div>
             </fieldset>
@@ -876,7 +876,7 @@ function CalendarEditor({
         </nav>
         {details.unpublishedChanges && (
           <div className="unpublished" role="status">
-            <span>✏️ Upubliserte endringer – ingen ser dem før du publiserer.</span>
+            <span>Upubliserte endringer – ingen ser dem før du publiserer.</span>
             <button className="button" disabled={publishing} onClick={publish}>
               {publishing ? 'Publiserer …' : 'Publiser'}
             </button>
@@ -891,7 +891,7 @@ function CalendarEditor({
             }
           }}
         >
-          ◀ Forrige
+          Forrige
         </button>
         <span className="wizard__count">
           {index + 1} / {steps.length}
@@ -905,7 +905,7 @@ function CalendarEditor({
             }
           }}
         >
-          Neste ▶
+          Neste
         </button>
       </footer>
 

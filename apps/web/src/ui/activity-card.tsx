@@ -143,7 +143,6 @@ export function ActivityCard({
       className={`activity activity--${view.kind}${view.revealed ? ' activity--revealed' : ''}`}
     >
       <h3 className="activity__prompt">
-        <span aria-hidden="true">{ICONS[view.kind]} </span>
         {view.prompt}
         {view.kind === 'pair' && view.pairedWith !== null && (
           <strong className="activity__to"> {view.pairedWith}</strong>

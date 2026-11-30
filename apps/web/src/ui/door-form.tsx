@@ -263,7 +263,7 @@ export function DoorForm({
         {uploading === box ? (
           <span className="upload__empty">Laster opp {uploadingName} …</span>
         ) : url === '' ? (
-          <span className="upload__empty">＋ Velg eller dra inn bilde</span>
+          <span className="upload__empty">Velg eller dra inn bilde</span>
         ) : (
           <img className="upload__preview" src={url} alt="" />
         )}
@@ -288,7 +288,7 @@ export function DoorForm({
             setGifFor(box);
           }}
         >
-          🔍 Velg GIF
+          Velg GIF
         </button>
       )}
       {url !== '' && (
@@ -418,20 +418,20 @@ export function DoorForm({
           </span>
         </h2>
         <div className="door-form__badges">
-          <span className="chip">🗓 {opens}</span>
+          <span className="chip">{opens}</span>
           <span className={`chip${door.notifiedAt === null ? '' : ' chip--good'}`}>
-            {door.notifiedAt === null ? '🔕 Ikke varslet' : '🔔 Varslet'}
+            {door.notifiedAt === null ? 'Ikke varslet' : 'Varslet'}
           </span>
           {openers.length === 0 ? (
-            <span className="chip">🙈 Ikke åpnet</span>
+            <span className="chip">Ikke åpnet</span>
           ) : (
-            <span className="chip chip--good">👀 Åpnet av {openers.join(', ')}</span>
+            <span className="chip chip--good">Åpnet av {openers.join(', ')}</span>
           )}
         </div>
       </header>
 
       <fieldset className="door-form__section">
-        <legend>📅 Når</legend>
+        <legend>Når</legend>
         <div className="form__grid">
           <label className="field">
             Dag (bestemmer lukenummeret)
@@ -478,14 +478,14 @@ export function DoorForm({
                 );
               }}
             >
-              🎲 Tilfeldig tid (10–20)
+              Tilfeldig tid (10–20)
             </button>
           </div>
         </div>
       </fieldset>
 
       <fieldset className="door-form__section">
-        <legend>✍️ Innhold</legend>
+        <legend>Innhold</legend>
         <label className="field">
           Tittel
           <input
@@ -512,7 +512,7 @@ export function DoorForm({
       </fieldset>
 
       <fieldset className="door-form__section">
-        <legend>📸 Bilde, video og sang</legend>
+        <legend>Bilde, video og sang</legend>
         <p className="admin__muted">
           Alt er valgfritt: ett eller to bilder, en video og en sang, i hvilken som helst blanding.
         </p>
@@ -533,7 +533,7 @@ export function DoorForm({
               <span className="upload__empty">
                 {uploading === 'clip'
                   ? 'Laster opp … (kan ta litt tid)'
-                  : '＋ Velg eller dra inn video eller sang'}
+                  : 'Velg eller dra inn video eller sang'}
               </span>
               <input
                 type="file"
@@ -584,7 +584,7 @@ export function DoorForm({
       </fieldset>
 
       <fieldset className="door-form__section">
-        <legend>⏳ Nedtelling (valgfritt)</legend>
+        <legend>Nedtelling (valgfritt)</legend>
         <div className="form__grid">
           <label className="field">
             Teller ned til
@@ -610,7 +610,7 @@ export function DoorForm({
       </fieldset>
 
       <fieldset className="door-form__section">
-        <legend>✨ Ekstra</legend>
+        <legend>Ekstra</legend>
         <label className="toggle">
           <input
             type="checkbox"
@@ -619,7 +619,7 @@ export function DoorForm({
               setConfetti(e.target.checked);
             }}
           />
-          <span>🎉 Konfetti når luken åpnes</span>
+          <span>Konfetti når luken åpnes</span>
         </label>
         <label className="toggle">
           <input
@@ -629,7 +629,7 @@ export function DoorForm({
               setFeatured(e.target.checked);
             }}
           />
-          <span>🎀 Spesiell luke – stor og innpakket som en gave</span>
+          <span>Spesiell luke – stor og innpakket som en gave</span>
         </label>
         <label className="toggle">
           <input
@@ -639,12 +639,12 @@ export function DoorForm({
               setHidden(e.target.checked);
             }}
           />
-          <span>🤫 Hemmelig luke – ingen ser den før den åpner</span>
+          <span>Hemmelig luke – ingen ser den før den åpner</span>
         </label>
       </fieldset>
 
       <fieldset className="door-form__section">
-        <legend>🎲 Aktivitet</legend>
+        <legend>Aktivitet</legend>
         <ActivityEditor
           value={activity}
           onChange={setActivity}
@@ -656,7 +656,7 @@ export function DoorForm({
       </fieldset>
 
       <fieldset className="door-form__section">
-        <legend>🔔 Varsel</legend>
+        <legend>Varsel</legend>
         <div className="form__grid">
           <label className="field">
             Tittel
@@ -713,7 +713,7 @@ export function DoorForm({
               });
             }}
           >
-            Neste ▶
+            Neste
           </button>
         )}
         <button
