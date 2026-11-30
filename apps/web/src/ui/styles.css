@@ -2278,6 +2278,7 @@ button {
 }
 
 .bubble__actions button {
+  transition: background 0.12s;
   padding: 12px 16px;
   border: 0;
   border-bottom: 1px solid var(--line);
@@ -2822,12 +2823,12 @@ button {
 }
 
 .bubble__actions button:hover,
-.bubble__actions button:focus,
+.bubble__actions button:focus-visible {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
 .bubble__actions button:active {
-  background: transparent;
-  transform: none;
-  box-shadow: none;
-  filter: none;
+  background: color-mix(in srgb, var(--text) 16%, transparent);
 }
 
 /* The calendar's lists at the bottom: points and most loved. */
@@ -2860,7 +2861,7 @@ button {
 
 .scores__line {
   display: flex;
-  gap: 10px;
+  gap: 6px;
   align-items: baseline;
 }
 
@@ -2870,15 +2871,105 @@ button {
 }
 
 .scores__place {
-  width: 1.8em;
+  flex: 0 0 auto;
+  min-width: 1.3em;
 }
 
 .scores__name {
   flex: 1;
+  min-width: 0;
 }
 
 .scores__score {
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   color: var(--accent);
+}
+
+/* The bar under a door, like under a post: react, comments, and the emojis used. */
+.door-actions {
+  position: relative;
+  margin: 0 0 12px;
+}
+
+.door-actions__row {
+  display: flex;
+  gap: 18px;
+  align-items: center;
+  padding: 6px 0 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.door-actions__button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  min-height: 40px;
+  padding: 4px 2px;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+.door-actions__button:disabled {
+  cursor: default;
+}
+
+.door-actions__button--on {
+  color: var(--accent);
+}
+
+.door-actions__mine {
+  font-size: 1.35rem;
+  line-height: 1;
+  animation: badge-pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.door-actions__count {
+  font-variant-numeric: tabular-nums;
+}
+
+.door-actions__used {
+  display: inline-flex;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.door-actions__emoji {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -8px;
+  border: 2px solid var(--bg-2);
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 18%, var(--bg-2));
+  font-size: 0.95rem;
+}
+
+.door-actions__emoji:first-child {
+  margin-left: 0;
+}
+
+.door-actions__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+  border: 0;
+  background: transparent;
+}
+
+.reactions__pick--mine {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   AddDoorCommentRequestDto,
   CalendarAccess,
@@ -13,7 +13,7 @@ import { CommentBubble } from './comment-bubble';
 import { GifPicker, useGifsEnabled } from './gif-picker';
 import type { GifPickerCopy } from './gif-picker';
 import type { BubbleCopy } from './comment-bubble';
-import { ReactionBar } from './reaction-bar';
+import { DoorActionBar } from './door-action-bar';
 import type { ReactionCopy } from './reaction-bar';
 
 /** The words of the comment section, in her language on her calendar, Norwegian in the admin. */
@@ -87,6 +87,7 @@ export function DoorComments({
   const [error, setError] = useState<string | null>(null);
   const [reacted, setReacted] = useState<DoorReactionsResponseDto>(NO_REACTIONS);
   const [pickingGif, setPickingGif] = useState(false);
+  const field = useRef<HTMLTextAreaElement>(null);
   const format = new Intl.DateTimeFormat(undefined, {
     weekday: 'short',
     hour: '2-digit',
@@ -141,8 +142,20 @@ export function DoorComments({
 
   return (
     <section className="comments" aria-label={copy.comments}>
-      <ReactionBar summaries={reacted.door} onToggle={react?.(null) ?? null} copy={copy} />
-      <h3 className="comments__title">{copy.comments}</h3>
+      <DoorActionBar
+        reactions={reacted.door}
+        commentCount={comments?.length ?? 0}
+        onReact={react?.(null) ?? null}
+        onComment={
+          add === null
+            ? null
+            : () => {
+                field.current?.focus();
+                field.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }
+        }
+        copy={copy}
+      />
       {comments !== null && comments.length === 0 && (
         <p className="comments__empty">{copy.noComments}</p>
       )}
@@ -208,6 +221,7 @@ export function DoorComments({
           )}
           <div className="comments__row">
             <textarea
+              ref={field}
               className="comments__input"
               value={text}
               onChange={(event) => {
