@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { REACTION_EMOJIS } from '@b-calendar/contracts';
 import type { DoorCommentDto, ReactionEmoji, ReactionSummary } from '@b-calendar/contracts';
 
@@ -58,13 +59,35 @@ export function CommentBubble({
     ),
   );
   const giver = comment.role === 'giver';
+  const body = useRef<HTMLDivElement>(null);
+  const [rect, setRect] = useState<DOMRect | null>(null);
+  const open = () => {
+    const box = body.current?.getBoundingClientRect() ?? null;
+    setRect(box);
+    setMenu(true);
+  };
+  // Own bubbles hang their menu from the right edge, others' from the left, as Messenger does.
+  const side =
+    rect === null
+      ? {}
+      : mine
+        ? { right: Math.max(8, window.innerWidth - rect.right) }
+        : { left: Math.max(8, rect.left) };
+  const content = (
+    <>
+      {comment.gifUrl !== null && (
+        <img className="bubble__gif" src={comment.gifUrl} alt="GIF" loading="lazy" />
+      )}
+      {comment.text !== '' && <span className="bubble__text">{comment.text}</span>}
+    </>
+  );
 
   const holdStart = () => {
     if (editing) {
       return;
     }
     timer.current = window.setTimeout(() => {
-      setMenu(true);
+      open();
       if ('vibrate' in navigator) {
         navigator.vibrate(10);
       }
@@ -85,76 +108,6 @@ export function CommentBubble({
         </span>
       )}
       <div className="bubble__wrap">
-        {menu && (
-          <>
-            <button
-              type="button"
-              className="bubble__backdrop"
-              aria-label={copy.cancel}
-              onClick={() => {
-                setMenu(false);
-              }}
-            />
-            {onReact !== null && (
-              <div className="bubble__emojis" role="menu">
-                {REACTION_EMOJIS.map((emoji) => (
-                  <button
-                    key={emoji}
-                    type="button"
-                    role="menuitem"
-                    className={`bubble__emoji${reactions.some((summary) => summary.emoji === emoji && summary.mine) ? ' bubble__emoji--mine' : ''}`}
-                    onClick={() => {
-                      setMenu(false);
-                      onReact(emoji);
-                    }}
-                  >
-                    {emoji}
-                  </button>
-                ))}
-              </div>
-            )}
-            <div className="bubble__actions" role="menu">
-              <button
-                type="button"
-                role="menuitem"
-                onClick={() => {
-                  setMenu(false);
-                  void navigator.clipboard.writeText(comment.text);
-                }}
-              >
-                📋 {copy.copy}
-              </button>
-              {onEdit !== null && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenu(false);
-                    setDraft(comment.text);
-                    setEditing(true);
-                  }}
-                >
-                  ✏️ {copy.edit}
-                </button>
-              )}
-              {onRemove !== null && (
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="bubble__danger"
-                  onClick={() => {
-                    setMenu(false);
-                    if (confirm(copy.removeConfirm)) {
-                      void onRemove();
-                    }
-                  }}
-                >
-                  🗑️ {copy.remove}
-                </button>
-              )}
-            </div>
-          </>
-        )}
         {editing && onEdit !== null ? (
           <form
             className="bubble__edit"
@@ -206,6 +159,7 @@ export function CommentBubble({
         ) : (
           <div
             className="bubble__body"
+            ref={body}
             onPointerDown={holdStart}
             onPointerUp={holdEnd}
             onPointerLeave={holdEnd}
@@ -213,13 +167,10 @@ export function CommentBubble({
             onContextMenu={(event) => {
               // Copying is always there, so every bubble has a menu.
               event.preventDefault();
-              setMenu(true);
+              open();
             }}
           >
-            {comment.gifUrl !== null && (
-              <img className="bubble__gif" src={comment.gifUrl} alt="GIF" loading="lazy" />
-            )}
-            {comment.text !== '' && <span className="bubble__text">{comment.text}</span>}
+            {content}
           </div>
         )}
         {total > 0 && !editing && (
@@ -241,6 +192,95 @@ export function CommentBubble({
         {comment.editedAt !== null ? ` · ${copy.edited}` : ''}
       </span>
       {who && <span className="bubble__who">{names.join(' · ')}</span>}
+      {menu &&
+        rect !== null &&
+        createPortal(
+          <div className={`bubble-menu${mine ? ' bubble-menu--mine' : ''}`}>
+            <button
+              type="button"
+              className="bubble__backdrop"
+              aria-label={copy.cancel}
+              onClick={() => {
+                setMenu(false);
+              }}
+            />
+            <div
+              className={`bubble bubble--lifted${mine ? ' bubble--mine' : ''}${comment.gifUrl !== null ? ' bubble--gif' : ''}`}
+              style={{ top: rect.top, left: rect.left, width: rect.width }}
+            >
+              <div className="bubble__body">{content}</div>
+            </div>
+            <div className="bubble-menu__top" style={{ top: Math.max(8, rect.top - 58), ...side }}>
+              {onReact !== null && (
+                <div className="bubble__emojis" role="menu">
+                  {REACTION_EMOJIS.map((emoji) => (
+                    <button
+                      key={emoji}
+                      type="button"
+                      role="menuitem"
+                      className={`bubble__emoji${reactions.some((summary) => summary.emoji === emoji && summary.mine) ? ' bubble__emoji--mine' : ''}`}
+                      onClick={() => {
+                        setMenu(false);
+                        onReact(emoji);
+                      }}
+                    >
+                      {emoji}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div
+              className="bubble-menu__bottom"
+              style={{
+                top: Math.min(rect.bottom + 10, window.innerHeight - 170),
+                ...side,
+              }}
+            >
+              <div className="bubble__actions" role="menu">
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenu(false);
+                    void navigator.clipboard.writeText(comment.text);
+                  }}
+                >
+                  📋 {copy.copy}
+                </button>
+                {onEdit !== null && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenu(false);
+                      setDraft(comment.text);
+                      setEditing(true);
+                    }}
+                  >
+                    ✏️ {copy.edit}
+                  </button>
+                )}
+                {onRemove !== null && (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="bubble__danger"
+                    onClick={() => {
+                      setMenu(false);
+                      if (confirm(copy.removeConfirm)) {
+                        void onRemove();
+                      }
+                    }}
+                  >
+                    🗑️ {copy.remove}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>,
+          document.body,
+        )}
     </li>
   );
 }
