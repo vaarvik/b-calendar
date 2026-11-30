@@ -5,14 +5,17 @@ import {
   ReactionEmojiSchema,
 } from '@b-calendar/contracts';
 import type {
+  CalendarReader,
   Clock,
   DoorCommentReader,
   DoorReactions,
   DoorReader,
   IdGenerator,
   InputValidator,
+  MemberNotifier,
   MemberReader,
   ReactionReader,
+  PushMessageFactory,
   ReactionSummarizer,
   ReactionWriter,
   ToggleGiverReaction,
@@ -21,12 +24,15 @@ import type {
 
 export class ToggleGiverReactionUseCase implements ToggleGiverReaction {
   public constructor(
+    private readonly calendars: CalendarReader,
     private readonly doors: DoorReader,
     private readonly reactionReader: ReactionReader,
     private readonly reactionWriter: ReactionWriter,
     private readonly members: MemberReader,
     private readonly comments: DoorCommentReader,
     private readonly summarizer: ReactionSummarizer,
+    private readonly notifier: MemberNotifier,
+    private readonly messages: PushMessageFactory,
     private readonly ids: IdGenerator,
     private readonly clock: Clock,
     private readonly validator: InputValidator,
@@ -61,6 +67,15 @@ export class ToggleGiverReactionUseCase implements ToggleGiverReaction {
           emoji,
           createdAt: now,
         });
+        const writer = comments.find((comment) => comment.id === input.commentId)?.memberId;
+        if (writer !== undefined && writer !== null) {
+          const calendar = await this.calendars.getById(door.calendarId);
+          await this.notifier.notify(
+            calendar,
+            writer,
+            this.messages.reactionToComment(calendar, door, null, emoji),
+          );
+        }
       } catch (error) {
         if (!(error instanceof ConflictError)) {
           throw error;

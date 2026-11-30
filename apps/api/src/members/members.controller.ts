@@ -2,6 +2,7 @@ import {
   CalendarIdSchema,
   MemberDtoSchema,
   MemberIdSchema,
+  MemberGroupRequestDtoSchema,
   MemberNameRequestDtoSchema,
 } from '@b-calendar/contracts';
 import type { CalendarOwnershipChecker, InputValidator, MemberId } from '@b-calendar/contracts';
@@ -28,7 +29,8 @@ export class MembersController implements HttpController {
   ) {}
 
   public register(app: FastifyInstance): void {
-    const { addMember, renameMember, rotateMemberKey, removeMember } = this.useCases;
+    const { addMember, renameMember, rotateMemberKey, removeMember, setMemberGroup } =
+      this.useCases;
 
     app.post('/v1/admin/calendars/:calendarId/members', async (request, reply) => {
       const owner = this.admin.requireAdmin(request);
@@ -43,6 +45,16 @@ export class MembersController implements HttpController {
       const memberId = await this.memberId(request);
       const { name } = this.validator.validate(MemberNameRequestDtoSchema, request.body);
       const member = await renameMember.execute({ memberId, name });
+      return MemberDtoSchema.parse(this.dtos.member(member));
+    });
+
+    app.put('/v1/admin/members/:memberId/group', async (request) => {
+      const memberId = await this.memberId(request);
+      const { group } = this.validator.validate(MemberGroupRequestDtoSchema, request.body);
+      const member = await setMemberGroup.execute({
+        memberId,
+        group: group === null || group.trim() === '' ? null : group,
+      });
       return MemberDtoSchema.parse(this.dtos.member(member));
     });
 

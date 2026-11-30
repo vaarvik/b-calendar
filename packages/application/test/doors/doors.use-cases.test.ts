@@ -98,6 +98,7 @@ function draft(overrides: Partial<DoorDraft> = {}): DoorDraft {
     hidden: false,
     content: new TestData().content(),
     notification: { title: 'Luke 1', body: 'Åpne meg' },
+    activity: null,
     ...overrides,
   };
 }

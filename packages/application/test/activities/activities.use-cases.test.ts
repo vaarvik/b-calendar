@@ -1,0 +1,316 @@
+import {
+  AnswerActivityUseCase,
+  KeyCalendarAccessAuthenticator,
+  NotifyActivityRevealsUseCase,
+  PushMemberNotifier,
+  ViewActivityUseCase,
+  ViewGiverActivityUseCase,
+  VisibleOpenedDoorLocator,
+  ZodInputValidator,
+} from '@b-calendar/application';
+import {
+  ActivityClosedError,
+  NotFoundError,
+  ValidationError,
+  WatchOnlyError,
+} from '@b-calendar/contracts';
+import type { ActivityRevealWriter, DoorActivitySettings } from '@b-calendar/contracts';
+import { T0, TestData, hoursAfter } from '@b-calendar/contracts/test-kit';
+import {
+  ConstantTimeSecretMatcher,
+  OpensAtRecipientDoorPresenter,
+  PathPushMessageFactory,
+  RevealingActivityPresenter,
+  ShuffledPairMatcher,
+  TallyActivityScorer,
+  UrlDoorLinkClassifier,
+} from '@b-calendar/domain';
+import {
+  InMemoryActivityAnswerRepository,
+  InMemoryActivityRevealRepository,
+  InMemoryCalendarRepository,
+  InMemoryDoorRepository,
+  InMemoryMemberRepository,
+  InMemorySubscriptionRepository,
+} from '@b-calendar/in-memory';
+import { describe, expect, it } from 'vitest';
+import { ManualClock, RandomIds, RecordingPushSender, SilentLogger } from '../shared/fakes.js';
+
+const PAIR: DoorActivitySettings = {
+  activity: { kind: 'pair', prompt: 'Skriv noe fint', anonymous: true, public: false },
+  revealAfterMinutes: 120,
+};
+
+async function setup(
+  outcomes: Record<string, 'sent' | 'gone' | 'failed'> = {},
+  reveals: ActivityRevealWriter = new InMemoryActivityRevealRepository(),
+) {
+  const data = new TestData();
+  const calendars = new InMemoryCalendarRepository();
+  const doors = new InMemoryDoorRepository();
+  const members = new InMemoryMemberRepository();
+  const answers = new InMemoryActivityAnswerRepository();
+  const subscriptions = new InMemorySubscriptionRepository();
+  const clock = new ManualClock();
+  const push = new RecordingPushSender(outcomes);
+  const messages = new PathPushMessageFactory();
+  const matcher = new ShuffledPairMatcher();
+  const presenter = new RevealingActivityPresenter(matcher, new TallyActivityScorer());
+  const calendar = data.calendar();
+  await calendars.create(calendar);
+  const ida = data.member(calendar.id, { name: 'Ida' });
+  const ola = data.member(calendar.id, { name: 'Ola' });
+  await members.create(ida);
+  await members.create(ola);
+  const opened = hoursAfter(T0, -1);
+  const vote = data.door(calendar.id, { number: 1, opensAt: opened, activity: data.activity() });
+  const pair = data.door(calendar.id, { number: 2, opensAt: opened, activity: PAIR });
+  const plain = data.door(calendar.id, { number: 3, opensAt: opened });
+  for (const door of [vote, pair, plain]) {
+    await doors.create(door);
+  }
+  const locator = new VisibleOpenedDoorLocator(
+    new KeyCalendarAccessAuthenticator(calendars, members, new ConstantTimeSecretMatcher()),
+    doors,
+    new OpensAtRecipientDoorPresenter(new UrlDoorLinkClassifier()),
+    clock,
+  );
+  const logger = new SilentLogger();
+  return {
+    data,
+    calendar,
+    vote,
+    pair,
+    plain,
+    doors,
+    ida,
+    ola,
+    answers,
+    subscriptions,
+    clock,
+    push,
+    matcher,
+    idas: { slug: calendar.slug, accessKey: ida.key },
+    olas: { slug: calendar.slug, accessKey: ola.key },
+    followers: { slug: calendar.slug, accessKey: calendar.followerKey },
+    view: new ViewActivityUseCase(locator, members, answers, presenter, clock),
+    giver: new ViewGiverActivityUseCase(doors, members, answers, presenter, clock),
+    answer: new AnswerActivityUseCase(
+      locator,
+      members,
+      answers,
+      answers,
+      presenter,
+      matcher,
+      new PushMemberNotifier(subscriptions, subscriptions, push, logger),
+      messages,
+      new RandomIds(),
+      clock,
+      new ZodInputValidator(),
+    ),
+    reveal: new NotifyActivityRevealsUseCase(
+      doors,
+      answers,
+      reveals,
+      calendars,
+      subscriptions,
+      subscriptions,
+      push,
+      messages,
+      clock,
+      logger,
+      { graceMinutes: 60 },
+    ),
+  };
+}
+
+describe('AnswerActivity and ViewActivity', () => {
+  it('takes a member’s vote, lets them change it, and shows it back', async () => {
+    const { answer, view, idas, followers } = await setup();
+
+    await answer.execute({ ...idas, number: 1, answer: { choice: '🧊' } });
+    const changed = await answer.execute({ ...idas, number: 1, answer: { choice: '🔥' } });
+
+    expect(changed).toMatchObject({ mine: { choice: '🔥' }, answered: 1, expected: 2 });
+    await expect(view.execute({ ...followers, number: 1 })).resolves.toMatchObject({
+      mine: null,
+      answered: 1,
+      results: null,
+    });
+  });
+
+  it('refuses the follower link, an option that is not there, and a door without an activity', async () => {
+    const { answer, view, idas, followers } = await setup();
+
+    await expect(
+      answer.execute({ ...followers, number: 1, answer: { choice: '🔥' } }),
+    ).rejects.toBeInstanceOf(WatchOnlyError);
+    await expect(
+      answer.execute({ ...idas, number: 1, answer: { choice: '🌶' } }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      answer.execute({ ...idas, number: 1, answer: { choice: 7 } }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(view.execute({ ...idas, number: 3 })).rejects.toBeInstanceOf(NotFoundError);
+    await expect(
+      answer.execute({ ...idas, number: 3, answer: { choice: '🔥' } }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it('closes at the reveal', async () => {
+    const { answer, idas, clock } = await setup();
+    clock.set(hoursAfter(T0, 2));
+
+    await expect(
+      answer.execute({ ...idas, number: 1, answer: { choice: '🔥' } }),
+    ).rejects.toBeInstanceOf(ActivityClosedError);
+  });
+
+  it('turns away a member the activity does not ask', async () => {
+    const { answer, idas, data, calendar, doors } = await setup();
+    await doors.create(
+      data.door(calendar.id, {
+        number: 4,
+        opensAt: hoursAfter(T0, -1),
+        activity: data.activity({ answerGroup: 'Jenter', guessGroup: 'Gutter' }),
+      }),
+    );
+
+    await expect(
+      answer.execute({ ...idas, number: 4, answer: { choice: '🔥' } }),
+    ).rejects.toBeInstanceOf(ActivityClosedError);
+  });
+});
+
+describe('a pair door', () => {
+  it('delivers a member’s message, and tells the receiver once, anonymously', async () => {
+    const { answer, view, idas, olas, ida, ola, subscriptions, data, calendar, push } =
+      await setup();
+    await subscriptions.upsert(
+      data.subscription(calendar.id, {
+        endpoint: 'https://push.example.com/ola',
+        memberId: ola.id,
+      }),
+    );
+    await subscriptions.upsert(
+      data.subscription(calendar.id, {
+        endpoint: 'https://push.example.com/ida',
+        memberId: ida.id,
+      }),
+    );
+
+    await answer.execute({ ...idas, number: 2, answer: { text: 'Du er best' } });
+    await answer.execute({ ...idas, number: 2, answer: { text: 'Du er aller best' } });
+
+    expect(push.sent.map((sent) => [sent.endpoint, sent.message.title])).toEqual([
+      ['https://push.example.com/ola', '💌 Du har fått noe fra noen 🤫'],
+    ]);
+    await expect(view.execute({ ...olas, number: 2 })).resolves.toMatchObject({
+      pairedWith: 'Ida',
+      received: [{ from: null, to: 'Ola', text: 'Du er aller best' }],
+    });
+  });
+
+  it('wants words or a photo, and a vote wants a choice', async () => {
+    const { answer, idas } = await setup();
+
+    await expect(answer.execute({ ...idas, number: 2, answer: {} })).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+    await expect(answer.execute({ ...idas, number: 1, answer: {} })).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+  });
+
+  it('names the sender when it is not secret, takes a photo alone, and forgets gone phones', async () => {
+    const { answer, idas, ola, subscriptions, data, calendar, doors, push } = await setup({
+      'https://push.example.com/gone': 'gone',
+      'https://push.example.com/broken': 'failed',
+    });
+    await doors.create(
+      data.door(calendar.id, {
+        number: 4,
+        opensAt: hoursAfter(T0, -1),
+        activity: {
+          ...PAIR,
+          activity: { kind: 'pair', prompt: 'Skriv noe fint', anonymous: false, public: false },
+        },
+      }),
+    );
+    for (const endpoint of ['https://push.example.com/gone', 'https://push.example.com/broken']) {
+      await subscriptions.upsert(data.subscription(calendar.id, { endpoint, memberId: ola.id }));
+    }
+
+    const view = await answer.execute({ ...idas, number: 4, answer: { mediaUrl: '/media/a.jpg' } });
+
+    expect(view.mine).toEqual({ choice: null, text: null, mediaUrl: '/media/a.jpg' });
+    expect(push.sent.map((sent) => sent.message.title)).toEqual([
+      '💌 Du har fått noe fra Ida',
+      '💌 Du har fått noe fra Ida',
+    ]);
+    await expect(subscriptions.listByCalendar(calendar.id)).resolves.toHaveLength(1);
+  });
+});
+
+describe('ViewGiverActivity', () => {
+  it('shows the giver every answer before the reveal, and nothing for a door without an activity', async () => {
+    const { answer, giver, idas, vote, plain } = await setup();
+    await answer.execute({ ...idas, number: 1, answer: { choice: '🔥' } });
+
+    await expect(giver.execute({ doorId: vote.id })).resolves.toMatchObject({
+      revealed: false,
+      results: {
+        tally: [
+          { option: '🔥', count: 1, names: ['Ida'] },
+          { option: '🧊', count: 0 },
+        ],
+      },
+    });
+    await expect(giver.execute({ doorId: plain.id })).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+
+describe('NotifyActivityReveals', () => {
+  it('announces each reveal once, naming the option most picked, and forgets gone phones', async () => {
+    const { answer, reveal, idas, olas, subscriptions, data, calendar, clock, push } = await setup({
+      'https://push.example.com/gone': 'gone',
+      'https://push.example.com/broken': 'failed',
+    });
+    await subscriptions.upsert(data.subscription(calendar.id));
+    await subscriptions.upsert(
+      data.subscription(calendar.id, { endpoint: 'https://push.example.com/gone' }),
+    );
+    await subscriptions.upsert(
+      data.subscription(calendar.id, { endpoint: 'https://push.example.com/broken' }),
+    );
+    await answer.execute({ ...idas, number: 1, answer: { choice: '🔥' } });
+    await answer.execute({ ...olas, number: 1, answer: { choice: '🧊' } });
+
+    await expect(reveal.execute()).resolves.toEqual({ sent: 0 });
+    clock.set(hoursAfter(T0, 1));
+    await expect(reveal.execute()).resolves.toEqual({ sent: 2 });
+    await expect(reveal.execute()).resolves.toEqual({ sent: 0 });
+
+    expect(push.sent.map((sent) => sent.message.body)).toContain('Flest valgte 🔥 (1).');
+    expect(push.sent.map((sent) => sent.message.body)).toContain('Se hva alle svarte.');
+    await expect(subscriptions.listByCalendar(calendar.id)).resolves.toHaveLength(2);
+  });
+
+  it('marks an old reveal without announcing it', async () => {
+    const { reveal, clock, push } = await setup();
+    clock.set(hoursAfter(T0, 10));
+
+    await expect(reveal.execute()).resolves.toEqual({ sent: 0 });
+    expect(push.sent).toEqual([]);
+  });
+
+  it('lets a failure to mark through', async () => {
+    const broken: ActivityRevealWriter = {
+      create: () => Promise.reject(new Error('down')),
+    };
+    const { reveal, clock } = await setup({}, broken);
+    clock.set(hoursAfter(T0, 1));
+
+    await expect(reveal.execute()).rejects.toThrow('down');
+  });
+});

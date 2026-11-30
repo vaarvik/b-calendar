@@ -35,6 +35,7 @@ function MemberRow({
 }: MembersSectionProps & { readonly member: MemberDto }) {
   const { admin } = useServices();
   const [name, setName] = useState(member.name);
+  const [group, setGroup] = useState(member.group ?? '');
   const link = linkOf(details.calendar.slug, member.key);
   // Doors whose time has come: the ones a person could have opened by now.
   const due = details.doors.filter((door) => Date.parse(door.opensAt) <= now).length;
@@ -67,6 +68,26 @@ function MemberRow({
           onBlur={() => {
             if (name.trim() !== '' && name.trim() !== member.name) {
               run(admin.renameMember(member.id, name.trim()), 'Navn lagret ✓');
+            }
+          }}
+        />
+        <input
+          {...NOT_A_LOGIN}
+          className="member__group"
+          aria-label="Gruppe"
+          placeholder="Gruppe"
+          list="member-groups"
+          value={group}
+          maxLength={30}
+          onChange={(e) => {
+            setGroup(e.target.value);
+          }}
+          onBlur={() => {
+            if (group.trim() !== (member.group ?? '')) {
+              run(
+                admin.setMemberGroup(member.id, group.trim() === '' ? null : group.trim()),
+                group.trim() === '' ? 'Ute av gruppen ✓' : `${member.name} er i ${group.trim()} ✓`,
+              );
             }
           }}
         />
@@ -135,18 +156,25 @@ export function MembersSection({ details, now, onChanged, onNotice }: MembersSec
       {details.members.length === 0 ? (
         <p className="admin__muted">Ingen ennå. Legg til den første under.</p>
       ) : (
-        <ul className="members">
-          {details.members.map((member) => (
-            <MemberRow
-              key={member.id}
-              member={member}
-              details={details}
-              now={now}
-              onChanged={onChanged}
-              onNotice={onNotice}
-            />
-          ))}
-        </ul>
+        <>
+          <ul className="members">
+            {details.members.map((member) => (
+              <MemberRow
+                key={member.id}
+                member={member}
+                details={details}
+                now={now}
+                onChanged={onChanged}
+                onNotice={onNotice}
+              />
+            ))}
+          </ul>
+          <datalist id="member-groups">
+            {[...new Set(details.members.flatMap((member) => member.group ?? []))].map((group) => (
+              <option key={group} value={group} />
+            ))}
+          </datalist>
+        </>
       )}
       <form
         className="member__add"

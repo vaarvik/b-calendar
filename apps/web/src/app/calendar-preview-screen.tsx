@@ -7,6 +7,7 @@ import type {
 } from '@b-calendar/contracts';
 import { INTL_LOCALE, RECIPIENT_COPY } from '../shared/shared.model';
 import { Countdown } from '../ui/countdown';
+import { GiverActivity } from '../ui/activity-card';
 import { GiverDoorComments } from '../ui/door-comments';
 import { DoorSheet } from '../ui/door-sheet';
 import { DoorTile } from '../ui/door-tile';
@@ -33,6 +34,7 @@ function contentOf(door: DoorPreviewDto): OpenDoorContentDto {
     countdown,
     confetti,
     link: door.link,
+    activity: door.activity?.activity.kind ?? null,
   };
 }
 
@@ -185,6 +187,9 @@ export function CalendarPreviewScreen({
             setShown(null);
           }}
         >
+          {shown.activity !== null && Date.parse(shown.opensAt) <= now && (
+            <GiverActivity key={`activity-${shown.id}`} doorId={shown.id} copy={copy.activity} />
+          )}
           <GiverDoorComments
             key={shown.id}
             doorId={shown.id}

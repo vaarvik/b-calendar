@@ -31,6 +31,7 @@ export const BIRTHDAY_WEEK: {
         countdown: null,
         confetti: false,
       },
+      activity: null,
       notification: { title: 'Første hint 🎁', body: 'Luke 1 er åpen.' },
     },
     {
@@ -49,6 +50,7 @@ export const BIRTHDAY_WEEK: {
         countdown: null,
         confetti: false,
       },
+      activity: null,
       notification: { title: 'Hint nummer to 🎶', body: 'Luke 2 er åpen.' },
     },
     {
@@ -67,6 +69,7 @@ export const BIRTHDAY_WEEK: {
         countdown: null,
         confetti: false,
       },
+      activity: null,
       notification: { title: 'Nytt hint 🎁', body: 'Luke 3 er åpen.' },
     },
     {
@@ -85,6 +88,7 @@ export const BIRTHDAY_WEEK: {
         countdown: null,
         confetti: false,
       },
+      activity: null,
       notification: { title: 'Nytt hint 🎁', body: 'Luke 4 er åpen.' },
     },
     {
@@ -103,6 +107,7 @@ export const BIRTHDAY_WEEK: {
         countdown: { to: new Date('2026-11-19T13:00:00+01:00'), label: 'til vi drar 🚗' },
         confetti: true,
       },
+      activity: null,
       notification: { title: 'Gratulerer med dagen! 🎂', body: 'Siste luke er åpen.' },
     },
   ],

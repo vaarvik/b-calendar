@@ -1,3 +1,5 @@
+import { DoorActivitySettingsSchema } from '../activities/activities.model.js';
+import type { DoorActivitySettings } from '../activities/activities.model.js';
 import { z } from 'zod';
 import { DOOR_LINK_KINDS } from './doors.model.js';
 import type { DoorLinkKind } from './doors.model.js';
@@ -35,6 +37,11 @@ export interface OpenDoorContentDto {
   readonly link: DoorLinkDto | null;
   readonly countdown: DoorCountdownDto | null;
   readonly confetti: boolean;
+  /**
+   * The kind of activity behind the door, null for none. A string, not the kinds this app knows:
+   * an app from before a new kind still opens the door.
+   */
+  readonly activity: string | null;
 }
 
 export const OpenDoorContentDtoSchema: z.ZodType<OpenDoorContentDto> = z.object({
@@ -47,6 +54,7 @@ export const OpenDoorContentDtoSchema: z.ZodType<OpenDoorContentDto> = z.object(
   link: DoorLinkDtoSchema.nullable(),
   countdown: DoorCountdownDtoSchema.nullable(),
   confetti: z.boolean(),
+  activity: z.string().nullable().default(null),
 });
 
 export type RecipientDoorDto =
@@ -133,6 +141,7 @@ export interface DoorPreviewDto {
   readonly notifiedAt: string | null;
   /** Who has opened it, first first. */
   readonly openings: readonly DoorOpeningDto[];
+  readonly activity: DoorActivitySettings | null;
 }
 
 export const DoorPreviewDtoSchema: z.ZodType<DoorPreviewDto> = z.object({
@@ -158,4 +167,5 @@ export const DoorPreviewDtoSchema: z.ZodType<DoorPreviewDto> = z.object({
   notification: z.object({ title: z.string(), body: z.string() }),
   notifiedAt: z.string().nullable(),
   openings: z.array(DoorOpeningDtoSchema),
+  activity: DoorActivitySettingsSchema.nullable().default(null),
 });

@@ -68,4 +68,52 @@ describe('PathPushMessageFactory', () => {
       body: 'Door 3 got 1 reaction today.',
     });
   });
+
+  it('tells a writer about a reaction to their comment, a receiver about a pair message, and everyone about a reveal', () => {
+    const door = data.door(calendar.id, { number: 4 });
+    const english = { ...calendar, locale: 'en' as const };
+
+    expect(factory.reactionToComment(calendar, door, 'Ola', '🔥')).toEqual({
+      title: '🔥 Ola reagerte på kommentaren din',
+      body: 'Luke 4',
+      url: '/c/ida-30?door=4',
+      tag: `reacted-${door.id}`,
+    });
+    expect(factory.reactionToComment(calendar, door, null, '❤️').title).toBe(
+      '❤️ Giveren reagerte på kommentaren din',
+    );
+    expect(factory.reactionToComment(english, door, 'Ola', '😂')).toMatchObject({
+      title: '😂 Ola reacted to your comment',
+      body: 'Door 4',
+    });
+    expect(factory.reactionToComment(english, door, null, '😂').title).toBe(
+      '😂 The giver reacted to your comment',
+    );
+    expect(factory.activityRevealed(calendar, door, { option: 'Pizza', count: 6 })).toEqual({
+      title: '📣 Svarene på luke 4 er ute!',
+      body: 'Flest valgte Pizza (6).',
+      url: '/c/ida-30?door=4',
+      tag: `revealed-${door.id}`,
+    });
+    expect(factory.activityRevealed(calendar, door, null).body).toBe('Se hva alle svarte.');
+    expect(factory.activityRevealed(english, door, { option: 'Pizza', count: 6 })).toMatchObject({
+      title: '📣 The answers to door 4 are out!',
+      body: 'Most picked Pizza (6).',
+    });
+    expect(factory.activityRevealed(english, door, null).body).toBe('See what everyone said.');
+    expect(factory.pairMessage(calendar, door, 'Ida')).toEqual({
+      title: '💌 Du har fått noe fra Ida',
+      body: 'Luke 4',
+      url: '/c/ida-30?door=4',
+      tag: `paired-${door.id}`,
+    });
+    expect(factory.pairMessage(calendar, door, null).title).toBe('💌 Du har fått noe fra noen 🤫');
+    expect(factory.pairMessage(english, door, 'Ida')).toMatchObject({
+      title: '💌 You got something from Ida',
+      body: 'Door 4',
+    });
+    expect(factory.pairMessage(english, door, null).title).toBe(
+      '💌 You got something from someone 🤫',
+    );
+  });
 });

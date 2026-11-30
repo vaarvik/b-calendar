@@ -7,6 +7,7 @@ import type {
   MemberId,
   AccountId,
   ReactionId,
+  ActivityAnswerId,
   SubscriptionId,
 } from './shared.model.js';
 
@@ -25,6 +26,7 @@ export interface IdGenerator {
   memberId(): MemberId;
   accountId(): AccountId;
   reactionId(): ReactionId;
+  activityAnswerId(): ActivityAnswerId;
 }
 
 /** Unguessable secrets, e.g. the key in a member's link. */

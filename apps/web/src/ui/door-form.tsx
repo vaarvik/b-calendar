@@ -1,6 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { MAX_MEDIA_BYTES } from '@b-calendar/contracts';
-import type { DoorPreviewDto, UploadMediaResponseDto } from '@b-calendar/contracts';
+import type {
+  DoorActivitySettings,
+  DoorPreviewDto,
+  UploadMediaResponseDto,
+} from '@b-calendar/contracts';
+import { ActivityEditor } from './activity-editor';
 import { ApiError } from '../shared/shared.model';
 import type { DoorDraftDto } from '../admin/admin.ports';
 
@@ -52,6 +57,8 @@ interface DoorFormProps {
   readonly names: ReadonlyMap<string, string>;
   /** The calendar's default time of day, `HH:MM`. */
   readonly defaultOpenTime: string;
+  /** The groups the members are in, for team votes. */
+  readonly groups: readonly string[];
   /** Saves the draft door; called by itself while she types. */
   readonly onSave: (draft: DoorDraftDto) => Promise<void>;
   readonly onRemove: () => Promise<void>;
@@ -66,6 +73,7 @@ export function DoorForm({
   door,
   names,
   defaultOpenTime,
+  groups,
   onSave,
   onRemove,
   onUpload,
@@ -100,6 +108,7 @@ export function DoorForm({
   const [confetti, setConfetti] = useState(initial.content.confetti);
   const [notificationTitle, setNotificationTitle] = useState(initial.notification.title);
   const [notificationBody, setNotificationBody] = useState(initial.notification.body);
+  const [activity, setActivity] = useState<DoorActivitySettings | null>(initial.activity);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -124,6 +133,21 @@ export function DoorForm({
       confetti,
     },
     notification: { title: notificationTitle.trim(), body: notificationBody.trim() },
+    activity:
+      activity === null
+        ? null
+        : {
+            ...activity,
+            activity:
+              activity.activity.kind === 'choice'
+                ? {
+                    ...activity.activity,
+                    options: activity.activity.options
+                      .map((option) => option.trim())
+                      .filter((option) => option !== ''),
+                  }
+                : activity.activity,
+          },
   });
 
   // Dragging a file: which box it hovers, to light it up.
@@ -268,7 +292,13 @@ export function DoorForm({
         ? 'Varselet trenger en tittel.'
         : opensOn === ''
           ? 'Velg en dag.'
-          : null;
+          : activity !== null && activity.activity.prompt.trim() === ''
+            ? 'Skriv spørsmålet eller oppgaven til aktiviteten.'
+            : activity?.activity.kind === 'choice' &&
+                !activity.activity.optionsFromMembers &&
+                activity.activity.options.filter((option) => option.trim() !== '').length < 2
+              ? 'Aktiviteten trenger minst to alternativer.'
+              : null;
   const dirty = serialized !== savedAs;
   const save = useRef(onSave);
   useEffect(() => {
@@ -558,6 +588,16 @@ export function DoorForm({
           />
           <span>🤫 Hemmelig luke – ingen ser den før den åpner</span>
         </label>
+      </fieldset>
+
+      <fieldset className="door-form__section">
+        <legend>🎲 Aktivitet</legend>
+        <ActivityEditor
+          value={activity}
+          onChange={setActivity}
+          openTime={ownTime ? openTime : defaultOpenTime}
+          groups={groups}
+        />
       </fieldset>
 
       <fieldset className="door-form__section">

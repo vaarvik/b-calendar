@@ -1,5 +1,6 @@
 import {
   KeyCalendarAccessAuthenticator,
+  PushMemberNotifier,
   ListDoorReactionsUseCase,
   ListGiverDoorReactionsUseCase,
   NotifyReactionDigestsUseCase,
@@ -81,7 +82,7 @@ async function setup(outcomes: Record<string, 'sent' | 'gone' | 'failed'> = {}) 
   for (const door of [open, locked]) {
     await doors.create(door);
   }
-  const comment = data.comment(open.id, { author: 'Ola' });
+  const comment = data.comment(open.id, { author: 'Ola', role: 'member', memberId: ola.id });
   await comments.create(comment);
   const locator = new VisibleOpenedDoorLocator(
     new KeyCalendarAccessAuthenticator(calendars, members, new ConstantTimeSecretMatcher()),
@@ -90,6 +91,8 @@ async function setup(outcomes: Record<string, 'sent' | 'gone' | 'failed'> = {}) 
     clock,
   );
   const push = new RecordingPushSender(outcomes);
+  const messages = new PathPushMessageFactory();
+  const notifier = new PushMemberNotifier(subscriptions, subscriptions, push, new SilentLogger());
   const toggleWith = (store: ReactionReader & ReactionWriter) =>
     new ToggleReactionUseCase(
       locator,
@@ -98,18 +101,23 @@ async function setup(outcomes: Record<string, 'sent' | 'gone' | 'failed'> = {}) 
       members,
       comments,
       summarizer,
+      notifier,
+      messages,
       ids,
       clock,
       validator,
     );
   const giverWith = (store: ReactionReader & ReactionWriter) =>
     new ToggleGiverReactionUseCase(
+      calendars,
       doors,
       store,
       store,
       members,
       comments,
       summarizer,
+      notifier,
+      messages,
       ids,
       clock,
       validator,
@@ -217,6 +225,34 @@ describe('ToggleReaction and ListDoorReactions', () => {
     await expect(
       broken.execute({ ...idas, number: 1, commentId: null, emoji: '🔥' }),
     ).rejects.toThrow('down');
+  });
+});
+
+describe('a reaction to a comment', () => {
+  it('tells the comment’s writer, on their own phones only, but not about their own', async () => {
+    const { toggle, giver, idas, olas, open, comment, subscriptions, data, calendar, ida, push } =
+      await setup();
+    const olasPhone = data.subscription(calendar.id, {
+      endpoint: 'https://push.example.com/ola',
+      memberId: comment.memberId,
+    });
+    await subscriptions.upsert(olasPhone);
+    await subscriptions.upsert(
+      data.subscription(calendar.id, {
+        endpoint: 'https://push.example.com/ida',
+        memberId: ida.id,
+      }),
+    );
+
+    await toggle.execute({ ...idas, number: 1, commentId: comment.id, emoji: '🔥' });
+    await toggle.execute({ ...idas, number: 1, commentId: comment.id, emoji: '🔥' });
+    await toggle.execute({ ...olas, number: 1, commentId: comment.id, emoji: '❤️' });
+    await giver.execute({ doorId: open.id, commentId: comment.id, emoji: '👏' });
+
+    expect(push.sent.map((sent) => [sent.endpoint, sent.message.title])).toEqual([
+      ['https://push.example.com/ola', '🔥 Ida reagerte på kommentaren din'],
+      ['https://push.example.com/ola', '👏 Giveren reagerte på kommentaren din'],
+    ]);
   });
 });
 

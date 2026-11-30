@@ -72,6 +72,7 @@ export class PgMemberRepository implements MemberReader, MemberWriter {
       name: member.name,
       key: member.key,
       added_at: member.addedAt,
+      group_name: member.group,
     };
   }
 
@@ -81,6 +82,7 @@ export class PgMemberRepository implements MemberReader, MemberWriter {
       calendarId: row.calendar_id as CalendarId,
       name: row.name,
       key: row.key,
+      group: row.group_name,
       addedAt: row.added_at,
     };
   }

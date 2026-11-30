@@ -36,6 +36,7 @@ export class AddMemberUseCase implements AddMember {
       id: this.ids.memberId(),
       calendarId: calendar.id,
       name,
+      group: null,
       key: this.secrets.generate(),
       addedAt: this.clock.now(),
     };

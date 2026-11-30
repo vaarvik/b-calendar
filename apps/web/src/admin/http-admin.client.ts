@@ -1,4 +1,5 @@
 import {
+  ActivityViewDtoSchema,
   AuthConfigResponseDtoSchema,
   CalendarDetailsResponseDtoSchema,
   CalendarDtoSchema,
@@ -14,6 +15,7 @@ import {
   UploadMediaResponseDtoSchema,
 } from '@b-calendar/contracts';
 import type {
+  ActivityViewDto,
   AddDoorCommentRequestDto,
   AuthConfigResponseDto,
   MeResponseDto,
@@ -171,6 +173,19 @@ export class HttpAdminClient implements AdminClient {
       body: comment,
       schema: DoorCommentDtoSchema,
     });
+  }
+
+  public setMemberGroup(memberId: string, group: string | null): Promise<MemberDto> {
+    return this.send({
+      method: 'PUT',
+      path: `/v1/admin/members/${memberId}/group`,
+      body: { group },
+      schema: MemberDtoSchema,
+    });
+  }
+
+  public doorActivity(doorId: string): Promise<ActivityViewDto> {
+    return this.send({ path: `/v1/admin/doors/${doorId}/activity`, schema: ActivityViewDtoSchema });
   }
 
   public doorReactions(doorId: string): Promise<DoorReactionsResponseDto> {

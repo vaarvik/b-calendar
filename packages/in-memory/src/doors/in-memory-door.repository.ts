@@ -1,5 +1,12 @@
 import { ConflictError, NotFoundError } from '@b-calendar/contracts';
-import type { CalendarId, Door, DoorId, DoorReader, DoorWriter } from '@b-calendar/contracts';
+import type {
+  CalendarId,
+  Door,
+  DoorActivitySettings,
+  DoorId,
+  DoorReader,
+  DoorWriter,
+} from '@b-calendar/contracts';
 
 /** Doors in a map. Copies on the way in and out, like a database would. */
 export class InMemoryDoorRepository implements DoorReader, DoorWriter {
@@ -17,6 +24,14 @@ export class InMemoryDoorRepository implements DoorReader, DoorWriter {
       this.all()
         .filter((door) => door.calendarId === calendarId)
         .sort((a, b) => a.number - b.number),
+    );
+  }
+
+  public listWithActivity(): Promise<(Door & { readonly activity: DoorActivitySettings })[]> {
+    return Promise.resolve(
+      this.all().flatMap((door) =>
+        door.activity === null ? [] : [{ ...door, activity: door.activity }],
+      ),
     );
   }
 

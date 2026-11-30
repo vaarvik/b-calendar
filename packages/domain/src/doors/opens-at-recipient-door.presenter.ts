@@ -1,6 +1,5 @@
 import type {
   Door,
-  DoorContent,
   DoorLinkClassifier,
   OpenDoorContent,
   RecipientDoor,
@@ -22,11 +21,15 @@ export class OpensAtRecipientDoorPresenter implements RecipientDoorPresenter {
     if (openedAt === null) {
       return { state: 'ready', number, opensAt, featured };
     }
-    return { state: 'opened', number, opensAt, featured, content: this.content(door.content) };
+    return { state: 'opened', number, opensAt, featured, content: this.content(door) };
   }
 
-  public content(content: DoorContent): OpenDoorContent {
-    const { linkUrl, ...rest } = content;
-    return { ...rest, link: linkUrl === null ? null : this.links.classify(linkUrl) };
+  public content(door: Pick<Door, 'content' | 'activity'>): OpenDoorContent {
+    const { linkUrl, ...rest } = door.content;
+    return {
+      ...rest,
+      link: linkUrl === null ? null : this.links.classify(linkUrl),
+      activity: door.activity?.activity.kind ?? null,
+    };
   }
 }

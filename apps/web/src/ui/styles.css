@@ -698,7 +698,8 @@ button {
 .field textarea,
 .comments__name,
 .comments__input,
-.member__name {
+.member__name,
+.member__group {
   font: inherit;
   font-size: 1rem;
   color: var(--text);
@@ -1896,4 +1897,229 @@ button {
 
 .reactions__emoji {
   display: inline-block;
+}
+
+/* A door's activity: answer, wait for the reveal, then watch the bars grow in. */
+.activity {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.activity__prompt {
+  margin: 0;
+  font-size: 1.1rem;
+  line-height: 1.35;
+}
+
+.activity__to {
+  color: var(--accent);
+}
+
+.activity__status,
+.activity__hint,
+.activity__role {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.activity__role {
+  color: var(--text);
+}
+
+.activity__options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.activity__option {
+  min-height: 48px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-strong);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    transform 0.12s,
+    background 0.15s,
+    border-color 0.15s;
+}
+
+.activity__option:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.activity__option:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.activity__option--mine,
+.activity__option--mine:disabled {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  opacity: 1;
+}
+
+.activity__tally {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity__bar {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  padding: 10px 12px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.activity__fill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: color-mix(in srgb, var(--accent-2) 35%, transparent);
+  transform-origin: left;
+  transform: scaleX(var(--share));
+  animation: activity-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) var(--delay) both;
+}
+
+.activity__bar--right .activity__fill {
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.activity__bar--mine {
+  border-color: var(--accent);
+}
+
+.activity__label,
+.activity__count,
+.activity__names {
+  position: relative;
+  z-index: 1;
+}
+
+.activity__label {
+  font-weight: 700;
+}
+
+.activity__count {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.activity__names {
+  grid-column: 1 / -1;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.activity__note {
+  margin: 0;
+  font-weight: 600;
+}
+
+.activity__write {
+  display: grid;
+  gap: 8px;
+}
+
+.activity__letter {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--inside);
+  color: var(--inside-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  animation: activity-letter 0.5s ease-out both;
+}
+
+.activity__from {
+  font-size: 0.8rem;
+  font-weight: 700;
+  opacity: 0.75;
+}
+
+@keyframes activity-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes activity-letter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) rotate(-1deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity__fill,
+  .activity__letter {
+    animation: none;
+  }
+}
+
+/* Choosing a door's activity in the admin. */
+.activity-editor {
+  display: grid;
+  gap: 12px;
+}
+
+.activity-editor__kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.activity-editor__kinds .chip {
+  border: 1px solid transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip--on {
+  border-color: var(--accent) !important;
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.activity-editor__options {
+  display: grid;
+  gap: 6px;
+}
+
+.activity-editor__option {
+  display: flex;
+  gap: 6px;
+}
+
+.activity-editor__option input {
+  flex: 1;
+}
+
+.member__group {
+  width: 7.5em;
+  min-width: 0;
 }

@@ -38,7 +38,7 @@ export class OpenDoorUseCase implements OpenDoor {
     return {
       number: door.number,
       opensAt: door.opensAt,
-      content: this.presenter.content(door.content),
+      content: this.presenter.content(door),
     };
   }
 }

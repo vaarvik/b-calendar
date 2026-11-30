@@ -29,7 +29,11 @@ export function describeMemberRepositoryContract(
     it('reads back a created member, and lists a calendar’s members by when they were added', async () => {
       const data = new TestData();
       const calendarId = await calendar(data);
-      const later = data.member(calendarId, { name: 'Johann', addedAt: hoursAfter(T0, 1) });
+      const later = data.member(calendarId, {
+        name: 'Johann',
+        group: 'Gutter',
+        addedAt: hoursAfter(T0, 1),
+      });
       const first = data.member(calendarId, { name: 'Karoline 🎂' });
       await fixture.current.writer.create(later);
       await fixture.current.writer.create(first);
@@ -57,7 +61,7 @@ export function describeMemberRepositoryContract(
       const calendarId = await calendar(data);
       const member = data.member(calendarId);
       await fixture.current.writer.create(member);
-      const changed = { ...member, name: 'Ida K', key: 'new-key' };
+      const changed = { ...member, name: 'Ida K', key: 'new-key', group: 'Jenter' };
 
       await fixture.current.writer.save(changed);
 

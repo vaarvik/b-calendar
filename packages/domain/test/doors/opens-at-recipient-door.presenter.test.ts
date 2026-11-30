@@ -66,12 +66,16 @@ describe('OpensAtRecipientDoorPresenter', () => {
           kind: 'youtube',
           embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
         },
+        activity: null,
       },
     });
   });
 
   it('gives content without a link when there is none', () => {
-    expect(presenter.content(data.content()).link).toBeNull();
+    expect(presenter.content({ content: data.content(), activity: null }).link).toBeNull();
+    expect(presenter.content({ content: data.content(), activity: data.activity() }).activity).toBe(
+      'choice',
+    );
   });
 
   it('hides a secret door completely until it opens, then shows it like any other', () => {

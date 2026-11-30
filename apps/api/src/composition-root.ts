@@ -37,6 +37,12 @@ import {
   NotifyReactionDigestsUseCase,
   ToggleGiverReactionUseCase,
   ToggleReactionUseCase,
+  AnswerActivityUseCase,
+  NotifyActivityRevealsUseCase,
+  PushMemberNotifier,
+  SetMemberGroupUseCase,
+  ViewActivityUseCase,
+  ViewGiverActivityUseCase,
 } from '@b-calendar/application';
 import type {
   AccountLimits,
@@ -70,6 +76,9 @@ import type {
   ReactionDigestWriter,
   ReactionReader,
   ReactionWriter,
+  ActivityAnswerReader,
+  ActivityAnswerWriter,
+  ActivityRevealWriter,
 } from '@b-calendar/contracts';
 import {
   NumberedDraftDoorPresenter,
@@ -83,6 +92,9 @@ import {
   ZonedDoorScheduleCalculator,
   EveningReactionDigestDecider,
   GroupingReactionSummarizer,
+  RevealingActivityPresenter,
+  ShuffledPairMatcher,
+  TallyActivityScorer,
 } from '@b-calendar/domain';
 import {
   InMemoryAccountRepository,
@@ -97,6 +109,8 @@ import {
   InMemorySubscriptionRepository,
   InMemoryReactionDigestRepository,
   InMemoryReactionRepository,
+  InMemoryActivityAnswerRepository,
+  InMemoryActivityRevealRepository,
 } from '@b-calendar/in-memory';
 import { resolve } from 'node:path';
 import { Kysely, PostgresDialect } from 'kysely';
@@ -142,6 +156,9 @@ import type { Database } from './shared/shared.model.js';
 import type { HttpServer, JobScheduler } from './shared/shared.ports.js';
 import { StaticWebController } from './shared/static-web.controller.js';
 import { SystemClock } from './shared/system.clock.js';
+import { ActivitiesController } from './activities/activities.controller.js';
+import { PgActivityAnswerRepository } from './activities/pg-activity-answer.repository.js';
+import { PgActivityRevealRepository } from './activities/pg-activity-reveal.repository.js';
 import { PgReactionDigestRepository } from './reactions/pg-reaction-digest.repository.js';
 import { PgReactionRepository } from './reactions/pg-reaction.repository.js';
 import { ReactionsController } from './reactions/reactions.controller.js';
@@ -277,6 +294,8 @@ interface Storage {
   readonly comments: DoorCommentReader & DoorCommentWriter;
   readonly subscriptions: SubscriptionReader & SubscriptionWriter;
   readonly members: MemberReader & MemberWriter;
+  readonly answers: ActivityAnswerReader & ActivityAnswerWriter;
+  readonly reveals: ActivityRevealWriter;
   readonly reactions: ReactionReader & ReactionWriter;
   readonly reactionDigests: ReactionDigestWriter;
   readonly openings: DoorOpeningReader & DoorOpeningWriter;
@@ -331,6 +350,8 @@ export class CompositionRoot {
       comments,
       subscriptions,
       members,
+      answers,
+      reveals,
       reactions,
       reactionDigests,
       openings,
@@ -434,6 +455,22 @@ export class CompositionRoot {
       logger,
     );
     const summarizer = new GroupingReactionSummarizer();
+    const memberNotifier = new PushMemberNotifier(subscriptions, subscriptions, push, logger);
+    const pairs = new ShuffledPairMatcher();
+    const activityPresenter = new RevealingActivityPresenter(pairs, new TallyActivityScorer());
+    const notifyActivityReveals = new NotifyActivityRevealsUseCase(
+      doors,
+      answers,
+      reveals,
+      calendars,
+      subscriptions,
+      subscriptions,
+      push,
+      messages,
+      clock,
+      logger,
+      { graceMinutes: config.notifyGraceMinutes },
+    );
     const notifyReactionDigests = new NotifyReactionDigestsUseCase(
       reactions,
       reactionDigests,
@@ -453,6 +490,7 @@ export class CompositionRoot {
       async () => ({
         doors: await notify.execute(),
         reactionDigests: await notifyReactionDigests.execute(),
+        activityReveals: await notifyActivityReveals.execute(),
       }),
       logger,
       { name: 'Notifications', intervalMs: config.notifyIntervalSeconds * 1000 },
@@ -550,6 +588,8 @@ export class CompositionRoot {
               members,
               comments,
               summarizer,
+              memberNotifier,
+              messages,
               ids,
               clock,
               validator,
@@ -562,15 +602,52 @@ export class CompositionRoot {
               summarizer,
             ),
             toggleGiverReaction: new ToggleGiverReactionUseCase(
+              calendars,
               doors,
               reactions,
               reactions,
               members,
               comments,
               summarizer,
+              memberNotifier,
+              messages,
               ids,
               clock,
               validator,
+            ),
+          },
+          admin,
+          ownership,
+          validator,
+        ),
+        new ActivitiesController(
+          {
+            viewActivity: new ViewActivityUseCase(
+              openedDoors,
+              members,
+              answers,
+              activityPresenter,
+              clock,
+            ),
+            answerActivity: new AnswerActivityUseCase(
+              openedDoors,
+              members,
+              answers,
+              answers,
+              activityPresenter,
+              pairs,
+              memberNotifier,
+              messages,
+              ids,
+              clock,
+              validator,
+            ),
+            viewGiverActivity: new ViewGiverActivityUseCase(
+              doors,
+              members,
+              answers,
+              activityPresenter,
+              clock,
             ),
           },
           admin,
@@ -611,6 +688,7 @@ export class CompositionRoot {
             renameMember: new RenameMemberUseCase(members, members, validator),
             rotateMemberKey: new RotateMemberKeyUseCase(members, members, secrets),
             removeMember: new RemoveMemberUseCase(members),
+            setMemberGroup: new SetMemberGroupUseCase(members, members, validator),
           },
           admin,
           ownership,
@@ -729,6 +807,8 @@ export class CompositionRoot {
       comments: new InMemoryDoorCommentRepository(),
       subscriptions: new InMemorySubscriptionRepository(),
       members: new InMemoryMemberRepository(),
+      answers: new InMemoryActivityAnswerRepository(),
+      reveals: new InMemoryActivityRevealRepository(),
       reactions: new InMemoryReactionRepository(),
       reactionDigests: new InMemoryReactionDigestRepository(),
       openings: new InMemoryDoorOpeningRepository(doors),
@@ -747,6 +827,8 @@ export class CompositionRoot {
       comments: new PgDoorCommentRepository(db, errors),
       subscriptions: new PgSubscriptionRepository(db),
       members: new PgMemberRepository(db, errors),
+      answers: new PgActivityAnswerRepository(db, errors),
+      reveals: new PgActivityRevealRepository(db, errors),
       reactions: new PgReactionRepository(db, errors),
       reactionDigests: new PgReactionDigestRepository(db, errors),
       openings: new PgDoorOpeningRepository(db, errors),

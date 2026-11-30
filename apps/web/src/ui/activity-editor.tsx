@@ -1,0 +1,348 @@
+import type { DoorActivitySettings } from '@b-calendar/contracts';
+
+/** What she picks first: no activity, or one of the kinds. */
+type Choice = 'none' | 'poll' | 'herd' | 'quiz' | 'team' | 'pair';
+
+const KINDS: readonly { readonly value: Choice; readonly label: string; readonly hint: string }[] =
+  [
+    { value: 'none', label: 'Ingen', hint: '' },
+    {
+      value: 'poll',
+      label: '🗳️ Avstemning',
+      hint: 'Alle stemmer. Resultatet vises når svarene avsløres.',
+    },
+    {
+      value: 'herd',
+      label: '🐑 Følg flokken',
+      hint: 'Hot or not / Would you rather: du får poeng hvis du velger det de fleste velger.',
+    },
+    {
+      value: 'quiz',
+      label: '❓ Gjett riktig',
+      hint: 'Ett svar er riktig: hvem sa det, hvem er på bildet, to sannheter og en løgn …',
+    },
+    {
+      value: 'team',
+      label: '👯 Lag mot lag',
+      hint: 'Én gruppe svarer, den andre gjetter hva de svarte. Sett grupper under Personer.',
+    },
+    {
+      value: 'pair',
+      label: '💌 To og to',
+      hint: 'Alle får én person å skrive til, f.eks. «skriv noe fint til …». Kommer frem med en gang.',
+    },
+  ];
+
+function choiceOf(settings: DoorActivitySettings | null): Choice {
+  if (settings === null) {
+    return 'none';
+  }
+  const { activity } = settings;
+  if (activity.kind === 'pair') {
+    return 'pair';
+  }
+  if (activity.answerGroup !== null) {
+    return 'team';
+  }
+  return activity.scoring === 'majority'
+    ? 'herd'
+    : activity.scoring === 'correct'
+      ? 'quiz'
+      : 'poll';
+}
+
+/** `HH:MM` to minutes after midnight. */
+function minutes(time: string): number {
+  const [hours = 0, mins = 0] = time.split(':').map(Number);
+  return hours * 60 + mins;
+}
+
+/** Minutes after midnight to `HH:MM`. */
+function clock(total: number): string {
+  const day = ((total % 1440) + 1440) % 1440;
+  return `${String(Math.floor(day / 60)).padStart(2, '0')}:${String(day % 60).padStart(2, '0')}`;
+}
+
+interface ActivityEditorProps {
+  readonly value: DoorActivitySettings | null;
+  readonly onChange: (value: DoorActivitySettings | null) => void;
+  /** When the door opens, `HH:MM`: the reveal is set as a time of day after it. */
+  readonly openTime: string;
+  /** The groups the members are in, to pick from. */
+  readonly groups: readonly string[];
+}
+
+/** The activity behind a door: what kind, the question, the options and when answers come out. */
+export function ActivityEditor({ value, onChange, openTime, groups }: ActivityEditorProps) {
+  const choice = choiceOf(value);
+  const revealAfter = value?.revealAfterMinutes ?? 12 * 60;
+  const revealTime = clock(minutes(openTime) + revealAfter);
+  const nextDay = minutes(openTime) + revealAfter >= 1440;
+
+  const pick = (next: Choice) => {
+    if (next === 'none') {
+      onChange(null);
+      return;
+    }
+    const prompt = value?.activity.prompt ?? '';
+    const options = value?.activity.kind === 'choice' ? value.activity.options : ['', ''];
+    const reveal = value?.revealAfterMinutes ?? Math.max(0, minutes('20:00') - minutes(openTime));
+    onChange({
+      revealAfterMinutes: reveal,
+      activity:
+        next === 'pair'
+          ? { kind: 'pair', prompt, anonymous: false, public: false }
+          : {
+              kind: 'choice',
+              prompt,
+              options,
+              optionsFromMembers:
+                value?.activity.kind === 'choice' ? value.activity.optionsFromMembers : false,
+              scoring:
+                next === 'herd' || next === 'team'
+                  ? 'majority'
+                  : next === 'quiz'
+                    ? 'correct'
+                    : 'none',
+              correct: value?.activity.kind === 'choice' ? value.activity.correct : null,
+              answerGroup:
+                next === 'team'
+                  ? ((value?.activity.kind === 'choice' ? value.activity.answerGroup : null) ??
+                    groups[0] ??
+                    'Jenter')
+                  : null,
+              guessGroup:
+                next === 'team'
+                  ? ((value?.activity.kind === 'choice' ? value.activity.guessGroup : null) ??
+                    groups[1] ??
+                    'Gutter')
+                  : null,
+            },
+    });
+  };
+
+  if (value === null) {
+    return (
+      <div className="activity-editor">
+        <div className="activity-editor__kinds" role="radiogroup" aria-label="Aktivitet">
+          {KINDS.map((kind) => (
+            <button
+              key={kind.value}
+              type="button"
+              role="radio"
+              aria-checked={choice === kind.value}
+              className={`chip${choice === kind.value ? ' chip--on' : ''}`}
+              onClick={() => {
+                pick(kind.value);
+              }}
+            >
+              {kind.label}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  const { activity } = value;
+  const set = (patch: Partial<typeof activity>) => {
+    onChange({ ...value, activity: { ...activity, ...patch } as typeof activity });
+  };
+
+  return (
+    <div className="activity-editor">
+      <div className="activity-editor__kinds" role="radiogroup" aria-label="Aktivitet">
+        {KINDS.map((kind) => (
+          <button
+            key={kind.value}
+            type="button"
+            role="radio"
+            aria-checked={choice === kind.value}
+            className={`chip${choice === kind.value ? ' chip--on' : ''}`}
+            onClick={() => {
+              pick(kind.value);
+            }}
+          >
+            {kind.label}
+          </button>
+        ))}
+      </div>
+      <p className="admin__muted">{KINDS.find((kind) => kind.value === choice)?.hint}</p>
+
+      <label className="field">
+        {activity.kind === 'pair' ? 'Oppgaven (navnet kommer etter)' : 'Spørsmålet'}
+        <input
+          value={activity.prompt}
+          maxLength={300}
+          placeholder={
+            activity.kind === 'pair' ? 'Skriv noe fint til' : 'Ananas på pizza: 🔥 eller 🧊?'
+          }
+          onChange={(e) => {
+            set({ prompt: e.target.value });
+          }}
+        />
+      </label>
+
+      {activity.kind === 'choice' && (
+        <>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={activity.optionsFromMembers}
+              onChange={(e) => {
+                set({ optionsFromMembers: e.target.checked });
+              }}
+            />
+            <span>👥 Alternativene er personene i kalenderen</span>
+          </label>
+          {!activity.optionsFromMembers && (
+            <div className="activity-editor__options">
+              {activity.options.map((option, index) => (
+                <div className="activity-editor__option" key={index}>
+                  <input
+                    value={option}
+                    maxLength={80}
+                    placeholder={`Alternativ ${String(index + 1)}`}
+                    onChange={(e) => {
+                      set({
+                        options: activity.options.map((other, at) =>
+                          at === index ? e.target.value : other,
+                        ),
+                      });
+                    }}
+                  />
+                  {activity.options.length > 2 && (
+                    <button
+                      type="button"
+                      className="button button--ghost button--small"
+                      aria-label="Fjern alternativet"
+                      onClick={() => {
+                        set({ options: activity.options.filter((_, at) => at !== index) });
+                      }}
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
+              ))}
+              {activity.options.length < 8 && (
+                <button
+                  type="button"
+                  className="button button--ghost button--small"
+                  onClick={() => {
+                    set({ options: [...activity.options, ''] });
+                  }}
+                >
+                  + Alternativ
+                </button>
+              )}
+            </div>
+          )}
+          {choice === 'quiz' && (
+            <label className="field">
+              Riktig svar
+              <select
+                value={activity.correct ?? ''}
+                onChange={(e) => {
+                  set({ correct: e.target.value === '' ? null : e.target.value });
+                }}
+              >
+                <option value="">Velg …</option>
+                {(activity.optionsFromMembers ? [] : activity.options)
+                  .filter((option) => option.trim() !== '')
+                  .map((option) => (
+                    <option key={option} value={option}>
+                      {option}
+                    </option>
+                  ))}
+              </select>
+              {activity.optionsFromMembers && (
+                <input
+                  value={activity.correct ?? ''}
+                  placeholder="Navnet på personen"
+                  onChange={(e) => {
+                    set({ correct: e.target.value === '' ? null : e.target.value });
+                  }}
+                />
+              )}
+            </label>
+          )}
+          {choice === 'team' && (
+            <div className="form__grid">
+              <label className="field">
+                Disse svarer
+                <input
+                  list="activity-groups"
+                  value={activity.answerGroup ?? ''}
+                  onChange={(e) => {
+                    set({ answerGroup: e.target.value });
+                  }}
+                />
+              </label>
+              <label className="field">
+                Disse gjetter
+                <input
+                  list="activity-groups"
+                  value={activity.guessGroup ?? ''}
+                  onChange={(e) => {
+                    set({ guessGroup: e.target.value === '' ? null : e.target.value });
+                  }}
+                />
+              </label>
+              <datalist id="activity-groups">
+                {groups.map((group) => (
+                  <option key={group} value={group} />
+                ))}
+              </datalist>
+            </div>
+          )}
+        </>
+      )}
+
+      {activity.kind === 'pair' && (
+        <>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={activity.anonymous}
+              onChange={(e) => {
+                set({ anonymous: e.target.checked });
+              }}
+            />
+            <span>🤫 Hemmelig avsender til avsløringen</span>
+          </label>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={activity.public}
+              onChange={(e) => {
+                set({ public: e.target.checked });
+              }}
+            />
+            <span>📣 Alle får se alle meldingene ved avsløringen</span>
+          </label>
+        </>
+      )}
+
+      <label className="field">
+        Svarene avsløres kl.
+        <input
+          type="time"
+          value={revealTime}
+          onChange={(e) => {
+            if (e.target.value === '') {
+              return;
+            }
+            const after = (minutes(e.target.value) - minutes(openTime) + 1440) % 1440;
+            onChange({ ...value, revealAfterMinutes: after });
+          }}
+        />
+        <span className="admin__muted">
+          {revealAfter === 0
+            ? 'Med en gang luken åpner.'
+            : `${nextDay ? 'Dagen etter' : 'Samme dag'}, med varsel til alle.`}
+        </span>
+      </label>
+    </div>
+  );
+}

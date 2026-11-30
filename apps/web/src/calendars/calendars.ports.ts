@@ -1,4 +1,6 @@
 import type {
+  ActivityViewDto,
+  AnswerActivityRequestDto,
   AddDoorCommentRequestDto,
   CalendarAccess,
   DoorCommentDto,
@@ -29,6 +31,14 @@ export interface CalendarClient {
     number: number,
     reaction: ToggleReactionRequestDto,
   ): Promise<DoorReactionsResponseDto>;
+  /** The activity behind an opened door. */
+  activity(access: CalendarAccess, number: number): Promise<ActivityViewDto>;
+  /** A member's answer to it, or a changed one; the activity as it is after. */
+  answer(
+    access: CalendarAccess,
+    number: number,
+    answer: AnswerActivityRequestDto,
+  ): Promise<ActivityViewDto>;
   /** null when the server does not send notifications. */
   vapidPublicKey(): Promise<string | null>;
 }

@@ -78,6 +78,7 @@ export class ClassFileNamingRule implements Rule {
       'resizer',
       'subscriber',
       'sealer',
+      'scorer',
     ],
     private readonly classlessKinds: readonly string[] = ['ports', 'model'],
     private readonly vagueMechanisms: readonly string[] = [

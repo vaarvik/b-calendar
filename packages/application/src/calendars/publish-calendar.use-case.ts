@@ -42,8 +42,18 @@ export class PublishCalendarUseCase implements PublishCalendar {
       published: live,
       openings: [],
     })) {
-      const { id, number, opensOn, openTime, opensAt, featured, hidden, content, notification } =
-        preview;
+      const {
+        id,
+        number,
+        opensOn,
+        openTime,
+        opensAt,
+        featured,
+        hidden,
+        content,
+        notification,
+        activity,
+      } = preview;
       const door: PublishedDoor = {
         id,
         number,
@@ -54,6 +64,7 @@ export class PublishCalendarUseCase implements PublishCalendar {
         hidden,
         content,
         notification,
+        activity,
       };
       const existing = liveById.get(door.id);
       const next: Door = {

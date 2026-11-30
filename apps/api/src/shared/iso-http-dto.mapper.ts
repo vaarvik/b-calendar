@@ -56,6 +56,7 @@ export class IsoHttpDtoMapper implements HttpDtoMapper {
       id: member.id,
       name: member.name,
       key: member.key,
+      group: member.group,
       addedAt: member.addedAt.toISOString(),
     };
   }
@@ -99,6 +100,7 @@ export class IsoHttpDtoMapper implements HttpDtoMapper {
         memberId: opening.memberId,
         openedAt: opening.openedAt.toISOString(),
       })),
+      activity: door.activity,
     };
   }
 

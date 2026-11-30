@@ -31,6 +31,56 @@ const LOVED: Readonly<
     `${author === null ? `Door ${String(number)}` : `${author}’s comment on door ${String(number)}`} got ${String(count)} ${count === 1 ? 'reaction' : 'reactions'} today.`,
 };
 
+const REACTED: Readonly<
+  Record<CalendarLocale, (reactor: string | null, emoji: string, number: number) => PushCopy>
+> = {
+  nb: (reactor, emoji, number) => ({
+    title: `${emoji} ${reactor ?? 'Giveren'} reagerte på kommentaren din`,
+    body: `Luke ${String(number)}`,
+  }),
+  en: (reactor, emoji, number) => ({
+    title: `${emoji} ${reactor ?? 'The giver'} reacted to your comment`,
+    body: `Door ${String(number)}`,
+  }),
+};
+
+const REVEALED: Readonly<
+  Record<
+    CalendarLocale,
+    (number: number, top: { option: string; count: number } | null) => PushCopy
+  >
+> = {
+  nb: (number, top) => ({
+    title: `📣 Svarene på luke ${String(number)} er ute!`,
+    body:
+      top === null ? 'Se hva alle svarte.' : `Flest valgte ${top.option} (${String(top.count)}).`,
+  }),
+  en: (number, top) => ({
+    title: `📣 The answers to door ${String(number)} are out!`,
+    body:
+      top === null
+        ? 'See what everyone said.'
+        : `Most picked ${top.option} (${String(top.count)}).`,
+  }),
+};
+
+const PAIRED: Readonly<Record<CalendarLocale, (from: string | null, number: number) => PushCopy>> =
+  {
+    nb: (from, number) => ({
+      title: `💌 Du har fått noe fra ${from ?? 'noen 🤫'}`,
+      body: `Luke ${String(number)}`,
+    }),
+    en: (from, number) => ({
+      title: `💌 You got something from ${from ?? 'someone 🤫'}`,
+      body: `Door ${String(number)}`,
+    }),
+  };
+
+interface PushCopy {
+  readonly title: string;
+  readonly body: string;
+}
+
 /** A comment longer than this is shortened in its notification. */
 const COMMENT_PREVIEW = 120;
 
@@ -72,6 +122,39 @@ export class PathPushMessageFactory implements PushMessageFactory {
       body: LOVED[calendar.locale](door.number, comment?.author ?? null, count),
       url: this.doorPath(calendar, door),
       tag: `loved-${calendar.id}`,
+    };
+  }
+
+  public reactionToComment(
+    calendar: Calendar,
+    door: Door,
+    reactor: string | null,
+    emoji: string,
+  ): PushMessage {
+    return {
+      ...REACTED[calendar.locale](reactor, emoji, door.number),
+      url: this.doorPath(calendar, door),
+      tag: `reacted-${door.id}`,
+    };
+  }
+
+  public activityRevealed(
+    calendar: Calendar,
+    door: Door,
+    top: { readonly option: string; readonly count: number } | null,
+  ): PushMessage {
+    return {
+      ...REVEALED[calendar.locale](door.number, top),
+      url: this.doorPath(calendar, door),
+      tag: `revealed-${door.id}`,
+    };
+  }
+
+  public pairMessage(calendar: Calendar, door: Door, from: string | null): PushMessage {
+    return {
+      ...PAIRED[calendar.locale](from, door.number),
+      url: this.doorPath(calendar, door),
+      tag: `paired-${door.id}`,
     };
   }
 

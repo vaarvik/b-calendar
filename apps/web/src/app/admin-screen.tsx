@@ -541,6 +541,7 @@ function CalendarEditor({
       title: 'En ny luke er åpen 🎁',
       body: 'Noe nytt venter på deg.',
     },
+    activity: null,
   };
   const addDoor = () => {
     admin.addDoor(calendar.id, nextDraft).then(
@@ -583,6 +584,7 @@ function CalendarEditor({
       number,
       content: {
         ...draft.content,
+        activity: draft.activity?.activity.kind ?? null,
         link:
           draft.content.linkUrl === null
             ? null
@@ -704,6 +706,7 @@ function CalendarEditor({
               door={door}
               names={names}
               defaultOpenTime={calendar.defaultOpenTime}
+              groups={[...new Set(details.members.flatMap((member) => member.group ?? []))]}
               onSave={async (draft) => {
                 await admin.editDoor(door.id, draft);
                 load();

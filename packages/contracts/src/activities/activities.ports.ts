@@ -1,0 +1,58 @@
+import type { Door } from '../doors/doors.model.js';
+import type { Member } from '../members/members.model.js';
+import type { DoorId, MemberId } from '../shared/shared.model.js';
+import type {
+  ActivityAnswer,
+  ActivityScore,
+  ActivityView,
+  ActivityViewer,
+  DoorActivitySettings,
+} from './activities.model.js';
+
+/** Reads activity answers. */
+export interface ActivityAnswerReader {
+  /** A door's answers, oldest first. */
+  listByDoor(doorId: DoorId): Promise<ActivityAnswer[]>;
+}
+
+/** Stores activity answers. */
+export interface ActivityAnswerWriter {
+  /** Creates the member's answer to the door, or replaces it (keeping its id and createdAt). */
+  upsert(answer: ActivityAnswer): Promise<void>;
+}
+
+/** Remembers which doors' reveals were announced. */
+export interface ActivityRevealWriter {
+  /** @throws ConflictError when this door's reveal was marked already. */
+  create(doorId: DoorId): Promise<void>;
+}
+
+/** Pairs members up for a pair door: everyone writes to one and hears from one. Pure. */
+export interface PairMatcher {
+  /**
+   * The same door and members always give the same pairs, and nobody gets themselves (with at
+   * least two members).
+   * @returns for each member, whom they write to.
+   */
+  match(doorId: DoorId, members: readonly Member[]): ReadonlyMap<MemberId, MemberId>;
+}
+
+/** Scores a door's answers. Pure. */
+export interface ActivityScorer {
+  score(
+    settings: DoorActivitySettings,
+    members: readonly Member[],
+    answers: readonly ActivityAnswer[],
+  ): ActivityScore;
+}
+
+/** A door's activity as one viewer sees it, answers hidden until the reveal. Pure. */
+export interface ActivityPresenter {
+  present(
+    door: Door & { readonly activity: DoorActivitySettings },
+    viewer: ActivityViewer,
+    members: readonly Member[],
+    answers: readonly ActivityAnswer[],
+    now: Date,
+  ): ActivityView;
+}

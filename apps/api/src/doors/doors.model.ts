@@ -1,4 +1,9 @@
-import { InstantSchema, LocalDateSchema, TimeOfDaySchema } from '@b-calendar/contracts';
+import {
+  DoorActivitySettingsSchema,
+  InstantSchema,
+  LocalDateSchema,
+  TimeOfDaySchema,
+} from '@b-calendar/contracts';
 import type { DoorDraft } from '@b-calendar/contracts';
 import { z } from 'zod';
 
@@ -25,4 +30,6 @@ export const DoorDraftRowSchema: z.ZodType<DoorDraft> = z.object({
     confetti: z.boolean(),
   }),
   notification: z.object({ title: z.string(), body: z.string() }),
+  // Drafts saved before activities have none.
+  activity: DoorActivitySettingsSchema.nullable().default(null),
 });

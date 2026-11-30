@@ -1,5 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import type {
+  ActivityAnswer,
+  ActivityAnswerId,
+  ChoiceActivity,
+  DoorActivitySettings,
   Account,
   AccountId,
   Calendar,
@@ -88,6 +92,46 @@ export class TestData {
     };
   }
 
+  /** A follow-the-herd vote, revealed two hours after the door opens. */
+  public activity(overrides: Partial<ChoiceActivity> = {}): DoorActivitySettings {
+    return {
+      activity: {
+        kind: 'choice',
+        prompt: 'Ananas på pizza?',
+        options: ['🔥', '🧊'],
+        optionsFromMembers: false,
+        scoring: 'majority',
+        correct: null,
+        answerGroup: null,
+        guessGroup: null,
+        ...overrides,
+      },
+      revealAfterMinutes: 120,
+    };
+  }
+
+  public activityAnswerId(): ActivityAnswerId {
+    return randomUUID() as ActivityAnswerId;
+  }
+
+  public answer(
+    doorId: DoorId,
+    memberId: MemberId,
+    overrides: Partial<ActivityAnswer> = {},
+  ): ActivityAnswer {
+    return {
+      id: this.activityAnswerId(),
+      doorId,
+      memberId,
+      choice: null,
+      text: null,
+      mediaUrl: null,
+      createdAt: T0,
+      updatedAt: T0,
+      ...overrides,
+    };
+  }
+
   public accountId(): AccountId {
     return randomUUID() as AccountId;
   }
@@ -124,6 +168,7 @@ export class TestData {
       calendarId,
       name: 'Ida',
       key: `key-${randomUUID()}`,
+      group: null,
       addedAt: T0,
       ...overrides,
     };
@@ -187,6 +232,7 @@ export class TestData {
       featured: false,
       hidden: false,
       content: this.content(),
+      activity: null,
       notification: { title: 'Luke 1 er åpen', body: 'Et nytt hint venter.' },
       notifiedAt: null,
       ...overrides,
@@ -202,6 +248,7 @@ export class TestData {
       featured: false,
       hidden: false,
       content: this.content(),
+      activity: null,
       notification: { title: 'Luke 1 er åpen', body: 'Et nytt hint venter.' },
       addedAt: T0,
       ...overrides,
@@ -218,6 +265,7 @@ export class TestData {
       featured: false,
       hidden: false,
       content: this.content(),
+      activity: null,
       notification: { title: 'Luke 1 er åpen', body: 'Et nytt hint venter.' },
       ...overrides,
     };

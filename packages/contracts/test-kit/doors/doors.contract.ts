@@ -114,6 +114,28 @@ export function describeDoorRepositoryContract(
       ]);
     });
 
+    it('keeps a door’s activity, and lists every door with one', async () => {
+      const data = new TestData();
+      const [a, b] = [await calendar(data), await calendar(data)];
+      const poll = data.door(a, { number: 1, activity: data.activity() });
+      const pair = data.door(b, {
+        number: 1,
+        activity: {
+          activity: { kind: 'pair', prompt: 'Skriv noe fint', anonymous: true, public: false },
+          revealAfterMinutes: 0,
+        },
+      });
+      await fixture.current.writer.create(poll);
+      await fixture.current.writer.create(pair);
+      await fixture.current.writer.create(data.door(a, { number: 2 }));
+
+      const listed = await fixture.current.reader.listWithActivity();
+      expect([...listed].sort((x, y) => x.calendarId.localeCompare(y.calendarId))).toEqual(
+        [poll, pair].sort((x, y) => x.calendarId.localeCompare(y.calendarId)),
+      );
+      await expect(fixture.current.reader.getById(poll.id)).resolves.toEqual(poll);
+    });
+
     it('replaces a door', async () => {
       const data = new TestData();
       const door = data.door(await calendar(data));
@@ -187,6 +209,7 @@ export function describeDraftDoorRepositoryContract(
           countdown: { to: hoursAfter(T0, 1), label: 'til vi drar' },
           confetti: true,
         }),
+        activity: new TestData().activity(),
         addedAt: hoursAfter(T0, 2),
       });
 

@@ -31,6 +31,7 @@ export interface RecipientCopy {
   readonly giver: string;
   /** Under the comments on the follower link. */
   readonly watchOnly: string;
+  readonly activity: ActivityCopy;
   /** Over a door's song. */
   readonly songForYou: string;
   readonly openLink: string;
@@ -44,6 +45,29 @@ export interface RecipientCopy {
   readonly badLink: string;
   readonly offline: string;
   readonly door: (number: number) => string;
+}
+
+/** The words around a door's activity. */
+export interface ActivityCopy {
+  readonly answered: (count: number, of: number) => string;
+  readonly revealsAt: (when: string) => string;
+  readonly revealed: string;
+  readonly answerFor: (group: string) => string;
+  readonly guessFor: (group: string) => string;
+  readonly notAsked: string;
+  readonly changeUntil: string;
+  readonly writeHere: string;
+  readonly send: string;
+  readonly sent: string;
+  readonly from: (name: string | null) => string;
+  readonly to: (from: string, to: string) => string;
+  readonly loneWolves: (names: string) => string;
+  readonly points: (names: string) => string;
+  readonly nobody: string;
+  readonly correct: string;
+  readonly majority: string;
+  readonly updateApp: string;
+  readonly failed: string;
 }
 
 export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
@@ -73,6 +97,27 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     react: 'Reager',
     giver: 'Giveren 🎁',
     watchOnly: '👀 Du følger med, så du kan lese, men ikke skrive eller reagere.',
+    activity: {
+      answered: (count, of) => `${String(count)} av ${String(of)} har svart`,
+      revealsAt: (when) => `Svarene kommer ${when}`,
+      revealed: 'Svarene er ute! 📣',
+      answerFor: (group) => `Du svarer for ${group}. Svar ærlig!`,
+      guessFor: (group) => `Gjett hva ${group} svarte.`,
+      notAsked: 'Denne gangen er det de andre som svarer. Følg med!',
+      changeUntil: 'Du kan ombestemme deg helt til svarene kommer.',
+      writeHere: 'Skriv her …',
+      send: 'Send',
+      sent: 'Sendt ✓ Du kan endre den til svarene kommer.',
+      from: (name) => (name === null ? 'Fra noen 🤫' : `Fra ${name}`),
+      to: (from, to) => `${from} → ${to}`,
+      loneWolves: (names) => `🐺 Ensom ulv: ${names}`,
+      points: (names) => `🏆 Poeng: ${names}`,
+      nobody: 'Ingen svarte.',
+      correct: 'Riktig',
+      majority: 'Flokken',
+      updateApp: 'Oppdater appen for å se denne aktiviteten.',
+      failed: 'Svaret ble ikke sendt. Prøv igjen.',
+    },
     openLink: 'Åpne lenken',
     notifyTitle: 'Få beskjed når en luke åpner',
     notifyBody: 'Slå på varsler, så får du et pling hver gang det er noe nytt.',
@@ -115,6 +160,27 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     react: 'React',
     giver: 'The giver 🎁',
     watchOnly: '👀 You are following along: you can read, not write or react.',
+    activity: {
+      answered: (count, of) => `${String(count)} of ${String(of)} have answered`,
+      revealsAt: (when) => `Answers come out ${when}`,
+      revealed: 'The answers are out! 📣',
+      answerFor: (group) => `You answer for ${group}. Be honest!`,
+      guessFor: (group) => `Guess what ${group} answered.`,
+      notAsked: 'This time the others answer. Stay tuned!',
+      changeUntil: 'You can change your mind until the answers come out.',
+      writeHere: 'Write here …',
+      send: 'Send',
+      sent: 'Sent ✓ You can change it until the answers come out.',
+      from: (name) => (name === null ? 'From someone 🤫' : `From ${name}`),
+      to: (from, to) => `${from} → ${to}`,
+      loneWolves: (names) => `🐺 Lone wolf: ${names}`,
+      points: (names) => `🏆 Points: ${names}`,
+      nobody: 'Nobody answered.',
+      correct: 'Right',
+      majority: 'The herd',
+      updateApp: 'Update the app to see this activity.',
+      failed: 'The answer was not sent. Try again.',
+    },
     openLink: 'Open the link',
     notifyTitle: 'Know when a door opens',
     notifyBody: 'Turn on notifications to get a ping whenever there is something new.',

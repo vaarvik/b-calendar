@@ -39,7 +39,8 @@ describe('NumberedDraftDoorPresenter', () => {
       content: data.content({ linkUrl: 'https://example.com/x' }),
     });
 
-    const { id, calendarId, opensOn, openTime, featured, hidden, content, notification } = draft;
+    const { id, calendarId, opensOn, openTime, featured, hidden, content, notification, activity } =
+      draft;
     expect(presenter.present(calendar, [draft], none)).toEqual([
       {
         id,
@@ -50,6 +51,7 @@ describe('NumberedDraftDoorPresenter', () => {
         hidden,
         content,
         notification,
+        activity,
         number: 1,
         opensAt: T0,
         notifiedAt: null,

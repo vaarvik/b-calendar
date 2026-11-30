@@ -8,6 +8,7 @@ import type { PushReadiness } from '../notifications/notifications.ports';
 import { ApiError } from '../shared/shared.model';
 import { INTL_LOCALE, RECIPIENT_COPY } from '../shared/shared.model';
 import { Countdown } from '../ui/countdown';
+import { RecipientActivity } from '../ui/activity-card';
 import { RecipientDoorComments } from '../ui/door-comments';
 import { DoorSheet } from '../ui/door-sheet';
 import { DoorTile } from '../ui/door-tile';
@@ -296,6 +297,15 @@ export function CalendarScreen({ slug }: { readonly slug: string }) {
             setShown(null);
           }}
         >
+          {shown.content.activity !== null && (
+            <RecipientActivity
+              key={`activity-${String(shown.number)}`}
+              access={access}
+              number={shown.number}
+              viewer={calendar.viewer}
+              copy={copy.activity}
+            />
+          )}
           <RecipientDoorComments
             key={shown.number}
             access={access}

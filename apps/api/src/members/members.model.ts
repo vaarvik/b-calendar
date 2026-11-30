@@ -1,4 +1,10 @@
-import type { AddMember, RemoveMember, RenameMember, RotateMemberKey } from '@b-calendar/contracts';
+import type {
+  AddMember,
+  RemoveMember,
+  RenameMember,
+  RotateMemberKey,
+  SetMemberGroup,
+} from '@b-calendar/contracts';
 
 /** Everything about members over HTTP. */
 export interface MemberUseCases {
@@ -6,4 +12,5 @@ export interface MemberUseCases {
   readonly renameMember: RenameMember;
   readonly rotateMemberKey: RotateMemberKey;
   readonly removeMember: RemoveMember;
+  readonly setMemberGroup: SetMemberGroup;
 }

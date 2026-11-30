@@ -41,3 +41,17 @@ export interface RemoveMember {
   /** @throws NotFoundError when the member does not exist. */
   execute(input: { readonly memberId: MemberId }): Promise<void>;
 }
+
+export interface SetMemberGroupInput {
+  readonly memberId: MemberId;
+  readonly group: string | null;
+}
+
+/** The admin puts a member in a group for team votes, or in none. */
+export interface SetMemberGroup {
+  /**
+   * @throws NotFoundError when the member does not exist.
+   * @throws ValidationError when the group name is empty or too long.
+   */
+  execute(input: SetMemberGroupInput): Promise<Member>;
+}

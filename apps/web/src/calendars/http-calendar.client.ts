@@ -1,4 +1,5 @@
 import {
+  ActivityViewDtoSchema,
   DoorCommentDtoSchema,
   DoorCommentsResponseDtoSchema,
   DoorReactionsResponseDtoSchema,
@@ -7,6 +8,8 @@ import {
   RecipientCalendarResponseDtoSchema,
 } from '@b-calendar/contracts';
 import type {
+  ActivityViewDto,
+  AnswerActivityRequestDto,
   AddDoorCommentRequestDto,
   CalendarAccess,
   DoorCommentDto,
@@ -93,6 +96,28 @@ export class HttpCalendarClient implements CalendarClient {
       headers: this.headers(access),
       body: reaction,
       schema: DoorReactionsResponseDtoSchema,
+    });
+  }
+
+  public activity(access: CalendarAccess, number: number): Promise<ActivityViewDto> {
+    return this.http.request({
+      path: `${this.base(access)}/doors/${String(number)}/activity`,
+      headers: this.headers(access),
+      schema: ActivityViewDtoSchema,
+    });
+  }
+
+  public answer(
+    access: CalendarAccess,
+    number: number,
+    answer: AnswerActivityRequestDto,
+  ): Promise<ActivityViewDto> {
+    return this.http.request({
+      method: 'PUT',
+      path: `${this.base(access)}/doors/${String(number)}/activity/answer`,
+      headers: this.headers(access),
+      body: answer,
+      schema: ActivityViewDtoSchema,
     });
   }
 

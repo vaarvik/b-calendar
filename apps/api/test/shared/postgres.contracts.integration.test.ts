@@ -1,5 +1,6 @@
 import {
   describeAccountRepositoryContract,
+  describeActivityRepositoryContract,
   describeCalendarRepositoryContract,
   describeCalendarVersionRepositoryContract,
   describeDoorCommentRepositoryContract,
@@ -14,6 +15,8 @@ import {
 import { NO_MIGRATIONS } from 'kysely/migration';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PgAccountRepository } from '../../src/accounts/pg-account.repository.js';
+import { PgActivityAnswerRepository } from '../../src/activities/pg-activity-answer.repository.js';
+import { PgActivityRevealRepository } from '../../src/activities/pg-activity-reveal.repository.js';
 import { PgCalendarVersionRepository } from '../../src/calendars/pg-calendar-version.repository.js';
 import { PgCalendarRepository } from '../../src/calendars/pg-calendar.repository.js';
 import { PgDoorCommentRepository } from '../../src/comments/pg-door-comment.repository.js';
@@ -84,6 +87,19 @@ describeDoorCommentRepositoryContract('PgDoorCommentRepository', async () => {
   return {
     writer: comments,
     reader: comments,
+    calendars,
+    doors: new PgDoorRepository(database.db, errors),
+    members: new PgMemberRepository(database.db, errors),
+  };
+});
+
+describeActivityRepositoryContract('PgActivityAnswerRepository', async () => {
+  const calendars = await fresh();
+  const answers = new PgActivityAnswerRepository(database.db, errors);
+  return {
+    writer: answers,
+    reader: answers,
+    reveals: new PgActivityRevealRepository(database.db, errors),
     calendars,
     doors: new PgDoorRepository(database.db, errors),
     members: new PgMemberRepository(database.db, errors),

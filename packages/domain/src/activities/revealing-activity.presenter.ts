@@ -1,0 +1,158 @@
+import type {
+  ActivityAnswer,
+  ActivityPresenter,
+  ActivityResults,
+  ActivityScorer,
+  ActivityView,
+  ActivityViewer,
+  Door,
+  DoorActivitySettings,
+  Member,
+  MemberId,
+  PairMatcher,
+  PairMessage,
+} from '@b-calendar/contracts';
+
+type ActivityDoor = Door & { readonly activity: DoorActivitySettings };
+
+/**
+ * Until the reveal a member sees their own answer and how many have answered, nothing of the
+ * others'; a pair door's receiver sees what was written to them right away (from "someone" while
+ * it is anonymous). From the reveal everyone sees the results. The giver sees them all along.
+ */
+export class RevealingActivityPresenter implements ActivityPresenter {
+  public constructor(
+    private readonly matcher: PairMatcher,
+    private readonly scorer: ActivityScorer,
+  ) {}
+
+  public present(
+    door: ActivityDoor,
+    viewer: ActivityViewer,
+    members: readonly Member[],
+    answers: readonly ActivityAnswer[],
+    now: Date,
+  ): ActivityView {
+    const { activity, revealAfterMinutes } = door.activity;
+    const revealAt = new Date(door.opensAt.getTime() + revealAfterMinutes * 60_000);
+    const revealed = now.getTime() >= revealAt.getTime();
+    const names = new Map(members.map((member) => [member.id as string, member.name]));
+    const known = answers.filter((answer) => names.has(answer.memberId));
+    const pairs: ReadonlyMap<MemberId, MemberId> =
+      activity.kind === 'pair' ? this.matcher.match(door.id, members) : new Map();
+    const role = (member: Member): 'answer' | 'guess' | 'all' | null => {
+      if (activity.kind === 'pair') {
+        return pairs.has(member.id) ? 'all' : null;
+      }
+      if (activity.answerGroup === null) {
+        return 'all';
+      }
+      if (this.same(member.group, activity.answerGroup)) {
+        return 'answer';
+      }
+      return activity.guessGroup === null || this.same(member.group, activity.guessGroup)
+        ? 'guess'
+        : null;
+    };
+    const eligible = members.filter((member) => role(member) !== null);
+    const eligibleIds = new Set<string>(eligible.map((member) => member.id));
+    const me =
+      viewer.kind === 'member'
+        ? members.find((member) => member.id === viewer.memberId)
+        : undefined;
+    const myRole = me === undefined ? null : role(me);
+    const mine = me === undefined ? undefined : known.find((answer) => answer.memberId === me.id);
+    const message = (answer: ActivityAnswer, open: boolean): PairMessage => ({
+      from:
+        open || activity.kind !== 'pair' || !activity.anonymous
+          ? this.name(names, answer.memberId)
+          : null,
+      to: this.name(names, pairs.get(answer.memberId)),
+      text: answer.text,
+      mediaUrl: answer.mediaUrl,
+    });
+    return {
+      kind: activity.kind,
+      prompt: activity.prompt,
+      revealAt,
+      revealed,
+      canAnswer: myRole !== null && !revealed,
+      role: myRole === 'answer' || myRole === 'guess' ? myRole : null,
+      answerGroup: activity.kind === 'choice' ? activity.answerGroup : null,
+      options:
+        activity.kind !== 'choice'
+          ? []
+          : activity.optionsFromMembers
+            ? members.map((member) => member.name)
+            : activity.options,
+      mine:
+        mine === undefined
+          ? null
+          : { choice: mine.choice, text: mine.text, mediaUrl: mine.mediaUrl },
+      answered: known.filter((answer) => eligibleIds.has(answer.memberId)).length,
+      expected: eligible.length,
+      pairedWith: me === undefined || !pairs.has(me.id) ? null : this.name(names, pairs.get(me.id)),
+      received:
+        me === undefined
+          ? []
+          : known
+              .filter((answer) => pairs.get(answer.memberId) === me.id)
+              .map((answer) => message(answer, revealed)),
+      results:
+        revealed || viewer.kind === 'giver'
+          ? this.results(door.activity, members, known, names, (answer) => message(answer, true))
+          : null,
+    };
+  }
+
+  private results(
+    settings: DoorActivitySettings,
+    members: readonly Member[],
+    answers: readonly ActivityAnswer[],
+    names: ReadonlyMap<string, string>,
+    message: (answer: ActivityAnswer) => PairMessage,
+  ): ActivityResults {
+    const { activity } = settings;
+    const score = this.scorer.score(settings, members, answers);
+    const options =
+      activity.kind !== 'choice'
+        ? []
+        : activity.optionsFromMembers
+          ? members.map((member) => member.name)
+          : activity.options;
+    return {
+      correct: score.correct,
+      tally: options.map((option) => {
+        const picked = answers.filter((answer) => this.same(answer.choice, option));
+        return {
+          option,
+          count: picked.length,
+          names: picked.map((answer) => this.name(names, answer.memberId)),
+        };
+      }),
+      answers:
+        activity.kind === 'pair'
+          ? []
+          : answers.map((answer) => ({
+              name: this.name(names, answer.memberId),
+              choice: answer.choice,
+              text: answer.text,
+              mediaUrl: answer.mediaUrl,
+              right: score.right.get(answer.memberId) ?? null,
+            })),
+      pairs: activity.kind === 'pair' && activity.public ? answers.map(message) : [],
+      loneWolves: score.loneWolves.map((memberId) => this.name(names, memberId)),
+      points: answers
+        .filter((answer) => score.right.get(answer.memberId) === true)
+        .map((answer) => ({ name: this.name(names, answer.memberId), points: 1 })),
+    };
+  }
+
+  private name(names: ReadonlyMap<string, string>, memberId: MemberId | undefined): string {
+    return names.get(memberId ?? '') ?? '';
+  }
+
+  private same(a: string | null, b: string): boolean {
+    return a !== null && a.trim().toLowerCase() === b.trim().toLowerCase();
+  }
+}

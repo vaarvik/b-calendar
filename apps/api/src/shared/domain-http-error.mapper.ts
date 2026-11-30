@@ -1,4 +1,5 @@
 import {
+  ActivityClosedError,
   ConflictError,
   DomainError,
   DoorLockedError,
@@ -23,7 +24,11 @@ export class DomainHttpErrorMapper implements HttpErrorMapper {
     if (error instanceof UnauthenticatedError) {
       return this.response(401, error);
     }
-    if (error instanceof DoorLockedError || error instanceof WatchOnlyError) {
+    if (
+      error instanceof DoorLockedError ||
+      error instanceof WatchOnlyError ||
+      error instanceof ActivityClosedError
+    ) {
       return this.response(403, error);
     }
     if (error instanceof NotFoundError) {

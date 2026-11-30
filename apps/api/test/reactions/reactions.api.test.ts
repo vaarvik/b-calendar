@@ -43,7 +43,14 @@ describe('reactions behind a door over HTTP', () => {
     for (const when of [new Date(Date.now() - HOUR), new Date(Date.now() + HOUR)]) {
       await api.root.addDoor.execute({
         calendarId: calendar.id,
-        draft: { ...at(when), featured: false, hidden: false, content, notification },
+        draft: {
+          ...at(when),
+          featured: false,
+          hidden: false,
+          content,
+          notification,
+          activity: null,
+        },
       });
     }
     await api.root.publishCalendar.execute({ calendarId: calendar.id });

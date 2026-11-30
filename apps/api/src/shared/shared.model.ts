@@ -47,6 +47,8 @@ export interface DoorsTable {
   notification_title: string;
   notification_body: string;
   notified_at: Date | null;
+  /** DoorActivitySettings as JSON; null for none. */
+  activity: unknown;
 }
 
 export interface SubscriptionsTable {
@@ -89,6 +91,21 @@ export interface DoorCommentsTable {
   created_at: Date;
 }
 
+export interface ActivityAnswersTable {
+  id: string;
+  door_id: string;
+  member_id: string;
+  choice: string | null;
+  text: string | null;
+  media_url: string | null;
+  created_at: Date;
+  updated_at: Date;
+}
+
+export interface ActivityRevealsTable {
+  door_id: string;
+}
+
 export interface ReactionsTable {
   id: string;
   calendar_id: string;
@@ -106,6 +123,7 @@ export interface ReactionDigestsTable {
 
 export interface MembersTable {
   id: string;
+  group_name: string | null;
   calendar_id: string;
   name: string;
   key: string;
@@ -141,6 +159,8 @@ export interface DoorOpeningsTable {
 }
 
 export interface Database {
+  activity_answers: ActivityAnswersTable;
+  activity_reveals: ActivityRevealsTable;
   accounts: AccountsTable;
   account_identities: AccountIdentitiesTable;
   media_files: MediaFilesTable;

@@ -81,7 +81,8 @@ The class name must end in a known role: `use-case`, `unit-of-work`, `repository
 `resolver`, `generator`, `clock`, `logger`, `rate-limiter`, `translator`, `factory`, `service`,
 `rule`, `checker`, `loader`, `reporter`, `heritage`, `paths`, `reader`, `writer`, `client`,
 `locator`, `session`, `cache`, `storage`, `transport`, `presenter`, `monitor`, `notifier`, `ranker`,
-`cipher`, `hasher`, `scheduler`, `sender`, `classifier`, `resizer`, `subscriber`, `sealer`.
+`cipher`, `hasher`, `scheduler`, `sender`, `classifier`, `resizer`, `subscriber`, `sealer`,
+`scorer`.
 
 To add a role, add it to `ClassFileNamingRule` and this list in the same change.
 

@@ -2,6 +2,7 @@ import {
   AddMemberUseCase,
   RemoveMemberUseCase,
   RenameMemberUseCase,
+  SetMemberGroupUseCase,
   RotateMemberKeyUseCase,
   ZodInputValidator,
 } from '@b-calendar/application';
@@ -34,6 +35,7 @@ async function setup() {
       TEST_LIMITS,
     ),
     rename: new RenameMemberUseCase(members, members, validator),
+    group: new SetMemberGroupUseCase(members, members, validator),
     rotate: new RotateMemberKeyUseCase(members, members, secrets),
     remove: new RemoveMemberUseCase(members),
   };
@@ -88,6 +90,22 @@ describe('RenameMember, RotateMemberKey and RemoveMember', () => {
       name: 'Ida K',
     });
     await expect(rename.execute({ memberId: ida.id, name: '' })).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+  });
+
+  it('puts a member in a group for team votes, and takes them out', async () => {
+    const { add, group, calendar } = await setup();
+    const ida = await add.execute({ calendarId: calendar.id, name: 'Ida' });
+
+    await expect(group.execute({ memberId: ida.id, group: ' Jenter ' })).resolves.toEqual({
+      ...ida,
+      group: 'Jenter',
+    });
+    await expect(group.execute({ memberId: ida.id, group: null })).resolves.toMatchObject({
+      group: null,
+    });
+    await expect(group.execute({ memberId: ida.id, group: '' })).rejects.toBeInstanceOf(
       ValidationError,
     );
   });

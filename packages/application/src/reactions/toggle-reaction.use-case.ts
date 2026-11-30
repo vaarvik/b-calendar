@@ -10,8 +10,10 @@ import type {
   DoorReactions,
   IdGenerator,
   InputValidator,
+  MemberNotifier,
   MemberReader,
   OpenedDoorLocator,
+  PushMessageFactory,
   ReactionReader,
   ReactionSummarizer,
   ReactionWriter,
@@ -27,6 +29,8 @@ export class ToggleReactionUseCase implements ToggleReaction {
     private readonly members: MemberReader,
     private readonly comments: DoorCommentReader,
     private readonly summarizer: ReactionSummarizer,
+    private readonly notifier: MemberNotifier,
+    private readonly messages: PushMessageFactory,
     private readonly ids: IdGenerator,
     private readonly clock: Clock,
     private readonly validator: InputValidator,
@@ -60,6 +64,15 @@ export class ToggleReactionUseCase implements ToggleReaction {
           emoji,
           createdAt: this.clock.now(),
         });
+        // Tell whoever wrote the comment, unless they reacted to their own.
+        const writer = comments.find((comment) => comment.id === input.commentId)?.memberId;
+        if (writer !== undefined && writer !== null && writer !== memberId) {
+          await this.notifier.notify(
+            viewer.calendar,
+            writer,
+            this.messages.reactionToComment(viewer.calendar, door, viewer.member.name, emoji),
+          );
+        }
       } catch (error) {
         // A double tap that raced itself: the reaction is there, as wanted.
         if (!(error instanceof ConflictError)) {

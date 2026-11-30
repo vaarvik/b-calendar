@@ -1,8 +1,8 @@
+import type { DoorActivitySettings } from '../activities/activities.model.js';
 import type { CalendarId, DoorId, MemberId } from '../shared/shared.model.js';
 import type { Calendar, CalendarAccess, CalendarViewer } from '../calendars/calendars.model.js';
 import type {
   Door,
-  DoorContent,
   DraftDoor,
   DoorLink,
   DoorOpening,
@@ -17,6 +17,8 @@ export interface DoorReader {
   getById(id: DoorId): Promise<Door>;
   /** The calendar's doors by number, ascending. */
   listByCalendar(calendarId: CalendarId): Promise<Door[]>;
+  /** Every published door with an activity, in every calendar. */
+  listWithActivity(): Promise<(Door & { readonly activity: DoorActivitySettings })[]>;
   /** Doors of any calendar that opened at or before `at` and have not been notified, oldest first. */
   listUnnotified(at: Date): Promise<Door[]>;
 }
@@ -68,7 +70,7 @@ export interface RecipientDoorPresenter {
    */
   present(door: Door, now: Date, openedAt: Date | null): RecipientDoor | null;
   /** @returns the content of an open door. */
-  content(content: DoorContent): OpenDoorContent;
+  content(door: Pick<Door, 'content' | 'activity'>): OpenDoorContent;
 }
 
 /** Turns a door's day and time of day into the instant it opens. */

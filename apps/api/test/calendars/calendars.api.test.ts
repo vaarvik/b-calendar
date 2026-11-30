@@ -50,6 +50,7 @@ describe('a member’s calendar over HTTP', () => {
         ...at(new Date(Date.now() - HOUR)),
         content: { ...content, title: 'Badetøy' },
         notification,
+        activity: null,
       },
     });
     await api.root.addDoor.execute({
@@ -60,6 +61,7 @@ describe('a member’s calendar over HTTP', () => {
         ...at(new Date(Date.now() + HOUR)),
         content: { ...content, title: 'Hemmelig' },
         notification,
+        activity: null,
       },
     });
     await api.root.publishCalendar.execute({ calendarId: calendar.id });

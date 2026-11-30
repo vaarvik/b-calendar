@@ -4,6 +4,7 @@ import type {
   CalendarId,
   CommentId,
   ReactionId,
+  ActivityAnswerId,
   DoorId,
   IdGenerator,
   MediaId,
@@ -30,6 +31,10 @@ export class RandomUuidIdGenerator implements IdGenerator {
 
   public accountId(): AccountId {
     return randomUUID() as AccountId;
+  }
+
+  public activityAnswerId(): ActivityAnswerId {
+    return randomUUID() as ActivityAnswerId;
   }
 
   public reactionId(): ReactionId {

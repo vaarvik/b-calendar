@@ -1,6 +1,7 @@
 import type { Calendar } from '../calendars/calendars.model.js';
 import type { DoorComment } from '../comments/comments.model.js';
 import type { Door } from '../doors/doors.model.js';
+import type { MemberId } from '../shared/shared.model.js';
 import type { PushEndpoint } from '../subscriptions/subscriptions.model.js';
 import type { NotificationDecision, PushMessage, PushOutcome } from './notifications.model.js';
 
@@ -26,6 +27,21 @@ export interface NotificationDecider {
 export interface PushMessageFactory {
   door(calendar: Calendar, door: Door): PushMessage;
   comment(calendar: Calendar, door: Door, comment: DoorComment): PushMessage;
+  /** To a comment's writer: someone reacted to it. `reactor` is null for the giver. */
+  reactionToComment(
+    calendar: Calendar,
+    door: Door,
+    reactor: string | null,
+    emoji: string,
+  ): PushMessage;
+  /** A door's answers are out; `top` is the option most picked, when there is one. */
+  activityRevealed(
+    calendar: Calendar,
+    door: Door,
+    top: { readonly option: string; readonly count: number } | null,
+  ): PushMessage;
+  /** To a pair door's receiver: their message arrived; `from` null while anonymous. */
+  pairMessage(calendar: Calendar, door: Door, from: string | null): PushMessage;
   /** The evening note about the day's most loved door, or comment behind it. */
   reactionDigest(
     calendar: Calendar,
@@ -48,4 +64,10 @@ export interface CommentNotifier {
     comment: DoorComment,
     except: string | null,
   ): Promise<void>;
+}
+
+/** Pushes to one member's phones only (the ones their link set up). */
+export interface MemberNotifier {
+  /** Never throws for delivery problems. */
+  notify(calendar: Calendar, memberId: MemberId, message: PushMessage): Promise<void>;
 }

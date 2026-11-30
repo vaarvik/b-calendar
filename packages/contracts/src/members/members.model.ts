@@ -12,7 +12,10 @@ export interface Member {
   readonly name: string;
   /** The secret in their link; whoever has it is this member. */
   readonly key: string;
+  /** Their group in team votes ("Jenter", "Gutter"); null for none. */
+  readonly group: string | null;
   readonly addedAt: Date;
 }
 
 export const MemberNameSchema = z.string().trim().min(1).max(40);
+export const MemberGroupSchema = z.string().trim().min(1).max(30).nullable();

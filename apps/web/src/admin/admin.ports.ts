@@ -1,4 +1,5 @@
 import type {
+  ActivityViewDto,
   AddDoorCommentRequestDto,
   AuthConfigResponseDto,
   MeResponseDto,
@@ -7,6 +8,7 @@ import type {
   CalendarSettings,
   CalendarVersionDto,
   DoorCommentDto,
+  DoorActivitySettings,
   DoorPreviewDto,
   DoorReactionsResponseDto,
   ToggleReactionRequestDto,
@@ -36,6 +38,7 @@ export interface DoorDraftDto {
     readonly confetti: boolean;
   };
   readonly notification: { readonly title: string; readonly body: string };
+  readonly activity: DoorActivitySettings | null;
 }
 
 /** The owner's side of the API. Every call but the sign-in ones needs a session. */
@@ -58,6 +61,10 @@ export interface AdminClient {
   /** A new key for one member's link; their old link stops working. */
   rotateMemberKey(memberId: string): Promise<MemberDto>;
   removeMember(memberId: string): Promise<void>;
+  /** Puts a member in a group for team votes; null or empty takes them out. */
+  setMemberGroup(memberId: string, group: string | null): Promise<MemberDto>;
+  /** A published door's activity with every answer. */
+  doorActivity(doorId: string): Promise<ActivityViewDto>;
   calendar(calendarId: string): Promise<CalendarDetailsResponseDto>;
   addDoor(calendarId: string, draft: DoorDraftDto): Promise<DoorPreviewDto>;
   editDoor(doorId: string, draft: DoorDraftDto): Promise<DoorPreviewDto>;

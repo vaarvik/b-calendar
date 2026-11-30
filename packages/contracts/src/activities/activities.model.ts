@@ -1,0 +1,188 @@
+import { z } from 'zod';
+import type { ActivityAnswerId, DoorId, MemberId } from '../shared/shared.model.js';
+
+/** A choice everyone answers: a poll, follow the herd, a team vote, a quiz. */
+export interface ChoiceActivity {
+  readonly kind: 'choice';
+  readonly prompt: string;
+  /** The options; ignored when `optionsFromMembers`. */
+  readonly options: readonly string[];
+  /** The options are the members' names ("whose childhood photo is this?"). */
+  readonly optionsFromMembers: boolean;
+  /**
+   * How answers score: `none` (a plain poll), `correct` (the option equal to `correct`), or
+   * `majority` (what most of `answerGroup`, or everyone, picked: follow the herd).
+   */
+  readonly scoring: 'none' | 'correct' | 'majority';
+  readonly correct: string | null;
+  /** Team vote: only this group's answers make the majority. null: everyone's. */
+  readonly answerGroup: string | null;
+  /** Team vote: only this group guesses the other group's majority, and scores. null: everyone. */
+  readonly guessGroup: string | null;
+}
+
+/** Two people at a time: each member writes to the one the door pairs them with. */
+export interface PairActivity {
+  readonly kind: 'pair';
+  readonly prompt: string;
+  /** Secret Santa: the receiver sees "someone 🤫" until the reveal. */
+  readonly anonymous: boolean;
+  /** Everyone sees every pair's message at the reveal; otherwise it stays between the two. */
+  readonly public: boolean;
+}
+
+export type DoorActivity = ChoiceActivity | PairActivity;
+export type ActivityKind = DoorActivity['kind'];
+
+/** A door's activity and when its answers are revealed. */
+export interface DoorActivitySettings {
+  readonly activity: DoorActivity;
+  /** Minutes after the door opens that the answers are revealed. */
+  readonly revealAfterMinutes: number;
+}
+
+const prompt = z.string().trim().min(1).max(300);
+const group = z.string().trim().min(1).max(30).nullable().default(null);
+
+export const DoorActivitySettingsSchema: z.ZodType<DoorActivitySettings> = z.object({
+  activity: z.discriminatedUnion('kind', [
+    z.object({
+      kind: z.literal('choice'),
+      prompt,
+      options: z.array(z.string().trim().min(1).max(80)).max(8).default([]),
+      optionsFromMembers: z.boolean().default(false),
+      scoring: z.enum(['none', 'correct', 'majority']).default('none'),
+      correct: z.string().trim().min(1).max(80).nullable().default(null),
+      answerGroup: group,
+      guessGroup: group,
+    }),
+    z.object({
+      kind: z.literal('pair'),
+      prompt,
+      anonymous: z.boolean().default(false),
+      public: z.boolean().default(false),
+    }),
+  ]),
+  revealAfterMinutes: z
+    .number()
+    .int()
+    .min(0)
+    .max(60 * 24 * 14),
+});
+
+/** A member's answer to a door's activity. One per member and door; changeable until the reveal. */
+export interface ActivityAnswer {
+  readonly id: ActivityAnswerId;
+  readonly doorId: DoorId;
+  readonly memberId: MemberId;
+  /** The option picked (its text). */
+  readonly choice: string | null;
+  readonly text: string | null;
+  /** An uploaded photo. */
+  readonly mediaUrl: string | null;
+  readonly createdAt: Date;
+  readonly updatedAt: Date;
+}
+
+/** What a member sends as their answer; which parts count depends on the activity. */
+export interface ActivityAnswerInput {
+  readonly choice?: string;
+  readonly text?: string;
+  readonly mediaUrl?: string;
+}
+
+export const ActivityAnswerInputSchema: z.ZodType<ActivityAnswerInput> = z.object({
+  choice: z.string().trim().min(1).max(80).exactOptional(),
+  text: z.string().trim().min(1).max(1000).exactOptional(),
+  mediaUrl: z
+    .string()
+    .max(500)
+    .regex(/^\/media\/[A-Za-z0-9._-]+$/)
+    .exactOptional(),
+});
+
+/** One option and who picked it, after the reveal. */
+export interface ChoiceTally {
+  readonly option: string;
+  readonly count: number;
+  readonly names: readonly string[];
+}
+
+/** One answer as everyone sees it after the reveal. */
+export interface RevealedAnswer {
+  readonly name: string;
+  readonly choice: string | null;
+  readonly text: string | null;
+  readonly mediaUrl: string | null;
+  /** Whether it scored; null when nothing scores. */
+  readonly right: boolean | null;
+}
+
+/** A message between two members. `from` is null while it is anonymous. */
+export interface PairMessage {
+  readonly from: string | null;
+  readonly to: string;
+  readonly text: string | null;
+  readonly mediaUrl: string | null;
+}
+
+/** Points per member from one door, or a whole calendar. */
+export interface ActivityPoints {
+  readonly name: string;
+  readonly points: number;
+}
+
+/** What everyone sees once the answers are out. */
+export interface ActivityResults {
+  /** The right option or text, or the majority's options; empty when nothing scores. */
+  readonly correct: readonly string[];
+  readonly tally: readonly ChoiceTally[];
+  readonly answers: readonly RevealedAnswer[];
+  readonly pairs: readonly PairMessage[];
+  /** Follow the herd: who picked what nobody else did. */
+  readonly loneWolves: readonly string[];
+  readonly points: readonly ActivityPoints[];
+}
+
+/** A door's activity as one viewer sees it. Answers stay hidden until `revealAt`. */
+export interface ActivityView {
+  readonly kind: ActivityKind;
+  readonly prompt: string;
+  readonly revealAt: Date;
+  readonly revealed: boolean;
+  /** Whether this viewer may answer now. */
+  readonly canAnswer: boolean;
+  /** In a team vote: whether this viewer answers or guesses; null otherwise. */
+  readonly role: 'answer' | 'guess' | null;
+  /** For a team vote: the group that answers. */
+  readonly answerGroup: string | null;
+  readonly options: readonly string[];
+  readonly mine: {
+    readonly choice: string | null;
+    readonly text: string | null;
+    readonly mediaUrl: string | null;
+  } | null;
+  /** How many have answered, and how many may. */
+  readonly answered: number;
+  readonly expected: number;
+  /** A pair door: whom this viewer writes to, and what they got. */
+  readonly pairedWith: string | null;
+  readonly received: readonly PairMessage[];
+  readonly results: ActivityResults | null;
+}
+
+/** Who looks at an activity: a member, the giver (sees every answer), or the follower link. */
+export type ActivityViewer =
+  | { readonly kind: 'member'; readonly memberId: MemberId }
+  | { readonly kind: 'giver' }
+  | { readonly kind: 'follower' };
+
+/** How a door's answers scored. */
+export interface ActivityScore {
+  /** The right option or text, or the majority's options. */
+  readonly correct: readonly string[];
+  /** Per member who answered: whether it scored; null when nothing scores. */
+  readonly right: ReadonlyMap<MemberId, boolean | null>;
+  /** Follow the herd: members who picked what nobody else did. */
+  readonly loneWolves: readonly MemberId[];
+}

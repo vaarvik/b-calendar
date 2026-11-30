@@ -1,5 +1,12 @@
-import { NotFoundError } from '@b-calendar/contracts';
-import type { CalendarId, Door, DoorId, DoorReader, DoorWriter } from '@b-calendar/contracts';
+import { DoorActivitySettingsSchema, NotFoundError } from '@b-calendar/contracts';
+import type {
+  CalendarId,
+  Door,
+  DoorActivitySettings,
+  DoorId,
+  DoorReader,
+  DoorWriter,
+} from '@b-calendar/contracts';
 import type { Kysely, Selectable } from 'kysely';
 import type { Database, DoorsTable } from '../shared/shared.model.js';
 import type { DatabaseErrorTranslator } from '../shared/shared.ports.js';
@@ -30,6 +37,18 @@ export class PgDoorRepository implements DoorReader, DoorWriter {
       .orderBy('number')
       .execute();
     return rows.map((row) => this.toDoor(row));
+  }
+
+  public async listWithActivity(): Promise<(Door & { readonly activity: DoorActivitySettings })[]> {
+    const rows = await this.db
+      .selectFrom('doors')
+      .selectAll()
+      .where('activity', 'is not', null)
+      .execute();
+    return rows.flatMap((row) => {
+      const door = this.toDoor(row);
+      return door.activity === null ? [] : [{ ...door, activity: door.activity }];
+    });
   }
 
   public async listUnnotified(at: Date): Promise<Door[]> {
@@ -99,6 +118,7 @@ export class PgDoorRepository implements DoorReader, DoorWriter {
       notification_title: notification.title,
       notification_body: notification.body,
       notified_at: door.notifiedAt,
+      activity: door.activity === null ? null : JSON.stringify(door.activity),
     };
   }
 
@@ -127,6 +147,7 @@ export class PgDoorRepository implements DoorReader, DoorWriter {
         confetti: row.confetti,
       },
       notification: { title: row.notification_title, body: row.notification_body },
+      activity: DoorActivitySettingsSchema.nullable().parse(row.activity),
       notifiedAt: row.notified_at,
     };
   }
