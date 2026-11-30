@@ -52,7 +52,11 @@ export class ActivitiesController implements HttpController {
   }
 
   private dto(view: ActivityView): ActivityViewDto {
-    return ActivityViewDtoSchema.parse({ ...view, revealAt: view.revealAt.toISOString() });
+    return ActivityViewDtoSchema.parse({
+      ...view,
+      opensAt: view.opensAt.toISOString(),
+      revealAt: view.revealAt.toISOString(),
+    });
   }
 
   private door(request: FastifyRequest): CalendarAccess & { readonly number: number } {

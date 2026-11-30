@@ -295,6 +295,7 @@ const GIVER_COPY: CommentsCopy = {
   giver: 'Deg 🎁',
   edit: 'Rediger',
   remove: 'Slett',
+  copy: 'Kopier',
   save: 'Lagre',
   cancel: 'Avbryt',
   edited: 'redigert',

@@ -33,6 +33,7 @@ export interface RecipientCopy {
   readonly watchOnly: string;
   readonly edit: string;
   readonly remove: string;
+  readonly copy: string;
   readonly save: string;
   readonly cancel: string;
   readonly edited: string;
@@ -79,6 +80,9 @@ export interface ActivityCopy {
   readonly yourPhoto: string;
   readonly late: string;
   readonly uploading: string;
+  readonly yourGuess: string;
+  readonly guessed: (guess: string) => string;
+  readonly theAnswer: (answer: string) => string;
 }
 
 export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
@@ -110,6 +114,7 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     watchOnly: '👀 Du følger med, så du kan lese, men ikke skrive eller reagere.',
     edit: 'Rediger',
     remove: 'Slett',
+    copy: 'Kopier',
     save: 'Lagre',
     cancel: 'Avbryt',
     edited: 'redigert',
@@ -139,6 +144,9 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       yourPhoto: 'Ditt bilde. De andre ser det ved avsløringen.',
       late: '⏰ for sent',
       uploading: 'Laster opp …',
+      yourGuess: 'Ditt gjett …',
+      guessed: (guess) => `Du gjettet «${guess}». Du kan endre til svarene kommer.`,
+      theAnswer: (answer) => `Svaret var: ${answer}`,
     },
     openLink: 'Åpne lenken',
     notifyTitle: 'Få beskjed når en luke åpner',
@@ -184,6 +192,7 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     watchOnly: '👀 You are following along: you can read, not write or react.',
     edit: 'Edit',
     remove: 'Delete',
+    copy: 'Copy',
     save: 'Save',
     cancel: 'Cancel',
     edited: 'edited',
@@ -213,6 +222,9 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       yourPhoto: 'Your photo. The others see it at the reveal.',
       late: '⏰ late',
       uploading: 'Uploading …',
+      yourGuess: 'Your guess …',
+      guessed: (guess) => `You guessed “${guess}”. You can change it until the answers come out.`,
+      theAnswer: (answer) => `The answer was: ${answer}`,
     },
     openLink: 'Open the link',
     notifyTitle: 'Know when a door opens',

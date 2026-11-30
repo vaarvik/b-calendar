@@ -61,6 +61,7 @@ describe('activities behind a door over HTTP', () => {
             guessGroup: null,
           },
           revealAfterMinutes: 120,
+          image: null,
         },
       },
     });
@@ -116,7 +117,7 @@ describe('activities behind a door over HTTP', () => {
       headers: { 'x-access-key': ida.key },
     });
 
-    expect(doorId?.activity).toMatchObject({ revealAfterMinutes: 120 });
+    expect(doorId?.activity).toMatchObject({ revealAfterMinutes: 120, image: null });
     expect(giver.json<ActivityViewDto>().results?.tally).toEqual([
       { option: '🔥', count: 1, names: ['Ida'] },
       { option: '🧊', count: 0, names: [] },

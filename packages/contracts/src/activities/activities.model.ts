@@ -39,7 +39,26 @@ export interface PhotoActivity {
   readonly onTimeMinutes: number;
 }
 
-export type DoorActivity = ChoiceActivity | PairActivity | PhotoActivity;
+/** Everyone writes their guess; it scores when it matches the answer, case and accents aside. */
+export interface GuessActivity {
+  readonly kind: 'guess';
+  readonly prompt: string;
+  readonly answer: string;
+  /** Other spellings that count as right. */
+  readonly alsoAccepted: readonly string[];
+}
+
+export type DoorActivity = ChoiceActivity | PairActivity | PhotoActivity | GuessActivity;
+
+/** How a riddle photo hides until the reveal: blurred, or zoomed in on one spot. */
+export const RIDDLE_EFFECTS = ['none', 'blur', 'zoom'] as const;
+export type RiddleEffect = (typeof RIDDLE_EFFECTS)[number];
+
+/** A photo to guess from, clearer and clearer until the reveal. */
+export interface RiddleImage {
+  readonly url: string;
+  readonly effect: RiddleEffect;
+}
 export type ActivityKind = DoorActivity['kind'];
 
 /** A door's activity and when its answers are revealed. */
@@ -47,6 +66,8 @@ export interface DoorActivitySettings {
   readonly activity: DoorActivity;
   /** Minutes after the door opens that the answers are revealed. */
   readonly revealAfterMinutes: number;
+  /** A photo to guess from (whose childhood photo, a zoomed-in thing); null for none. */
+  readonly image: RiddleImage | null;
 }
 
 const prompt = z.string().trim().min(1).max(300);
@@ -80,12 +101,28 @@ export const DoorActivitySettingsSchema: z.ZodType<DoorActivitySettings> = z.obj
         .max(24 * 60)
         .default(10),
     }),
+    z.object({
+      kind: z.literal('guess'),
+      prompt,
+      answer: z.string().trim().min(1).max(120),
+      alsoAccepted: z.array(z.string().trim().min(1).max(120)).max(10).default([]),
+    }),
   ]),
   revealAfterMinutes: z
     .number()
     .int()
     .min(0)
     .max(60 * 24 * 14),
+  image: z
+    .object({
+      url: z
+        .string()
+        .max(500)
+        .regex(/^\/media\/[A-Za-z0-9._-]+$/),
+      effect: z.enum(RIDDLE_EFFECTS).default('blur'),
+    })
+    .nullable()
+    .default(null),
 });
 
 /** A member's answer to a door's activity. One per member and door; changeable until the reveal. */
@@ -170,7 +207,10 @@ export interface ActivityResults {
 export interface ActivityView {
   readonly kind: ActivityKind;
   readonly prompt: string;
+  /** When the door opened: a riddle photo clears from then to the reveal. */
+  readonly opensAt: Date;
   readonly revealAt: Date;
+  readonly image: RiddleImage | null;
   readonly revealed: boolean;
   /** Whether this viewer may answer now. */
   readonly canAnswer: boolean;

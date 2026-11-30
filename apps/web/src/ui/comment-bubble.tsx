@@ -7,6 +7,7 @@ export interface BubbleCopy {
   readonly giver: string;
   readonly edit: string;
   readonly remove: string;
+  readonly copy: string;
   readonly save: string;
   readonly cancel: string;
   readonly edited: string;
@@ -50,7 +51,6 @@ export function CommentBubble({
   const [draft, setDraft] = useState(comment.text);
   const [busy, setBusy] = useState(false);
   const timer = useRef<number | undefined>(undefined);
-  const hasMenu = onReact !== null || onEdit !== null || onRemove !== null;
   const total = reactions.reduce((sum, summary) => sum + summary.count, 0);
   const names = reactions.flatMap((summary) =>
     [...summary.names, ...(summary.giver ? [copy.giver] : [])].map(
@@ -60,7 +60,7 @@ export function CommentBubble({
   const giver = comment.role === 'giver';
 
   const holdStart = () => {
-    if (!hasMenu || editing) {
+    if (editing) {
       return;
     }
     timer.current = window.setTimeout(() => {
@@ -95,56 +95,62 @@ export function CommentBubble({
                 setMenu(false);
               }}
             />
-            <div className="bubble__menu" role="menu">
-              {onReact !== null && (
-                <div className="bubble__emojis">
-                  {REACTION_EMOJIS.map((emoji) => (
-                    <button
-                      key={emoji}
-                      type="button"
-                      role="menuitem"
-                      className={`bubble__emoji${reactions.some((summary) => summary.emoji === emoji && summary.mine) ? ' bubble__emoji--mine' : ''}`}
-                      onClick={() => {
-                        setMenu(false);
-                        onReact(emoji);
-                      }}
-                    >
-                      {emoji}
-                    </button>
-                  ))}
-                </div>
+            {onReact !== null && (
+              <div className="bubble__emojis" role="menu">
+                {REACTION_EMOJIS.map((emoji) => (
+                  <button
+                    key={emoji}
+                    type="button"
+                    role="menuitem"
+                    className={`bubble__emoji${reactions.some((summary) => summary.emoji === emoji && summary.mine) ? ' bubble__emoji--mine' : ''}`}
+                    onClick={() => {
+                      setMenu(false);
+                      onReact(emoji);
+                    }}
+                  >
+                    {emoji}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div className="bubble__actions" role="menu">
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setMenu(false);
+                  void navigator.clipboard.writeText(comment.text);
+                }}
+              >
+                📋 {copy.copy}
+              </button>
+              {onEdit !== null && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenu(false);
+                    setDraft(comment.text);
+                    setEditing(true);
+                  }}
+                >
+                  ✏️ {copy.edit}
+                </button>
               )}
-              {(onEdit !== null || onRemove !== null) && (
-                <div className="bubble__actions">
-                  {onEdit !== null && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setMenu(false);
-                        setDraft(comment.text);
-                        setEditing(true);
-                      }}
-                    >
-                      ✏️ {copy.edit}
-                    </button>
-                  )}
-                  {onRemove !== null && (
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className="bubble__danger"
-                      onClick={() => {
-                        setMenu(false);
-                        if (confirm(copy.removeConfirm)) {
-                          void onRemove();
-                        }
-                      }}
-                    >
-                      🗑️ {copy.remove}
-                    </button>
-                  )}
-                </div>
+              {onRemove !== null && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="bubble__danger"
+                  onClick={() => {
+                    setMenu(false);
+                    if (confirm(copy.removeConfirm)) {
+                      void onRemove();
+                    }
+                  }}
+                >
+                  🗑️ {copy.remove}
+                </button>
               )}
             </div>
           </>
@@ -205,10 +211,9 @@ export function CommentBubble({
             onPointerLeave={holdEnd}
             onPointerCancel={holdEnd}
             onContextMenu={(event) => {
-              if (hasMenu) {
-                event.preventDefault();
-                setMenu(true);
-              }
+              // Copying is always there, so every bubble has a menu.
+              event.preventDefault();
+              setMenu(true);
             }}
           >
             {comment.text}

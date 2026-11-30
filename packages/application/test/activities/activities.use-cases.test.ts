@@ -39,6 +39,7 @@ import { ManualClock, RandomIds, RecordingPushSender, SilentLogger } from '../sh
 const PAIR: DoorActivitySettings = {
   activity: { kind: 'pair', prompt: 'Skriv noe fint', anonymous: true, public: false },
   revealAfterMinutes: 120,
+  image: null,
 };
 
 async function setup(
@@ -262,6 +263,7 @@ describe('a photo door', () => {
         activity: {
           activity: { kind: 'photo', prompt: 'Frokost!', onTimeMinutes: 10 },
           revealAfterMinutes: 120,
+          image: null,
         },
       }),
     );
@@ -272,6 +274,40 @@ describe('a photo door', () => {
     await expect(
       answer.execute({ ...idas, number: 5, answer: { mediaUrl: '/media/f.jpg' } }),
     ).resolves.toMatchObject({ mine: { mediaUrl: '/media/f.jpg' } });
+  });
+});
+
+describe('a guess door', () => {
+  it('takes a written guess, and the giver sees who got it right, with the riddle photo', async () => {
+    const { answer, giver, idas, olas, data, calendar, doors } = await setup();
+    const riddle = data.door(calendar.id, {
+      number: 6,
+      opensAt: hoursAfter(T0, -1),
+      activity: {
+        activity: { kind: 'guess', prompt: '🚢🧊💔', answer: 'Titanic', alsoAccepted: [] },
+        revealAfterMinutes: 120,
+        image: { url: '/media/r.jpg', effect: 'blur' },
+      },
+    });
+    await doors.create(riddle);
+
+    await expect(
+      answer.execute({ ...idas, number: 6, answer: { mediaUrl: '/media/x.jpg' } }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await answer.execute({ ...idas, number: 6, answer: { text: 'titanic' } });
+    await answer.execute({ ...olas, number: 6, answer: { text: 'Avatar' } });
+
+    await expect(giver.execute({ doorId: riddle.id })).resolves.toMatchObject({
+      image: { url: '/media/r.jpg', effect: 'blur' },
+      results: {
+        correct: ['Titanic'],
+        answers: [
+          { name: 'Ida', text: 'titanic', right: true },
+          { name: 'Ola', text: 'Avatar', right: false },
+        ],
+        points: [{ name: 'Ida', points: 1 }],
+      },
+    });
   });
 });
 

@@ -12,7 +12,12 @@ import type { ActivityCopy } from '../shared/shared.model';
 import { ReactionBar } from './reaction-bar';
 import type { ReactionCopy } from './reaction-bar';
 
-const ICONS: Readonly<Record<string, string>> = { choice: '🗳️', pair: '💌', photo: '📸' };
+const ICONS: Readonly<Record<string, string>> = {
+  choice: '🗳️',
+  pair: '💌',
+  photo: '📸',
+  guess: '🔍',
+};
 
 /** The reactions on a door's photos, and how to toggle one (null when watching). */
 export interface PhotoReactions {
@@ -141,6 +146,16 @@ export function ActivityCard({
         {' · '}
         {copy.answered(view.answered, view.expected)}
       </p>
+
+      {view.image !== null && (
+        <RiddleImage
+          url={view.image.url}
+          effect={view.image.effect}
+          opensAt={view.opensAt}
+          revealAt={view.revealAt}
+          revealed={view.revealed}
+        />
+      )}
 
       {view.role === 'answer' && view.answerGroup !== null && !view.revealed && (
         <p className="activity__role">{copy.answerFor(view.answerGroup)}</p>
@@ -298,6 +313,52 @@ export function ActivityCard({
         </div>
       )}
 
+      {view.kind === 'guess' && canAnswer && (
+        <form
+          className="activity__guess"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (text.trim() !== '') {
+              send({ text: text.trim() });
+            }
+          }}
+        >
+          <input
+            className="activity__guess-input"
+            value={text}
+            maxLength={120}
+            placeholder={copy.yourGuess}
+            onChange={(event) => {
+              setText(event.target.value);
+            }}
+          />
+          <button className="button" type="submit" disabled={busy || text.trim() === ''}>
+            {copy.send}
+          </button>
+        </form>
+      )}
+      {view.kind === 'guess' && results === null && view.mine?.text != null && (
+        <p className="activity__hint">{copy.guessed(view.mine.text)}</p>
+      )}
+      {view.kind === 'guess' && results !== null && (
+        <>
+          <p className="activity__answer">{copy.theAnswer(results.correct[0] ?? '')}</p>
+          <ul className="activity__guesses">
+            {results.answers.map((guess, index) => (
+              <li
+                key={guess.id}
+                className={`activity__guessed${guess.right === true ? ' activity__guessed--right' : ''}`}
+                style={{ '--delay': `${String(index * 120)}ms` } as React.CSSProperties}
+              >
+                <span>{guess.right === true ? '✅' : '❌'}</span>
+                <strong>{guess.name}</strong>
+                <span>{guess.text}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
       {view.kind === 'pair' && canAnswer && (
         <form
           className="activity__write"
@@ -421,5 +482,55 @@ export function GiverActivity({
       copy={copy}
       reactionCopy={reactionCopy}
     />
+  );
+}
+
+/** Seconds between redraws of a clearing riddle photo. */
+const RIDDLE_TICK_MS = 20_000;
+
+/**
+ * A riddle photo: very blurred, or zoomed in on its middle, at the door's opening, and clearer
+ * bit by bit until the reveal, when it is as it is.
+ */
+function RiddleImage({
+  url,
+  effect,
+  opensAt,
+  revealAt,
+  revealed,
+}: {
+  readonly url: string;
+  readonly effect: string;
+  readonly opensAt: string;
+  readonly revealAt: string;
+  readonly revealed: boolean;
+}) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (revealed) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, RIDDLE_TICK_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [revealed]);
+  const start = Date.parse(opensAt);
+  const end = Date.parse(revealAt);
+  const progress =
+    revealed || end <= start ? 1 : Math.min(1, Math.max(0, (now - start) / (end - start)));
+  const hidden = 1 - progress;
+  const style: React.CSSProperties =
+    effect === 'blur'
+      ? { filter: `blur(${String(Math.round(28 * hidden))}px)` }
+      : effect === 'zoom'
+        ? { transform: `scale(${String(1 + 5 * hidden)})` }
+        : {};
+  return (
+    <div className="activity__riddle">
+      <img src={url} alt="" style={style} />
+    </div>
   );
 }

@@ -2193,11 +2193,6 @@ button {
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
 
-.bubble--mine .bubble__badge {
-  right: auto;
-  left: -6px;
-}
-
 .bubble__badge-count {
   margin-left: 3px;
   font-size: 0.72rem;
@@ -2229,20 +2224,26 @@ button {
   backdrop-filter: blur(2px);
 }
 
-.bubble__menu {
+.bubble__emojis,
+.bubble__actions {
   position: absolute;
-  bottom: calc(100% + 8px);
   left: 0;
   z-index: 41;
-  display: grid;
-  gap: 8px;
   animation: reaction-picker 0.18s ease-out;
 }
 
-.bubble--mine .bubble__menu {
+.bubble__emojis {
+  bottom: calc(100% + 8px);
+}
+
+.bubble__actions {
+  top: calc(100% + 10px);
+}
+
+.bubble--mine .bubble__emojis,
+.bubble--mine .bubble__actions {
   right: 0;
   left: auto;
-  justify-items: end;
 }
 
 .bubble__emojis {
@@ -2562,4 +2563,81 @@ button {
   .activity__photo {
     animation: none;
   }
+}
+
+/* A guess: a riddle photo that clears up, a field, and the answers ticked off at the reveal. */
+.activity__riddle {
+  overflow: hidden;
+  border-radius: 14px;
+  background: #000;
+}
+
+.activity__riddle img {
+  display: block;
+  width: 100%;
+  max-height: 50dvh;
+  object-fit: cover;
+  transition:
+    filter 2s ease-out,
+    transform 2s ease-out;
+}
+
+.activity__guess {
+  display: flex;
+  gap: 8px;
+}
+
+.activity__guess-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text);
+  font: inherit;
+}
+
+.activity__answer {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--accent);
+  animation: activity-letter 0.5s ease-out both;
+}
+
+.activity__guesses {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity__guessed {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface-strong);
+  animation: activity-letter 0.4s ease-out var(--delay) both;
+}
+
+.activity__guessed--right {
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.activity-editor__image {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.activity-editor__image img {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 10px;
 }

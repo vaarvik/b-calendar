@@ -44,7 +44,9 @@ describe('RevealingActivityPresenter', () => {
       expect(view).toEqual({
         kind: 'choice',
         prompt: 'Ananas på pizza?',
+        opensAt: T0,
         revealAt: hoursAfter(T0, 2),
+        image: null,
         revealed: false,
         canAnswer: true,
         role: null,
@@ -196,6 +198,7 @@ describe('RevealingActivityPresenter', () => {
       door({
         activity: { kind: 'pair', prompt: 'Skriv noe fint', anonymous, public: isPublic },
         revealAfterMinutes: 120,
+        image: null,
       });
 
     function messages(target: ReturnType<typeof pairDoor>) {
@@ -285,6 +288,7 @@ describe('RevealingActivityPresenter', () => {
       const photos = door({
         activity: { kind: 'photo', prompt: 'Vis frokosten din', onTimeMinutes: 10 },
         revealAfterMinutes: 120,
+        image: null,
       });
       const answers = [
         data.answer(photos.id, ida.id, {

@@ -31,6 +31,7 @@ describe('TallyActivityScorer', () => {
         {
           activity: { kind: 'pair', prompt: 'p', anonymous: false, public: false },
           revealAfterMinutes: 0,
+          image: null,
         },
         members,
         [],
@@ -113,5 +114,39 @@ describe('TallyActivityScorer', () => {
         answers,
       ),
     ).toMatchObject({ correct: ['Øl'], loneWolves: [] });
+  });
+
+  it('scores a guess that matches the answer or another spelling, case, accents and punctuation aside', () => {
+    const settings = {
+      activity: {
+        kind: 'guess' as const,
+        prompt: '🚢🧊💔',
+        answer: 'Titanic',
+        alsoAccepted: ['Titanik'],
+      },
+      revealAfterMinutes: 60,
+      image: null,
+    };
+    const guess = (member: { id: ActivityAnswer['memberId'] }, text: string | null) =>
+      data.answer(doorId, member.id, { text });
+
+    expect(
+      scorer.score(settings, members, [
+        guess(ida, ' titanic! '),
+        guess(ola, 'TITANIK'),
+        guess(kari, 'Tîtanic'),
+        guess(per, 'Avatar'),
+        guess(data.member(calendarId), null),
+      ]),
+    ).toMatchObject({
+      correct: ['Titanic'],
+      right: new Map([
+        [ida.id, true],
+        [ola.id, true],
+        [kari.id, true],
+        [per.id, false],
+        [expect.any(String) as unknown as ActivityAnswer['memberId'], false],
+      ]),
+    });
   });
 });

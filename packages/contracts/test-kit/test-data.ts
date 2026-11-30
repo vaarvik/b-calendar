@@ -109,6 +109,7 @@ export class TestData {
         ...overrides,
       },
       revealAfterMinutes: 120,
+      image: null,
     };
   }
 

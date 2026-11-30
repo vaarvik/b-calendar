@@ -44,7 +44,7 @@ export class RevealingActivityPresenter implements ActivityPresenter {
       if (activity.kind === 'pair') {
         return pairs.has(member.id) ? 'all' : null;
       }
-      if (activity.kind === 'photo' || activity.answerGroup === null) {
+      if (activity.kind !== 'choice' || activity.answerGroup === null) {
         return 'all';
       }
       if (this.same(member.group, activity.answerGroup)) {
@@ -74,7 +74,9 @@ export class RevealingActivityPresenter implements ActivityPresenter {
     return {
       kind: activity.kind,
       prompt: activity.prompt,
+      opensAt: door.opensAt,
       revealAt,
+      image: door.activity.image,
       revealed,
       canAnswer: myRole !== null && !revealed,
       role: myRole === 'answer' || myRole === 'guess' ? myRole : null,

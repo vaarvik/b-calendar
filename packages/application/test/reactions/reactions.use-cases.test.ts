@@ -89,6 +89,7 @@ async function setup(outcomes: Record<string, 'sent' | 'gone' | 'failed'> = {}) 
   const photoActivity = (revealAfterMinutes: number) => ({
     activity: { kind: 'photo' as const, prompt: 'Frokost!', onTimeMinutes: 10 },
     revealAfterMinutes,
+    image: null,
   });
   const revealed = data.door(calendar.id, {
     number: 3,

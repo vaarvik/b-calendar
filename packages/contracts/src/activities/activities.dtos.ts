@@ -6,9 +6,15 @@ import type { ActivityAnswerInput, ActivityView } from './activities.model.js';
  * An activity view on the wire: `revealAt` as ISO 8601, and `kind` a string, so an app from
  * before a new kind can say it needs updating instead of failing.
  */
-export interface ActivityViewDto extends Omit<ActivityView, 'revealAt' | 'kind'> {
+export interface ActivityViewDto extends Omit<
+  ActivityView,
+  'revealAt' | 'opensAt' | 'kind' | 'image'
+> {
   readonly kind: string;
+  readonly opensAt: string;
   readonly revealAt: string;
+  /** `effect` a string too, for effects added later. */
+  readonly image: { readonly url: string; readonly effect: string } | null;
 }
 
 const PairMessageDtoSchema = z.object({
@@ -21,7 +27,9 @@ const PairMessageDtoSchema = z.object({
 export const ActivityViewDtoSchema: z.ZodType<ActivityViewDto> = z.object({
   kind: z.string(),
   prompt: z.string(),
+  opensAt: z.string().default(''),
   revealAt: z.string(),
+  image: z.object({ url: z.string(), effect: z.string() }).nullable().default(null),
   revealed: z.boolean(),
   canAnswer: z.boolean(),
   role: z.enum(['answer', 'guess']).nullable(),

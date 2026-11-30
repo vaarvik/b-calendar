@@ -146,7 +146,14 @@ export function DoorForm({
                       .map((option) => option.trim())
                       .filter((option) => option !== ''),
                   }
-                : activity.activity,
+                : activity.activity.kind === 'guess'
+                  ? {
+                      ...activity.activity,
+                      alsoAccepted: activity.activity.alsoAccepted
+                        .map((text) => text.trim())
+                        .filter((text) => text !== ''),
+                    }
+                  : activity.activity,
           },
   });
 
@@ -294,11 +301,13 @@ export function DoorForm({
           ? 'Velg en dag.'
           : activity !== null && activity.activity.prompt.trim() === ''
             ? 'Skriv spørsmålet eller oppgaven til aktiviteten.'
-            : activity?.activity.kind === 'choice' &&
-                !activity.activity.optionsFromMembers &&
-                activity.activity.options.filter((option) => option.trim() !== '').length < 2
-              ? 'Aktiviteten trenger minst to alternativer.'
-              : null;
+            : activity?.activity.kind === 'guess' && activity.activity.answer.trim() === ''
+              ? 'Skriv det riktige svaret.'
+              : activity?.activity.kind === 'choice' &&
+                  !activity.activity.optionsFromMembers &&
+                  activity.activity.options.filter((option) => option.trim() !== '').length < 2
+                ? 'Aktiviteten trenger minst to alternativer.'
+                : null;
   const dirty = serialized !== savedAs;
   const save = useRef(onSave);
   useEffect(() => {
@@ -611,6 +620,7 @@ export function DoorForm({
           onChange={setActivity}
           openTime={ownTime ? openTime : defaultOpenTime}
           groups={groups}
+          onUpload={async (file) => (await onUpload(file)).url}
         />
       </fieldset>
 

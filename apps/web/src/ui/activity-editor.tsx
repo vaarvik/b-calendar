@@ -1,7 +1,8 @@
+import { useState } from 'react';
 import type { DoorActivitySettings } from '@b-calendar/contracts';
 
 /** What she picks first: no activity, or one of the kinds. */
-type Choice = 'none' | 'poll' | 'herd' | 'quiz' | 'team' | 'pair' | 'photo';
+type Choice = 'none' | 'poll' | 'herd' | 'quiz' | 'team' | 'pair' | 'photo' | 'guess';
 
 const KINDS: readonly { readonly value: Choice; readonly label: string; readonly hint: string }[] =
   [
@@ -27,6 +28,11 @@ const KINDS: readonly { readonly value: Choice; readonly label: string; readonly
       hint: 'Én gruppe svarer, den andre gjetter hva de svarte. Sett grupper under Personer.',
     },
     {
+      value: 'guess',
+      label: '🔍 Gjett ordet',
+      hint: 'Alle skriver svaret sitt: emoji-gåte, uskarpt bilde, zoomet inn … Små skrivefeil i store/små bokstaver og aksenter teller ikke.',
+    },
+    {
       value: 'photo',
       label: '📸 BeReal',
       hint: 'Alle tar et bilde når luken åpner (bruk 🎲 tilfeldig tid). Bildene vises samtidig ved avsløringen.',
@@ -43,7 +49,7 @@ function choiceOf(settings: DoorActivitySettings | null): Choice {
     return 'none';
   }
   const { activity } = settings;
-  if (activity.kind === 'pair' || activity.kind === 'photo') {
+  if (activity.kind === 'pair' || activity.kind === 'photo' || activity.kind === 'guess') {
     return activity.kind;
   }
   if (activity.answerGroup !== null) {
@@ -75,10 +81,19 @@ interface ActivityEditorProps {
   readonly openTime: string;
   /** The groups the members are in, to pick from. */
   readonly groups: readonly string[];
+  /** Uploads the riddle photo; its `/media/…` URL. */
+  readonly onUpload: (file: File) => Promise<string>;
 }
 
 /** The activity behind a door: what kind, the question, the options and when answers come out. */
-export function ActivityEditor({ value, onChange, openTime, groups }: ActivityEditorProps) {
+export function ActivityEditor({
+  value,
+  onChange,
+  openTime,
+  groups,
+  onUpload,
+}: ActivityEditorProps) {
+  const [uploading, setUploading] = useState(false);
   const choice = choiceOf(value);
   const revealAfter = value?.revealAfterMinutes ?? 12 * 60;
   const revealTime = clock(minutes(openTime) + revealAfter);
@@ -94,37 +109,40 @@ export function ActivityEditor({ value, onChange, openTime, groups }: ActivityEd
     const reveal = value?.revealAfterMinutes ?? Math.max(0, minutes('20:00') - minutes(openTime));
     onChange({
       revealAfterMinutes: reveal,
+      image: value?.image ?? null,
       activity:
         next === 'pair'
           ? { kind: 'pair', prompt, anonymous: false, public: false }
           : next === 'photo'
             ? { kind: 'photo', prompt, onTimeMinutes: 10 }
-            : {
-                kind: 'choice',
-                prompt,
-                options,
-                optionsFromMembers:
-                  value?.activity.kind === 'choice' ? value.activity.optionsFromMembers : false,
-                scoring:
-                  next === 'herd' || next === 'team'
-                    ? 'majority'
-                    : next === 'quiz'
-                      ? 'correct'
-                      : 'none',
-                correct: value?.activity.kind === 'choice' ? value.activity.correct : null,
-                answerGroup:
-                  next === 'team'
-                    ? ((value?.activity.kind === 'choice' ? value.activity.answerGroup : null) ??
-                      groups[0] ??
-                      'Jenter')
-                    : null,
-                guessGroup:
-                  next === 'team'
-                    ? ((value?.activity.kind === 'choice' ? value.activity.guessGroup : null) ??
-                      groups[1] ??
-                      'Gutter')
-                    : null,
-              },
+            : next === 'guess'
+              ? { kind: 'guess', prompt, answer: '', alsoAccepted: [] }
+              : {
+                  kind: 'choice',
+                  prompt,
+                  options,
+                  optionsFromMembers:
+                    value?.activity.kind === 'choice' ? value.activity.optionsFromMembers : false,
+                  scoring:
+                    next === 'herd' || next === 'team'
+                      ? 'majority'
+                      : next === 'quiz'
+                        ? 'correct'
+                        : 'none',
+                  correct: value?.activity.kind === 'choice' ? value.activity.correct : null,
+                  answerGroup:
+                    next === 'team'
+                      ? ((value?.activity.kind === 'choice' ? value.activity.answerGroup : null) ??
+                        groups[0] ??
+                        'Jenter')
+                      : null,
+                  guessGroup:
+                    next === 'team'
+                      ? ((value?.activity.kind === 'choice' ? value.activity.guessGroup : null) ??
+                        groups[1] ??
+                        'Gutter')
+                      : null,
+                },
     });
   };
 
@@ -310,6 +328,37 @@ export function ActivityEditor({ value, onChange, openTime, groups }: ActivityEd
         </>
       )}
 
+      {activity.kind === 'guess' && (
+        <>
+          <label className="field">
+            Riktig svar
+            <input
+              value={activity.answer}
+              maxLength={120}
+              placeholder="Titanic"
+              onChange={(e) => {
+                set({ answer: e.target.value });
+              }}
+            />
+          </label>
+          <label className="field">
+            Godta også (skill med komma)
+            <input
+              value={activity.alsoAccepted.join(', ')}
+              placeholder="titanik, titanic filmen"
+              onChange={(e) => {
+                set({
+                  alsoAccepted: e.target.value
+                    .split(',')
+                    .map((text) => text.trimStart())
+                    .filter((text, index, all) => text !== '' || index === all.length - 1),
+                });
+              }}
+            />
+          </label>
+        </>
+      )}
+
       {activity.kind === 'photo' && (
         <label className="field">
           Minutter som teller som «i tide»
@@ -349,6 +398,69 @@ export function ActivityEditor({ value, onChange, openTime, groups }: ActivityEd
           </label>
         </>
       )}
+
+      <div className="field">
+        🖼️ Bilde å gjette fra (valgfritt)
+        {value.image === null ? (
+          <label
+            className={`button button--ghost button--small${uploading ? ' button--busy' : ''}`}
+          >
+            {uploading ? 'Laster opp …' : '+ Legg til bilde'}
+            <input
+              type="file"
+              accept="image/*,.heic,.heif"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file === undefined) {
+                  return;
+                }
+                setUploading(true);
+                onUpload(file)
+                  .then((url) => {
+                    onChange({ ...value, image: { url, effect: 'blur' } });
+                  })
+                  .catch(() => undefined)
+                  .finally(() => {
+                    setUploading(false);
+                  });
+              }}
+            />
+          </label>
+        ) : (
+          <div className="activity-editor__image">
+            <img src={value.image.url} alt="" />
+            <select
+              value={value.image.effect}
+              onChange={(e) => {
+                if (value.image !== null) {
+                  onChange({
+                    ...value,
+                    image: { ...value.image, effect: e.target.value as 'none' | 'blur' | 'zoom' },
+                  });
+                }
+              }}
+            >
+              <option value="blur">🌫️ Uskarpt, blir skarpere</option>
+              <option value="zoom">🔍 Zoomet inn, zoomer ut</option>
+              <option value="none">Vanlig</option>
+            </select>
+            <button
+              type="button"
+              className="button button--ghost button--small"
+              onClick={() => {
+                onChange({ ...value, image: null });
+              }}
+            >
+              Fjern
+            </button>
+          </div>
+        )}
+        <span className="admin__muted">
+          Bildet blir tydeligere og tydeligere frem til svarene avsløres.
+        </span>
+      </div>
 
       <label className="field">
         Svarene avsløres kl.

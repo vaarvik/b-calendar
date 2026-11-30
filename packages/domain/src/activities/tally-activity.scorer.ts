@@ -17,7 +17,8 @@ interface Choice {
 }
 
 /**
- * A choice scores when it is the right option, or one of the options most picked (by the answer
+ * A guess scores when it matches the answer or another accepted spelling, case, accents and
+ * punctuation aside. A choice scores when it is the right option, or one of the options most picked (by the answer
  * group in a team vote, where only the guess group scores). Options and groups compare without
  * case.
  */
@@ -31,6 +32,19 @@ export class TallyActivityScorer implements ActivityScorer {
     const chosen: Choice[] = answers.flatMap((answer) =>
       answer.choice === null ? [] : [{ memberId: answer.memberId, choice: answer.choice }],
     );
+    if (activity.kind === 'guess') {
+      const accepted = [activity.answer, ...activity.alsoAccepted].map((text) => this.plain(text));
+      return {
+        correct: [activity.answer],
+        right: new Map(
+          answers.map((answer) => [
+            answer.memberId,
+            answer.text !== null && accepted.includes(this.plain(answer.text)),
+          ]),
+        ),
+        loneWolves: [],
+      };
+    }
     if (activity.kind !== 'choice' || activity.scoring === 'none') {
       return {
         correct: [],
@@ -101,6 +115,17 @@ export class TallyActivityScorer implements ActivityScorer {
               .filter(({ choice }) => lonely.has(choice.toLowerCase()))
               .map(({ memberId }) => memberId),
     };
+  }
+
+  /** Without case, accents, punctuation and extra spaces: "Ålesund!" is "alesund". */
+  private plain(text: string): string {
+    return text
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .replace(/\p{P}/gu, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
   }
 
   private same(a: string, b: string): boolean {

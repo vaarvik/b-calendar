@@ -1,12 +1,16 @@
 import type { ImageResizer } from './admin.ports';
 
 /**
- * Draws the image on a canvas no bigger than `maxSide` and exports a JPEG. iPhone photos (HEIC)
+ * Draws the image on a canvas no bigger than `maxSide` and exports a JPEG. A GIF goes as it is: a
+ * canvas would keep only its first frame. iPhone photos (HEIC)
  * that the browser cannot decode itself (Chrome, Firefox) go through libheif in WebAssembly,
  * loaded only when such a photo is picked.
  */
 export class CanvasImageResizer implements ImageResizer {
   public async resize(file: Blob, maxSide: number): Promise<Blob> {
+    if (file.type === 'image/gif') {
+      return file;
+    }
     const bitmap = await this.decode(file);
     const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
     const canvas = document.createElement('canvas');
