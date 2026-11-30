@@ -246,7 +246,7 @@ export function CommentBubble({
                     void navigator.clipboard.writeText(comment.text);
                   }}
                 >
-                  📋 {copy.copy}
+                  {copy.copy}
                 </button>
                 {onEdit !== null && (
                   <button
@@ -258,7 +258,7 @@ export function CommentBubble({
                       setEditing(true);
                     }}
                   >
-                    ✏️ {copy.edit}
+                    {copy.edit}
                   </button>
                 )}
                 {onRemove !== null && (
@@ -273,7 +273,7 @@ export function CommentBubble({
                       }
                     }}
                   >
-                    🗑️ {copy.remove}
+                    {copy.remove}
                   </button>
                 )}
               </div>
