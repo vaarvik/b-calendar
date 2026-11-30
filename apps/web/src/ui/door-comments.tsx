@@ -10,7 +10,7 @@ import type {
 } from '@b-calendar/contracts';
 import { useServices } from '../app/services';
 import { CommentBubble } from './comment-bubble';
-import { GifPicker } from './gif-picker';
+import { GifPicker, useGifsEnabled } from './gif-picker';
 import type { GifPickerCopy } from './gif-picker';
 import type { BubbleCopy } from './comment-bubble';
 import { ReactionBar } from './reaction-bar';
@@ -401,14 +401,4 @@ export function GiverDoorComments({
           })}
     />
   );
-}
-
-/** Whether the server can search GIFs, asked once per comment section. */
-function useGifsEnabled(): boolean {
-  const { calendars } = useServices();
-  const [enabled, setEnabled] = useState(false);
-  useEffect(() => {
-    calendars.gifsEnabled().then(setEnabled, () => undefined);
-  }, [calendars]);
-  return enabled;
 }

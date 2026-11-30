@@ -2738,3 +2738,22 @@ button {
 .bubble--gif .bubble__text {
   padding: 2px 8px 4px;
 }
+
+.activity__write-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.activity__attached {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+}
+
+.activity__attached img,
+.activity__letter img {
+  max-width: min(220px, 100%);
+  border-radius: 10px;
+}

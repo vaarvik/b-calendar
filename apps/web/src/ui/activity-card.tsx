@@ -5,10 +5,12 @@ import type {
   CalendarAccess,
   CalendarViewerKind,
   DoorReactionsResponseDto,
+  Gif,
   ReactionEmoji,
 } from '@b-calendar/contracts';
 import { useServices } from '../app/services';
 import type { ActivityCopy } from '../shared/shared.model';
+import { GifPicker, useGifsEnabled } from './gif-picker';
 import { ReactionBar } from './reaction-bar';
 import type { ReactionCopy } from './reaction-bar';
 
@@ -33,6 +35,8 @@ interface ActivityCardProps {
   readonly answer: ((answer: AnswerActivityRequestDto) => Promise<ActivityViewDto>) | null;
   /** Uploads a member's photo; null when watching. */
   readonly uploadPhoto: ((photo: File) => Promise<string>) | null;
+  /** Searches GIFs to send with a message; null when there are none to search. */
+  readonly searchGifs: ((query: string) => Promise<readonly Gif[]>) | null;
   readonly reactions: PhotoReactions;
   readonly copy: ActivityCopy;
   readonly reactionCopy: ReactionCopy;
@@ -56,10 +60,13 @@ export function ActivityCard({
   load,
   answer,
   uploadPhoto,
+  searchGifs,
   reactions,
   copy,
   reactionCopy,
 }: ActivityCardProps) {
+  const [attached, setAttached] = useState<string | null>(null);
+  const [pickingGif, setPickingGif] = useState(false);
   const [view, setView] = useState<ActivityViewDto | null>(null);
   const [reacted, setReacted] = useState<DoorReactionsResponseDto | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -364,8 +371,11 @@ export function ActivityCard({
           className="activity__write"
           onSubmit={(event) => {
             event.preventDefault();
-            if (text.trim() !== '') {
-              send({ text: text.trim() });
+            if (text.trim() !== '' || attached !== null) {
+              send({
+                ...(text.trim() === '' ? {} : { text: text.trim() }),
+                ...(attached === null ? {} : { mediaUrl: attached }),
+              });
             }
           }}
         >
@@ -379,9 +389,80 @@ export function ActivityCard({
               setText(event.target.value);
             }}
           />
-          <button className="button" type="submit" disabled={busy || text.trim() === ''}>
-            {copy.send}
-          </button>
+          {attached !== null && (
+            <figure className="activity__attached">
+              <img src={attached} alt="" />
+              <button
+                type="button"
+                className="button button--ghost button--small"
+                onClick={() => {
+                  setAttached(null);
+                }}
+              >
+                ×
+              </button>
+            </figure>
+          )}
+          <div className="activity__write-actions">
+            {uploadPhoto !== null && (
+              <label className="button button--ghost button--small">
+                {uploading ? copy.uploading : '📷'}
+                <input
+                  type="file"
+                  accept="image/*"
+                  hidden
+                  disabled={uploading}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = '';
+                    if (file === undefined) {
+                      return;
+                    }
+                    setUploading(true);
+                    uploadPhoto(file)
+                      .then(setAttached)
+                      .catch(() => {
+                        setError(copy.failed);
+                      })
+                      .finally(() => {
+                        setUploading(false);
+                      });
+                  }}
+                />
+              </label>
+            )}
+            {searchGifs !== null && (
+              <button
+                type="button"
+                className="button button--ghost button--small"
+                onClick={() => {
+                  setPickingGif(true);
+                }}
+              >
+                GIF
+              </button>
+            )}
+            <button
+              className="button"
+              type="submit"
+              disabled={busy || uploading || (text.trim() === '' && attached === null)}
+            >
+              {copy.send}
+            </button>
+          </div>
+          {pickingGif && searchGifs !== null && (
+            <GifPicker
+              search={searchGifs}
+              copy={copy}
+              onClose={() => {
+                setPickingGif(false);
+              }}
+              onPick={(gif) => {
+                setAttached(gif.url);
+                setPickingGif(false);
+              }}
+            />
+          )}
         </form>
       )}
       {view.kind === 'pair' && view.mine !== null && canAnswer && (
@@ -390,12 +471,14 @@ export function ActivityCard({
       {view.received.map((message, index) => (
         <blockquote className="activity__letter" key={index}>
           <span className="activity__from">{copy.from(message.from)}</span>
+          {message.mediaUrl !== null && <img src={message.mediaUrl} alt="" loading="lazy" />}
           {message.text}
         </blockquote>
       ))}
       {results?.pairs.map((message, index) => (
         <blockquote className="activity__letter activity__letter--public" key={index}>
           <span className="activity__from">{copy.to(message.from ?? '🤫', message.to)}</span>
+          {message.mediaUrl !== null && <img src={message.mediaUrl} alt="" loading="lazy" />}
           {message.text}
         </blockquote>
       ))}
@@ -442,11 +525,17 @@ export function RecipientActivity({
     () => ({ load: loadReactions, toggle: member ? toggle : null }),
     [loadReactions, toggle, member],
   );
+  const gifsEnabled = useGifsEnabled();
+  const searchGifs = useCallback(
+    (query: string) => calendars.gifs(access, query),
+    [calendars, access],
+  );
   return (
     <ActivityCard
       load={load}
       answer={member ? answer : null}
       uploadPhoto={member ? uploadPhoto : null}
+      searchGifs={member && gifsEnabled ? searchGifs : null}
       reactions={reactions}
       copy={copy}
       reactionCopy={reactionCopy}
@@ -478,6 +567,7 @@ export function GiverActivity({
       load={load}
       answer={null}
       uploadPhoto={null}
+      searchGifs={null}
       reactions={reactions}
       copy={copy}
       reactionCopy={reactionCopy}

@@ -85,6 +85,9 @@ export interface ActivityCopy {
   readonly yourGuess: string;
   readonly guessed: (guess: string) => string;
   readonly theAnswer: (answer: string) => string;
+  readonly searchGifs: string;
+  readonly noGifs: string;
+  readonly close: string;
 }
 
 export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
@@ -151,6 +154,9 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       yourGuess: 'Ditt gjett …',
       guessed: (guess) => `Du gjettet «${guess}». Du kan endre til svarene kommer.`,
       theAnswer: (answer) => `Svaret var: ${answer}`,
+      searchGifs: 'Søk etter GIF …',
+      noGifs: 'Ingen GIF-er funnet.',
+      close: 'Lukk',
     },
     openLink: 'Åpne lenken',
     notifyTitle: 'Få beskjed når en luke åpner',
@@ -231,6 +237,9 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       yourGuess: 'Your guess …',
       guessed: (guess) => `You guessed “${guess}”. You can change it until the answers come out.`,
       theAnswer: (answer) => `The answer was: ${answer}`,
+      searchGifs: 'Search GIFs …',
+      noGifs: 'No GIFs found.',
+      close: 'Close',
     },
     openLink: 'Open the link',
     notifyTitle: 'Know when a door opens',

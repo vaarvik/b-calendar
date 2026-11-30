@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { Gif } from '@b-calendar/contracts';
+import { useServices } from '../app/services';
 
 export interface GifPickerCopy {
   readonly searchGifs: string;
@@ -89,4 +90,14 @@ export function GifPicker({ search, onPick, onClose, copy }: GifPickerProps) {
     </div>,
     document.body,
   );
+}
+
+/** Whether the server can search GIFs, asked once where GIFs can be picked. */
+export function useGifsEnabled(): boolean {
+  const { calendars } = useServices();
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    calendars.gifsEnabled().then(setEnabled, () => undefined);
+  }, [calendars]);
+  return enabled;
 }

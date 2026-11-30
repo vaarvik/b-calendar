@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { DoorActivitySettings } from '@b-calendar/contracts';
 
 /** What she picks first: no activity, or one of the kinds. */
-type Choice = 'none' | 'poll' | 'herd' | 'quiz' | 'team' | 'pair' | 'photo' | 'guess';
+type Choice = 'none' | 'poll' | 'herd' | 'quiz' | 'team' | 'pair' | 'santa' | 'photo' | 'guess';
 
 const KINDS: readonly { readonly value: Choice; readonly label: string; readonly hint: string }[] =
   [
@@ -38,6 +38,11 @@ const KINDS: readonly { readonly value: Choice; readonly label: string; readonly
       hint: 'Alle tar et bilde når luken åpner (bruk 🎲 tilfeldig tid). Bildene vises samtidig ved avsløringen.',
     },
     {
+      value: 'santa',
+      label: '🎅 Hemmelig nisse',
+      hint: 'Appen trekker hvem som er nisse for hvem. Hilsenen (tekst, bilde eller GIF) kommer frem med en gang, fra «noen 🤫». Ved avsløringen ser alle hvem som var hvem sin nisse.',
+    },
+    {
       value: 'pair',
       label: '💌 To og to',
       hint: 'Alle får én person å skrive til, f.eks. «skriv noe fint til …». Kommer frem med en gang.',
@@ -49,7 +54,10 @@ function choiceOf(settings: DoorActivitySettings | null): Choice {
     return 'none';
   }
   const { activity } = settings;
-  if (activity.kind === 'pair' || activity.kind === 'photo' || activity.kind === 'guess') {
+  if (activity.kind === 'pair') {
+    return activity.anonymous && activity.public ? 'santa' : 'pair';
+  }
+  if (activity.kind === 'photo' || activity.kind === 'guess') {
     return activity.kind;
   }
   if (activity.answerGroup !== null) {
@@ -111,38 +119,47 @@ export function ActivityEditor({
       revealAfterMinutes: reveal,
       image: value?.image ?? null,
       activity:
-        next === 'pair'
-          ? { kind: 'pair', prompt, anonymous: false, public: false }
-          : next === 'photo'
-            ? { kind: 'photo', prompt, onTimeMinutes: 10 }
-            : next === 'guess'
-              ? { kind: 'guess', prompt, answer: '', alsoAccepted: [] }
-              : {
-                  kind: 'choice',
-                  prompt,
-                  options,
-                  optionsFromMembers:
-                    value?.activity.kind === 'choice' ? value.activity.optionsFromMembers : false,
-                  scoring:
-                    next === 'herd' || next === 'team'
-                      ? 'majority'
-                      : next === 'quiz'
-                        ? 'correct'
-                        : 'none',
-                  correct: value?.activity.kind === 'choice' ? value.activity.correct : null,
-                  answerGroup:
-                    next === 'team'
-                      ? ((value?.activity.kind === 'choice' ? value.activity.answerGroup : null) ??
-                        groups[0] ??
-                        'Jenter')
-                      : null,
-                  guessGroup:
-                    next === 'team'
-                      ? ((value?.activity.kind === 'choice' ? value.activity.guessGroup : null) ??
-                        groups[1] ??
-                        'Gutter')
-                      : null,
-                },
+        next === 'santa'
+          ? {
+              kind: 'pair',
+              prompt: prompt === '' ? 'Du er hemmelig nisse for' : prompt,
+              anonymous: true,
+              public: true,
+            }
+          : next === 'pair'
+            ? { kind: 'pair', prompt, anonymous: false, public: false }
+            : next === 'photo'
+              ? { kind: 'photo', prompt, onTimeMinutes: 10 }
+              : next === 'guess'
+                ? { kind: 'guess', prompt, answer: '', alsoAccepted: [] }
+                : {
+                    kind: 'choice',
+                    prompt,
+                    options,
+                    optionsFromMembers:
+                      value?.activity.kind === 'choice' ? value.activity.optionsFromMembers : false,
+                    scoring:
+                      next === 'herd' || next === 'team'
+                        ? 'majority'
+                        : next === 'quiz'
+                          ? 'correct'
+                          : 'none',
+                    correct: value?.activity.kind === 'choice' ? value.activity.correct : null,
+                    answerGroup:
+                      next === 'team'
+                        ? ((value?.activity.kind === 'choice'
+                            ? value.activity.answerGroup
+                            : null) ??
+                          groups[0] ??
+                          'Jenter')
+                        : null,
+                    guessGroup:
+                      next === 'team'
+                        ? ((value?.activity.kind === 'choice' ? value.activity.guessGroup : null) ??
+                          groups[1] ??
+                          'Gutter')
+                        : null,
+                  },
     });
   };
 

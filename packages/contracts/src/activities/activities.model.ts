@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { GifUrlSchema } from '../gifs/gifs.model.js';
 import type { ActivityAnswerId, DoorId, MemberId } from '../shared/shared.model.js';
 
 /** A choice everyone answers: a poll, follow the herd, a team vote, a quiz. */
@@ -150,9 +151,13 @@ export const ActivityAnswerInputSchema: z.ZodType<ActivityAnswerInput> = z.objec
   choice: z.string().trim().min(1).max(80).exactOptional(),
   text: z.string().trim().min(1).max(1000).exactOptional(),
   mediaUrl: z
-    .string()
-    .max(500)
-    .regex(/^\/media\/[A-Za-z0-9._-]+$/)
+    .union([
+      z
+        .string()
+        .max(500)
+        .regex(/^\/media\/[A-Za-z0-9._-]+$/),
+      GifUrlSchema,
+    ])
     .exactOptional(),
 });
 

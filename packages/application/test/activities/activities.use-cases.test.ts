@@ -212,6 +212,25 @@ describe('a pair door', () => {
     });
   });
 
+  it('takes a GIF from Giphy with the message, and no image from elsewhere', async () => {
+    const { answer, idas } = await setup();
+
+    await expect(
+      answer.execute({
+        ...idas,
+        number: 2,
+        answer: { text: 'God jul!', mediaUrl: 'https://media.giphy.com/media/a/200.gif' },
+      }),
+    ).resolves.toMatchObject({ mine: { mediaUrl: 'https://media.giphy.com/media/a/200.gif' } });
+    await expect(
+      answer.execute({
+        ...idas,
+        number: 2,
+        answer: { mediaUrl: 'https://evil.example.com/a.gif' },
+      }),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
+
   it('wants words or a photo, and a vote wants a choice', async () => {
     const { answer, idas } = await setup();
 
