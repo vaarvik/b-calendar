@@ -1,4 +1,6 @@
 import {
+  GifConfigResponseDtoSchema,
+  GifsResponseDtoSchema,
   UploadMediaResponseDtoSchema,
   ActivityViewDtoSchema,
   DoorCommentDtoSchema,
@@ -9,6 +11,7 @@ import {
   RecipientCalendarResponseDtoSchema,
 } from '@b-calendar/contracts';
 import type {
+  Gif,
   ActivityViewDto,
   AnswerActivityRequestDto,
   AddDoorCommentRequestDto,
@@ -154,6 +157,23 @@ export class HttpCalendarClient implements CalendarClient {
       body: answer,
       schema: ActivityViewDtoSchema,
     });
+  }
+
+  public async gifsEnabled(): Promise<boolean> {
+    const { enabled } = await this.http.request({
+      path: '/v1/gifs/config',
+      schema: GifConfigResponseDtoSchema,
+    });
+    return enabled;
+  }
+
+  public async gifs(access: CalendarAccess, query: string): Promise<readonly Gif[]> {
+    const { gifs } = await this.http.request({
+      path: `${this.base(access)}/gifs?q=${encodeURIComponent(query)}`,
+      headers: this.headers(access),
+      schema: GifsResponseDtoSchema,
+    });
+    return gifs;
   }
 
   public async vapidPublicKey(): Promise<string | null> {

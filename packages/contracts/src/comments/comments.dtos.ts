@@ -17,6 +17,7 @@ export interface DoorCommentDto {
   readonly text: string;
   readonly createdAt: string;
   readonly editedAt: string | null;
+  readonly gifUrl: string | null;
 }
 
 export const DoorCommentDtoSchema: z.ZodType<DoorCommentDto> = z.object({
@@ -27,6 +28,7 @@ export const DoorCommentDtoSchema: z.ZodType<DoorCommentDto> = z.object({
   text: z.string(),
   createdAt: z.string(),
   editedAt: z.string().nullable().default(null),
+  gifUrl: z.string().nullable().default(null),
 });
 
 export interface DoorCommentsResponseDto {
@@ -44,12 +46,14 @@ export const DoorCommentsResponseDtoSchema: z.ZodType<DoorCommentsResponseDto> =
 export interface AddDoorCommentRequestDto {
   readonly author?: string;
   readonly text: string;
+  readonly gifUrl?: string;
   readonly endpoint?: string;
 }
 
 export const AddDoorCommentRequestDtoSchema: z.ZodType<AddDoorCommentRequestDto> = z.object({
   author: z.string().max(100).exactOptional(),
   text: z.string().max(2000),
+  gifUrl: z.string().max(500).exactOptional(),
   endpoint: z.string().max(2000).exactOptional(),
 });
 

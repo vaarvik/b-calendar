@@ -1,4 +1,5 @@
 import type {
+  Gif,
   ActivityViewDto,
   AnswerActivityRequestDto,
   AddDoorCommentRequestDto,
@@ -50,6 +51,10 @@ export interface CalendarClient {
     number: number,
     answer: AnswerActivityRequestDto,
   ): Promise<ActivityViewDto>;
+  /** Whether this server can search GIFs. */
+  gifsEnabled(): Promise<boolean>;
+  /** GIFs for a member to post; empty words for what is popular. */
+  gifs(access: CalendarAccess, query: string): Promise<readonly Gif[]>;
   /** null when the server does not send notifications. */
   vapidPublicKey(): Promise<string | null>;
 }

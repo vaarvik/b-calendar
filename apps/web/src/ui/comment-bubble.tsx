@@ -76,7 +76,7 @@ export function CommentBubble({
 
   return (
     <li
-      className={`bubble${menu ? ' bubble--menu' : ''}${mine ? ' bubble--mine' : ''}${giver ? ' bubble--giver' : ''}${total > 0 ? ' bubble--reacted' : ''}`}
+      className={`bubble${comment.gifUrl !== null ? ' bubble--gif' : ''}${menu ? ' bubble--menu' : ''}${mine ? ' bubble--mine' : ''}${giver ? ' bubble--giver' : ''}${total > 0 ? ' bubble--reacted' : ''}`}
     >
       {!mine && (
         <span className="bubble__author">
@@ -216,7 +216,10 @@ export function CommentBubble({
               setMenu(true);
             }}
           >
-            {comment.text}
+            {comment.gifUrl !== null && (
+              <img className="bubble__gif" src={comment.gifUrl} alt="GIF" loading="lazy" />
+            )}
+            {comment.text !== '' && <span className="bubble__text">{comment.text}</span>}
           </div>
         )}
         {total > 0 && !editing && (

@@ -7,7 +7,9 @@ export interface DoorCommentsInput extends CalendarAccess {
 }
 
 export interface AddDoorCommentInput extends DoorCommentsInput {
+  /** May be empty with a GIF. */
   readonly text: string;
+  readonly gifUrl?: string;
   /** The writer's own push endpoint, left out of the notification. */
   readonly endpoint?: string;
 }
@@ -23,7 +25,8 @@ export interface AddDoorComment {
    * @throws NotFoundError when there is no such door, or it is secret and has not opened.
    * @throws WatchOnlyError on the follower link.
    * @throws DoorLockedError when the door has not opened yet.
-   * @throws ValidationError when the text is empty or too long.
+   * @throws ValidationError when the text is empty (without a GIF) or too long, or the GIF is
+   * not from Giphy.
    */
   execute(input: AddDoorCommentInput): Promise<DoorComment>;
 }
@@ -54,6 +57,7 @@ export interface AddGiverDoorCommentInput {
   /** The giver's name, as they choose to sign. */
   readonly author: string;
   readonly text: string;
+  readonly gifUrl?: string;
   /** The giver's own push endpoint, left out of the notification. */
   readonly endpoint?: string;
 }

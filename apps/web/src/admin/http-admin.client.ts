@@ -1,4 +1,5 @@
 import {
+  GifsResponseDtoSchema,
   ActivityViewDtoSchema,
   AuthConfigResponseDtoSchema,
   CalendarDetailsResponseDtoSchema,
@@ -15,6 +16,7 @@ import {
   UploadMediaResponseDtoSchema,
 } from '@b-calendar/contracts';
 import type {
+  Gif,
   ActivityViewDto,
   AddDoorCommentRequestDto,
   AuthConfigResponseDto,
@@ -182,6 +184,14 @@ export class HttpAdminClient implements AdminClient {
       body: { group },
       schema: MemberDtoSchema,
     });
+  }
+
+  public async gifs(query: string): Promise<readonly Gif[]> {
+    const { gifs } = await this.send({
+      path: `/v1/admin/gifs?q=${encodeURIComponent(query)}`,
+      schema: GifsResponseDtoSchema,
+    });
+    return gifs;
   }
 
   public doorActivity(doorId: string): Promise<ActivityViewDto> {

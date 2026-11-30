@@ -154,6 +154,26 @@ describe('AddDoorComment and ListDoorComments', () => {
   });
 });
 
+describe('a GIF in a comment', () => {
+  it('takes a GIF from Giphy, with or without words, and nothing from elsewhere', async () => {
+    const { add, giver, hers, open } = await setup();
+    const gif = 'https://media2.giphy.com/media/abc/200.gif';
+
+    await expect(
+      add.execute({ ...hers, number: 1, text: ' ', gifUrl: gif }),
+    ).resolves.toMatchObject({
+      text: '',
+      gifUrl: gif,
+    });
+    await expect(
+      giver.execute({ doorId: open.id, author: 'Johann', text: '😂', gifUrl: gif }),
+    ).resolves.toMatchObject({ gifUrl: gif });
+    await expect(
+      add.execute({ ...hers, number: 1, text: '', gifUrl: 'https://evil.example.com/a.gif' }),
+    ).rejects.toBeInstanceOf(ValidationError);
+  });
+});
+
 describe('ListAdminDoorComments and RemoveDoorComment', () => {
   it('shows the admin a door’s comments and removes one', async () => {
     const { add, listAdmin, remove, hers, open } = await setup();

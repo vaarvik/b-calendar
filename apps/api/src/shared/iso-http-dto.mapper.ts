@@ -49,6 +49,7 @@ export class IsoHttpDtoMapper implements HttpDtoMapper {
       text: comment.text,
       createdAt: comment.createdAt.toISOString(),
       editedAt: comment.editedAt?.toISOString() ?? null,
+      gifUrl: comment.gifUrl,
     };
   }
 

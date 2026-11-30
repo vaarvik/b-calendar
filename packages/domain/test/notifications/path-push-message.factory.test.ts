@@ -131,4 +131,11 @@ describe('PathPushMessageFactory', () => {
       '💌 You got something from someone 🤫',
     );
   });
+
+  it('says a comment without words is a GIF', () => {
+    const door = data.door(calendar.id, { number: 2 });
+    const comment = data.comment(door.id, { text: '', gifUrl: 'https://media.giphy.com/a.gif' });
+
+    expect(factory.comment(calendar, door, comment).body).toBe('GIF 🎞️');
+  });
 });

@@ -34,7 +34,8 @@ docs/                  Hosting and decisions
 Packages are layers; inside each layer, code is grouped by feature, with the same feature names
 in every layer: `calendars`, `doors`, `subscriptions` (push subscriptions), `notifications`
 (deciding and sending door notifications), `media` (uploaded photos, songs and videos), `comments`
-(comments behind an opened door), `reactions` (emojis on opened doors and comments), `members`
+(comments behind an opened door), `reactions` (emojis on opened doors and comments), `activities` (polls, guesses, photos and
+pair messages behind doors), `gifs` (GIF search, Giphy), `members`
 (the people sharing a calendar), `accounts` (SSO
 sign-in, sessions and owners), `admin` (the owner's HTTP side: session cookie, admin routes),
 `shared`.
@@ -136,7 +137,8 @@ UI copy uses the Norwegian in brackets.
 - **Door state**, as one member sees it, like a paper calendar: `locked` before `opensAt`,
   `ready` after it while still closed, `opened` for good once they have opened it (their
   `DoorOpening`). They can go back to an opened door any time. The follower link sees `ready`.
-- **Comment** (kommentar): left behind a door that has opened, by a member (with their name), or
+- **Comment** (kommentar): words, a GIF from Giphy, or both, left behind a door that has opened,
+  by a member (with their name), or
   by the **giver** (giver, the admin) behind any published door, where it waits until the door
   opens. Older comments from the follower link stay. Never shown on a locked or secret door. Each
   comment on an opened door notifies every phone but the writer's own; the admin can remove one.
@@ -144,6 +146,11 @@ UI copy uses the Norwegian in brackets.
   or a comment behind it, one per person, emoji and door or comment; tapping it again takes it
   back. No push per reaction: every evening (20:00 in the calendar's time zone) the day's most
   loved door or comment is pushed once (`ReactionDigestDecider`, marked before it is sent).
+- **Activity** (aktivitet): what everyone does behind a door (`DoorActivitySettings`): a choice
+  (poll, quiz, follow the herd, team vote by member **groups**), a guess (written answer), a photo
+  (like BeReal) or a pair message (each member writes to the one `PairMatcher` gives them). Answers
+  stay hidden until the reveal (`revealAfterMinutes` after opening), announced once by push; a
+  riddle photo clears up until then. The follower link only watches.
 - **Subscription**: one browser's Web Push endpoint for a calendar.
 - **Account** (konto): someone who signed in with SSO (OpenID Connect: code flow, PKCE, nonce;
   `IdentityProvider` per provider) and **owns** calendars (`Calendar.ownerId`). Every admin

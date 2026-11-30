@@ -1,4 +1,4 @@
-import { CommentAuthorSchema, CommentTextSchema } from '@b-calendar/contracts';
+import { CommentAuthorSchema, CommentBodySchema } from '@b-calendar/contracts';
 import type {
   AddGiverDoorComment,
   AddGiverDoorCommentInput,
@@ -25,7 +25,10 @@ export class AddGiverDoorCommentUseCase implements AddGiverDoorComment {
 
   public async execute(input: AddGiverDoorCommentInput): Promise<DoorComment> {
     const author = this.validator.validate(CommentAuthorSchema, input.author);
-    const text = this.validator.validate(CommentTextSchema, input.text);
+    const { text, gifUrl } = this.validator.validate(CommentBodySchema, {
+      text: input.text,
+      gifUrl: input.gifUrl ?? null,
+    });
     const door = await this.doors.getById(input.doorId);
     const now = this.clock.now();
     const comment: DoorComment = {
@@ -35,6 +38,7 @@ export class AddGiverDoorCommentUseCase implements AddGiverDoorComment {
       role: 'giver',
       memberId: null,
       text,
+      gifUrl,
       createdAt: now,
       editedAt: null,
     };

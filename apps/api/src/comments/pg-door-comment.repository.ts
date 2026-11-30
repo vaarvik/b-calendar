@@ -50,6 +50,7 @@ export class PgDoorCommentRepository implements DoorCommentReader, DoorCommentWr
       role: RowSchema.parse(row).role,
       memberId: row.member_id as MemberId | null,
       text: row.text,
+      gifUrl: row.gif_url,
       createdAt: row.created_at,
       editedAt: row.edited_at,
     };
@@ -66,6 +67,7 @@ export class PgDoorCommentRepository implements DoorCommentReader, DoorCommentWr
           role: comment.role,
           member_id: comment.memberId,
           text: comment.text,
+          gif_url: comment.gifUrl,
           created_at: comment.createdAt,
           edited_at: comment.editedAt,
         })

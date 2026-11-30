@@ -53,6 +53,14 @@ describe('CompositionRoot.configFromEnv', () => {
     expect(config.push).toBeUndefined();
   });
 
+  it('turns GIFs on with a Giphy key', () => {
+    expect(CompositionRoot.configFromEnv({ ...env, GIPHY_API_KEY: 'k' }).giphy).toEqual({
+      apiKey: 'k',
+      baseUrl: 'https://api.giphy.com',
+    });
+    expect(CompositionRoot.configFromEnv(env).giphy).toBeUndefined();
+  });
+
   it('turns push on with both VAPID keys', () => {
     const config = CompositionRoot.configFromEnv({
       ...env,

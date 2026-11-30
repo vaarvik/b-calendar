@@ -1,11 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MAX_MEDIA_BYTES } from '@b-calendar/contracts';
 import type {
   DoorActivitySettings,
   DoorPreviewDto,
   UploadMediaResponseDto,
 } from '@b-calendar/contracts';
+import { useServices } from '../app/services';
 import { ActivityEditor } from './activity-editor';
+import { GifPicker } from './gif-picker';
 import { ApiError } from '../shared/shared.model';
 import type { DoorDraftDto } from '../admin/admin.ports';
 
@@ -109,6 +111,13 @@ export function DoorForm({
   const [notificationTitle, setNotificationTitle] = useState(initial.notification.title);
   const [notificationBody, setNotificationBody] = useState(initial.notification.body);
   const [activity, setActivity] = useState<DoorActivitySettings | null>(initial.activity);
+  const { admin, calendars } = useServices();
+  const [gifsEnabled, setGifsEnabled] = useState(false);
+  const [gifFor, setGifFor] = useState<'image' | 'image2' | null>(null);
+  useEffect(() => {
+    calendars.gifsEnabled().then(setGifsEnabled, () => undefined);
+  }, [calendars]);
+  const searchGifs = useCallback((query: string) => admin.gifs(query), [admin]);
   const [busy, setBusy] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -261,6 +270,17 @@ export function DoorForm({
         />
       </label>
       {uploadError?.box === box && <p className="error">{uploadError.message}</p>}
+      {gifsEnabled && (
+        <button
+          type="button"
+          className="button button--ghost button--small"
+          onClick={() => {
+            setGifFor(box);
+          }}
+        >
+          🔍 Velg GIF
+        </button>
+      )}
       {url !== '' && (
         <button
           type="button"
@@ -651,6 +671,23 @@ export function DoorForm({
         </div>
       </fieldset>
 
+      {gifFor !== null && (
+        <GifPicker
+          search={searchGifs}
+          copy={{ searchGifs: 'Søk etter GIF …', noGifs: 'Ingen GIF-er funnet.', close: 'Lukk' }}
+          onClose={() => {
+            setGifFor(null);
+          }}
+          onPick={(gif) => {
+            if (gifFor === 'image') {
+              setImageUrl(gif.url);
+            } else {
+              setSecondImageUrl(gif.url);
+            }
+            setGifFor(null);
+          }}
+        />
+      )}
       {error !== null && <p className="error">{error}</p>}
       <div className="door-form__actions">
         {onNext !== undefined && (

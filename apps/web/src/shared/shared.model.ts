@@ -38,6 +38,8 @@ export interface RecipientCopy {
   readonly cancel: string;
   readonly edited: string;
   readonly removeConfirm: string;
+  readonly searchGifs: string;
+  readonly noGifs: string;
   readonly activity: ActivityCopy;
   /** Over a door's song. */
   readonly songForYou: string;
@@ -119,6 +121,8 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     cancel: 'Avbryt',
     edited: 'redigert',
     removeConfirm: 'Slette kommentaren?',
+    searchGifs: 'Søk etter GIF …',
+    noGifs: 'Ingen GIF-er funnet.',
     activity: {
       answered: (count, of) => `${String(count)} av ${String(of)} har svart`,
       revealsAt: (when) => `Svarene kommer ${when}`,
@@ -197,6 +201,8 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     cancel: 'Cancel',
     edited: 'edited',
     removeConfirm: 'Delete the comment?',
+    searchGifs: 'Search GIFs …',
+    noGifs: 'No GIFs found.',
     activity: {
       answered: (count, of) => `${String(count)} of ${String(of)} have answered`,
       revealsAt: (when) => `Answers come out ${when}`,

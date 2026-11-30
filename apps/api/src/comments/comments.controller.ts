@@ -102,7 +102,7 @@ export class CommentsController implements HttpController {
       const owner = this.admin.requireAdmin(request);
       const { doorId } = this.validator.validate(AdminDoorParamsSchema, request.params);
       await this.ownership.door(owner, doorId);
-      const { author, text, endpoint } = this.validator.validate(
+      const { author, text, gifUrl, endpoint } = this.validator.validate(
         AddDoorCommentRequestDtoSchema,
         request.body,
       );
@@ -110,6 +110,7 @@ export class CommentsController implements HttpController {
         doorId,
         author: author ?? '',
         text,
+        ...(gifUrl === undefined ? {} : { gifUrl }),
         ...(endpoint === undefined ? {} : { endpoint }),
       });
       return reply.status(201).send(DoorCommentDtoSchema.parse(this.dtos.comment(comment)));

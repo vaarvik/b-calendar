@@ -5,16 +5,19 @@ import type {
   CalendarViewerKind,
   DoorCommentDto,
   DoorReactionsResponseDto,
+  Gif,
   ReactionEmoji,
 } from '@b-calendar/contracts';
 import { useServices } from '../app/services';
 import { CommentBubble } from './comment-bubble';
+import { GifPicker } from './gif-picker';
+import type { GifPickerCopy } from './gif-picker';
 import type { BubbleCopy } from './comment-bubble';
 import { ReactionBar } from './reaction-bar';
 import type { ReactionCopy } from './reaction-bar';
 
 /** The words of the comment section, in her language on her calendar, Norwegian in the admin. */
-export interface CommentsCopy extends ReactionCopy, BubbleCopy {
+export interface CommentsCopy extends ReactionCopy, BubbleCopy, GifPickerCopy {
   readonly comments: string;
   readonly noComments: string;
   readonly writeComment: string;
@@ -50,6 +53,8 @@ interface DoorCommentsProps {
   /** Removes a comment; offered where `canRemove`. */
   readonly onRemove: ((comment: DoorCommentDto) => Promise<void>) | null;
   readonly canRemove: (comment: DoorCommentDto) => boolean;
+  /** Searches GIFs to post; null when there are none to search. */
+  readonly searchGifs: ((query: string) => Promise<readonly Gif[]>) | null;
   /** Shown above the field, e.g. for the giver on a door that has not opened. */
   readonly hint?: string;
   /** Shown instead of the field when there is none. */
@@ -70,6 +75,7 @@ export function DoorComments({
   onEdit,
   onRemove,
   canRemove,
+  searchGifs,
   hint,
   watchOnly,
 }: DoorCommentsProps) {
@@ -80,6 +86,7 @@ export function DoorComments({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reacted, setReacted] = useState<DoorReactionsResponseDto>(NO_REACTIONS);
+  const [pickingGif, setPickingGif] = useState(false);
   const format = new Intl.DateTimeFormat(undefined, {
     weekday: 'short',
     hour: '2-digit',
@@ -105,7 +112,7 @@ export function DoorComments({
 
   const needsName = nameKey !== null;
   const ready = text.trim() !== '' && (!needsName || name.trim() !== '');
-  const send = async () => {
+  const send = async (gifUrl?: string) => {
     if (add === null) {
       return;
     }
@@ -115,7 +122,8 @@ export function DoorComments({
       // This phone's own push address, so it is not told about its own comment.
       const endpoint = await push.endpoint();
       const added = await add({
-        text,
+        text: gifUrl === undefined ? text : '',
+        ...(gifUrl === undefined ? {} : { gifUrl }),
         ...(needsName ? { author: name.trim() } : {}),
         ...(endpoint === null ? {} : { endpoint }),
       });
@@ -209,12 +217,37 @@ export function DoorComments({
               maxLength={1000}
               rows={2}
             />
+            {searchGifs !== null && (
+              <button
+                type="button"
+                className="button button--ghost comments__gif"
+                disabled={sending}
+                onClick={() => {
+                  setPickingGif(true);
+                }}
+              >
+                GIF
+              </button>
+            )}
             <button className="button comments__send" type="submit" disabled={sending || !ready}>
               {copy.send}
             </button>
           </div>
           {error !== null && <p className="error">{error}</p>}
         </form>
+      )}
+      {pickingGif && searchGifs !== null && (
+        <GifPicker
+          search={searchGifs}
+          copy={copy}
+          onClose={() => {
+            setPickingGif(false);
+          }}
+          onPick={(gif) => {
+            setPickingGif(false);
+            void send(gif.url);
+          }}
+        />
       )}
     </section>
   );
@@ -259,6 +292,11 @@ export function RecipientDoorComments({
     (comment: DoorCommentDto) => memberId !== null && comment.memberId === memberId,
     [memberId],
   );
+  const gifsEnabled = useGifsEnabled();
+  const searchGifs = useCallback(
+    (query: string) => calendars.gifs(access, query),
+    [calendars, access],
+  );
   const onEdit = useCallback(
     (comment: DoorCommentDto, text: string) =>
       calendars.editComment(access, number, comment.id, text),
@@ -279,6 +317,7 @@ export function RecipientDoorComments({
       onEdit={member ? onEdit : null}
       onRemove={member ? onRemove : null}
       canRemove={isMine}
+      searchGifs={member && gifsEnabled ? searchGifs : null}
       watchOnly={copy.watchOnly}
     />
   );
@@ -300,6 +339,9 @@ const GIVER_COPY: CommentsCopy = {
   cancel: 'Avbryt',
   edited: 'redigert',
   removeConfirm: 'Slette kommentaren?',
+  searchGifs: 'Søk etter GIF …',
+  noGifs: 'Ingen GIF-er funnet.',
+  close: 'Lukk',
 };
 
 const isGivers = (comment: DoorCommentDto) => comment.role === 'giver';
@@ -328,6 +370,8 @@ export function GiverDoorComments({
     (comment: DoorCommentDto, text: string) => admin.editComment(comment.id, text),
     [admin],
   );
+  const gifsEnabled = useGifsEnabled();
+  const searchGifs = useCallback((query: string) => admin.gifs(query), [admin]);
   const loadReactions = useCallback(() => admin.doorReactions(doorId), [admin, doorId]);
   const toggle = useCallback(
     (commentId: string | null, emoji: ReactionEmoji) => admin.react(doorId, { commentId, emoji }),
@@ -349,6 +393,7 @@ export function GiverDoorComments({
       onEdit={editGiver}
       onRemove={remove}
       canRemove={anyone}
+      searchGifs={gifsEnabled ? searchGifs : null}
       {...(opened
         ? {}
         : {
@@ -356,4 +401,14 @@ export function GiverDoorComments({
           })}
     />
   );
+}
+
+/** Whether the server can search GIFs, asked once per comment section. */
+function useGifsEnabled(): boolean {
+  const { calendars } = useServices();
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    calendars.gifsEnabled().then(setEnabled, () => undefined);
+  }, [calendars]);
+  return enabled;
 }

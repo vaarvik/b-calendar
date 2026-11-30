@@ -88,6 +88,7 @@ export interface DoorCommentsTable {
   role: string;
   member_id: string | null;
   text: string;
+  gif_url: string | null;
   created_at: Date;
   edited_at: Date | null;
 }

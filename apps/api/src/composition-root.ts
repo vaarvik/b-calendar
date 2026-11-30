@@ -47,6 +47,8 @@ import {
   EditGiverDoorCommentUseCase,
   RemoveOwnDoorCommentUseCase,
   UploadMemberPhotoUseCase,
+  SearchGifsUseCase,
+  SearchGiverGifsUseCase,
 } from '@b-calendar/application';
 import type {
   AccountLimits,
@@ -163,6 +165,9 @@ import { SystemClock } from './shared/system.clock.js';
 import { ActivitiesController } from './activities/activities.controller.js';
 import { PgActivityAnswerRepository } from './activities/pg-activity-answer.repository.js';
 import { PgActivityRevealRepository } from './activities/pg-activity-reveal.repository.js';
+import { GifsController } from './gifs/gifs.controller.js';
+import { GiphyGifClient } from './gifs/giphy-gif.client.js';
+import { NullGifClient } from './gifs/null-gif.client.js';
 import { PgReactionDigestRepository } from './reactions/pg-reaction-digest.repository.js';
 import { PgReactionRepository } from './reactions/pg-reaction.repository.js';
 import { ReactionsController } from './reactions/reactions.controller.js';
@@ -191,6 +196,8 @@ export interface ApiConfig {
   /** Where the site is reached, e.g. `https://calendar.johann.no`: for SSO callbacks and cookies. */
   readonly publicOrigin: string;
   /** The SSO providers set up; one without config does not show. */
+  /** Giphy, for GIFs in comments and doors; unset hides the GIF buttons. */
+  readonly giphy?: { readonly apiKey: string; readonly baseUrl: string };
   readonly google?: OidcClientConfig;
   readonly microsoft?: OidcClientConfig;
   readonly limits: AccountLimits;
@@ -227,6 +234,12 @@ export const ApiConfigSchema: z.ZodType<ApiConfig> = z
       .url({ protocol: /^https?$/ })
       .default('http://localhost:3000')
       .transform((url) => url.replace(/\/+$/, '')),
+    giphy: z
+      .object({
+        apiKey: z.string().min(1),
+        baseUrl: z.url().default('https://api.giphy.com'),
+      })
+      .exactOptional(),
     google: z
       .object({
         clientId: z.string().min(1),
@@ -500,6 +513,10 @@ export class CompositionRoot {
       { name: 'Notifications', intervalMs: config.notifyIntervalSeconds * 1000 },
     );
 
+    const gifSearch =
+      config.giphy === undefined
+        ? new NullGifClient()
+        : new GiphyGifClient({ ...config.giphy, timeoutMs: 5000 }, logger);
     const uploadMedia = new UploadMediaUseCase(
       new DiskMediaStorage({ directory: config.mediaDir }),
       mediaFiles,
@@ -725,6 +742,15 @@ export class CompositionRoot {
           validator,
           dtos,
         ),
+        new GifsController(
+          {
+            searchGifs: new SearchGifsUseCase(access, gifSearch),
+            searchGiverGifs: new SearchGiverGifsUseCase(gifSearch),
+          },
+          admin,
+          validator,
+          { enabled: config.giphy !== undefined },
+        ),
         new MediaController(uploadMedia, new UploadMemberPhotoUseCase(access, uploadMedia), admin, {
           directory: config.mediaDir,
         }),
@@ -757,6 +783,7 @@ export class CompositionRoot {
       databaseUrl: env.DATABASE_URL,
       sessionSecret: env.SESSION_SECRET,
       publicOrigin: env.PUBLIC_ORIGIN,
+      ...(env.GIPHY_API_KEY ? { giphy: { apiKey: env.GIPHY_API_KEY } } : {}),
       google: CompositionRoot.oidcClient(env, 'GOOGLE'),
       microsoft: CompositionRoot.oidcClient(env, 'MICROSOFT'),
       limits: {

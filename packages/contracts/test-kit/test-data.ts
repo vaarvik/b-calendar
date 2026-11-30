@@ -66,6 +66,7 @@ export class TestData {
       role: 'follower',
       memberId: null,
       text: 'Gleder meg!',
+      gifUrl: null,
       createdAt: T0,
       editedAt: null,
       ...overrides,

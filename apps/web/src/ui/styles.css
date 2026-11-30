@@ -2641,3 +2641,100 @@ button {
   object-fit: cover;
   border-radius: 10px;
 }
+
+/* GIFs: a sheet to pick one, and a GIF in a comment the way Messenger shows it. */
+.gif-picker {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  align-items: end;
+}
+
+.gif-picker__backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.gif-picker__sheet {
+  position: relative;
+  display: grid;
+  gap: 10px;
+  width: min(560px, 100%);
+  max-height: 75dvh;
+  margin: 0 auto;
+  padding: 12px 12px calc(env(safe-area-inset-bottom) + 12px);
+  overflow: hidden;
+  border-radius: 20px 20px 0 0;
+  background: var(--bg-2);
+  animation: unpublished-in 0.25s ease-out;
+}
+
+.gif-picker__top {
+  display: flex;
+  gap: 8px;
+}
+
+.gif-picker__search {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text);
+  font: inherit;
+}
+
+.gif-picker__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 6px;
+  overflow-y: auto;
+}
+
+.gif-picker__gif {
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 10px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.gif-picker__gif img {
+  display: block;
+  width: 100%;
+  height: 100px;
+  object-fit: cover;
+}
+
+.gif-picker__credit {
+  margin: 0;
+  font-size: 0.7rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+.comments__gif {
+  padding-inline: 12px;
+  font-weight: 800;
+}
+
+.bubble__gif {
+  display: block;
+  max-width: min(240px, 60vw);
+  border-radius: 14px;
+}
+
+.bubble--gif .bubble__body {
+  display: grid;
+  gap: 6px;
+  padding: 4px;
+}
+
+.bubble--gif .bubble__text {
+  padding: 2px 8px 4px;
+}

@@ -113,9 +113,11 @@ export class PathPushMessageFactory implements PushMessageFactory {
 
   public comment(calendar: Calendar, door: Door, comment: DoorComment): PushMessage {
     const text =
-      comment.text.length > COMMENT_PREVIEW
-        ? `${comment.text.slice(0, COMMENT_PREVIEW - 1)}…`
-        : comment.text;
+      comment.text === ''
+        ? 'GIF 🎞️'
+        : comment.text.length > COMMENT_PREVIEW
+          ? `${comment.text.slice(0, COMMENT_PREVIEW - 1)}…`
+          : comment.text;
     return {
       title: COMMENTED[calendar.locale](comment.author, door.number),
       body: text,

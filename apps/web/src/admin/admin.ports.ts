@@ -1,4 +1,5 @@
 import type {
+  Gif,
   ActivityViewDto,
   AddDoorCommentRequestDto,
   AuthConfigResponseDto,
@@ -63,6 +64,8 @@ export interface AdminClient {
   removeMember(memberId: string): Promise<void>;
   /** Puts a member in a group for team votes; null or empty takes them out. */
   setMemberGroup(memberId: string, group: string | null): Promise<MemberDto>;
+  /** GIFs for the giver; empty words for what is popular. */
+  gifs(query: string): Promise<readonly Gif[]>;
   /** A published door's activity with every answer. */
   doorActivity(doorId: string): Promise<ActivityViewDto>;
   calendar(calendarId: string): Promise<CalendarDetailsResponseDto>;
