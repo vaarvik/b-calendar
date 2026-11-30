@@ -8,6 +8,7 @@ import type {
   CalendarId,
   Clock,
   CommentId,
+  ReactionId,
   CommentNotifier,
   Door,
   DoorComment,
@@ -56,6 +57,10 @@ export class RandomIds implements IdGenerator {
   public mediaId(): MediaId {
     return randomUUID() as MediaId;
   }
+  public reactionId(): ReactionId {
+    return randomUUID() as ReactionId;
+  }
+
   public commentId(): CommentId {
     return randomUUID() as CommentId;
   }

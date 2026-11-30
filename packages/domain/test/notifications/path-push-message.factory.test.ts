@@ -45,4 +45,27 @@ describe('PathPushMessageFactory', () => {
       factory.comment({ ...calendar, locale: 'en' }, door, { ...comment, text: 'Hi' }),
     ).toMatchObject({ title: '💬 Johann commented on door 2', body: 'Hi' });
   });
+
+  it('names the day’s most loved door or comment in the calendar’s language', () => {
+    const door = data.door(calendar.id, { number: 3 });
+    const comment = data.comment(door.id, { author: 'Mamma' });
+
+    expect(factory.reactionDigest(calendar, door, comment, 7)).toEqual({
+      title: '🔥 Dagens mest elskede',
+      body: 'Kommentaren fra Mamma på luke 3 fikk 7 reaksjoner i dag.',
+      url: '/c/ida-30?door=3',
+      tag: `loved-${calendar.id}`,
+    });
+    expect(factory.reactionDigest(calendar, door, null, 1).body).toBe(
+      'Luke 3 fikk 1 reaksjon i dag.',
+    );
+    const english = { ...calendar, locale: 'en' as const };
+    expect(factory.reactionDigest(english, door, comment, 2).body).toBe(
+      'Mamma’s comment on door 3 got 2 reactions today.',
+    );
+    expect(factory.reactionDigest(english, door, null, 1)).toMatchObject({
+      title: '🔥 Today’s most loved',
+      body: 'Door 3 got 1 reaction today.',
+    });
+  });
 });

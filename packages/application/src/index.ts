@@ -31,3 +31,8 @@ export * from './notifications/push-comment.notifier.js';
 export * from './notifications/send-test-notification.use-case.js';
 export * from './shared/zod-input.validator.js';
 export * from './subscriptions/subscribe.use-case.js';
+export * from './reactions/list-door-reactions.use-case.js';
+export * from './reactions/list-giver-door-reactions.use-case.js';
+export * from './reactions/notify-reaction-digests.use-case.js';
+export * from './reactions/toggle-giver-reaction.use-case.js';
+export * from './reactions/toggle-reaction.use-case.js';

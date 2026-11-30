@@ -8,6 +8,7 @@ import {
   describeDraftDoorRepositoryContract,
   describeMediaFileRepositoryContract,
   describeMemberRepositoryContract,
+  describeReactionRepositoryContract,
   describeSubscriptionRepositoryContract,
 } from '@b-calendar/contracts/test-kit';
 import { NO_MIGRATIONS } from 'kysely/migration';
@@ -21,6 +22,8 @@ import { PgDoorRepository } from '../../src/doors/pg-door.repository.js';
 import { PgDraftDoorRepository } from '../../src/doors/pg-draft-door.repository.js';
 import { PgMediaFileRepository } from '../../src/media/pg-media-file.repository.js';
 import { PgMemberRepository } from '../../src/members/pg-member.repository.js';
+import { PgReactionDigestRepository } from '../../src/reactions/pg-reaction-digest.repository.js';
+import { PgReactionRepository } from '../../src/reactions/pg-reaction.repository.js';
 import { PgDatabaseErrorTranslator } from '../../src/shared/pg-database-error.translator.js';
 import { PgSubscriptionRepository } from '../../src/subscriptions/pg-subscription.repository.js';
 import { PostgresTestDatabase } from './postgres-test.database.js';
@@ -83,6 +86,20 @@ describeDoorCommentRepositoryContract('PgDoorCommentRepository', async () => {
     reader: comments,
     calendars,
     doors: new PgDoorRepository(database.db, errors),
+    members: new PgMemberRepository(database.db, errors),
+  };
+});
+
+describeReactionRepositoryContract('PgReactionRepository', async () => {
+  const calendars = await fresh();
+  const reactions = new PgReactionRepository(database.db, errors);
+  return {
+    writer: reactions,
+    reader: reactions,
+    digests: new PgReactionDigestRepository(database.db, errors),
+    calendars,
+    doors: new PgDoorRepository(database.db, errors),
+    comments: new PgDoorCommentRepository(database.db, errors),
     members: new PgMemberRepository(database.db, errors),
   };
 });

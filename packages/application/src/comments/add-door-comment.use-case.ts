@@ -1,4 +1,4 @@
-import { CommentAuthorSchema, CommentTextSchema } from '@b-calendar/contracts';
+import { CommentTextSchema, WatchOnlyError } from '@b-calendar/contracts';
 import type {
   AddDoorComment,
   AddDoorCommentInput,
@@ -24,16 +24,15 @@ export class AddDoorCommentUseCase implements AddDoorComment {
   public async execute(input: AddDoorCommentInput): Promise<DoorComment> {
     const text = this.validator.validate(CommentTextSchema, input.text);
     const { viewer, door } = await this.doors.locate(input);
+    if (viewer.kind !== 'member') {
+      throw new WatchOnlyError();
+    }
     const comment: DoorComment = {
       id: this.ids.commentId(),
       doorId: door.id,
-      ...(viewer.kind === 'member'
-        ? { author: viewer.member.name, role: 'member', memberId: viewer.member.id }
-        : {
-            author: this.validator.validate(CommentAuthorSchema, input.author ?? ''),
-            role: 'follower',
-            memberId: null,
-          }),
+      author: viewer.member.name,
+      role: 'member',
+      memberId: viewer.member.id,
       text,
       createdAt: this.clock.now(),
     };

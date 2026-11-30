@@ -25,6 +25,12 @@ export interface RecipientCopy {
   readonly yourName: string;
   readonly send: string;
   readonly commentFailed: string;
+  /** The ➕ that opens the emojis. */
+  readonly react: string;
+  /** How the giver shows among who reacted. */
+  readonly giver: string;
+  /** Under the comments on the follower link. */
+  readonly watchOnly: string;
   /** Over a door's song. */
   readonly songForYou: string;
   readonly openLink: string;
@@ -64,6 +70,9 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     yourName: 'Hva heter du?',
     send: 'Send',
     commentFailed: 'Kommentaren ble ikke sendt. Prøv igjen.',
+    react: 'Reager',
+    giver: 'Giveren 🎁',
+    watchOnly: '👀 Du følger med, så du kan lese, men ikke skrive eller reagere.',
     openLink: 'Åpne lenken',
     notifyTitle: 'Få beskjed når en luke åpner',
     notifyBody: 'Slå på varsler, så får du et pling hver gang det er noe nytt.',
@@ -103,6 +112,9 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     yourName: 'What is your name?',
     send: 'Send',
     commentFailed: 'The comment was not sent. Try again.',
+    react: 'React',
+    giver: 'The giver 🎁',
+    watchOnly: '👀 You are following along: you can read, not write or react.',
     openLink: 'Open the link',
     notifyTitle: 'Know when a door opens',
     notifyBody: 'Turn on notifications to get a ping whenever there is something new.',

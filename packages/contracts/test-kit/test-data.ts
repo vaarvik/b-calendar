@@ -6,6 +6,8 @@ import type {
   CalendarId,
   CalendarVersion,
   CommentId,
+  Reaction,
+  ReactionId,
   DoorComment,
   Door,
   DoorContent,
@@ -60,6 +62,27 @@ export class TestData {
       role: 'follower',
       memberId: null,
       text: 'Gleder meg!',
+      createdAt: T0,
+      ...overrides,
+    };
+  }
+
+  public reactionId(): ReactionId {
+    return randomUUID() as ReactionId;
+  }
+
+  public reaction(
+    calendarId: CalendarId,
+    doorId: DoorId,
+    overrides: Partial<Reaction> = {},
+  ): Reaction {
+    return {
+      id: this.reactionId(),
+      calendarId,
+      doorId,
+      commentId: null,
+      memberId: null,
+      emoji: '❤️',
       createdAt: T0,
       ...overrides,
     };

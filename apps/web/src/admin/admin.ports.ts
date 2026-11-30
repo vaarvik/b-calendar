@@ -8,6 +8,8 @@ import type {
   CalendarVersionDto,
   DoorCommentDto,
   DoorPreviewDto,
+  DoorReactionsResponseDto,
+  ToggleReactionRequestDto,
   MemberDto,
   SendTestNotificationResponseDto,
   UploadMediaResponseDto,
@@ -65,6 +67,10 @@ export interface AdminClient {
   removeComment(commentId: string): Promise<void>;
   /** The giver's comment behind a published door, also one that has not opened. */
   addComment(doorId: string, comment: AddDoorCommentRequestDto): Promise<DoorCommentDto>;
+  /** A published door's reactions, as the giver sees them. */
+  doorReactions(doorId: string): Promise<DoorReactionsResponseDto>;
+  /** The giver's emoji on an opened door or a comment, or taken back. */
+  react(doorId: string, reaction: ToggleReactionRequestDto): Promise<DoorReactionsResponseDto>;
   /** Gives the members the draft as the calendar's next version. */
   publish(calendarId: string): Promise<CalendarVersionDto>;
   sendTestNotification(calendarId: string): Promise<SendTestNotificationResponseDto>;

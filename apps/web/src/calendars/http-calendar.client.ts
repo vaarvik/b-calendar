@@ -1,6 +1,7 @@
 import {
   DoorCommentDtoSchema,
   DoorCommentsResponseDtoSchema,
+  DoorReactionsResponseDtoSchema,
   OpenDoorResponseDtoSchema,
   PushConfigResponseDtoSchema,
   RecipientCalendarResponseDtoSchema,
@@ -9,6 +10,8 @@ import type {
   AddDoorCommentRequestDto,
   CalendarAccess,
   DoorCommentDto,
+  DoorReactionsResponseDto,
+  ToggleReactionRequestDto,
   OpenDoorResponseDto,
   PushEndpoint,
   RecipientCalendarResponseDto,
@@ -68,6 +71,28 @@ export class HttpCalendarClient implements CalendarClient {
       headers: this.headers(access),
       body: comment,
       schema: DoorCommentDtoSchema,
+    });
+  }
+
+  public reactions(access: CalendarAccess, number: number): Promise<DoorReactionsResponseDto> {
+    return this.http.request({
+      path: `${this.base(access)}/doors/${String(number)}/reactions`,
+      headers: this.headers(access),
+      schema: DoorReactionsResponseDtoSchema,
+    });
+  }
+
+  public react(
+    access: CalendarAccess,
+    number: number,
+    reaction: ToggleReactionRequestDto,
+  ): Promise<DoorReactionsResponseDto> {
+    return this.http.request({
+      method: 'POST',
+      path: `${this.base(access)}/doors/${String(number)}/reactions`,
+      headers: this.headers(access),
+      body: reaction,
+      schema: DoorReactionsResponseDtoSchema,
     });
   }
 

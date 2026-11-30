@@ -26,6 +26,13 @@ export interface NotificationDecider {
 export interface PushMessageFactory {
   door(calendar: Calendar, door: Door): PushMessage;
   comment(calendar: Calendar, door: Door, comment: DoorComment): PushMessage;
+  /** The evening note about the day's most loved door, or comment behind it. */
+  reactionDigest(
+    calendar: Calendar,
+    door: Door,
+    comment: DoorComment | null,
+    count: number,
+  ): PushMessage;
   test(calendar: Calendar): PushMessage;
 }
 

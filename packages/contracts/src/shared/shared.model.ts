@@ -20,6 +20,8 @@ export type MediaId = Brand<string, 'MediaId'>;
 export type CommentId = Brand<string, 'CommentId'>;
 /** One person sharing a calendar. UUID. */
 export type MemberId = Brand<string, 'MemberId'>;
+/** One emoji someone left on a door or comment. UUID. */
+export type ReactionId = Brand<string, 'ReactionId'>;
 /** Someone who signed in with SSO and owns calendars. UUID. */
 export type AccountId = Brand<string, 'AccountId'>;
 

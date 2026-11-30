@@ -7,6 +7,7 @@ import {
   DoorCommentDtoSchema,
   DoorCommentsResponseDtoSchema,
   DoorPreviewDtoSchema,
+  DoorReactionsResponseDtoSchema,
   MeResponseDtoSchema,
   MemberDtoSchema,
   SendTestNotificationResponseDtoSchema,
@@ -22,6 +23,8 @@ import type {
   CalendarVersionDto,
   DoorCommentDto,
   DoorPreviewDto,
+  DoorReactionsResponseDto,
+  ToggleReactionRequestDto,
   MemberDto,
   SendTestNotificationResponseDto,
   UploadMediaResponseDto,
@@ -167,6 +170,25 @@ export class HttpAdminClient implements AdminClient {
       path: `/v1/admin/doors/${doorId}/comments`,
       body: comment,
       schema: DoorCommentDtoSchema,
+    });
+  }
+
+  public doorReactions(doorId: string): Promise<DoorReactionsResponseDto> {
+    return this.send({
+      path: `/v1/admin/doors/${doorId}/reactions`,
+      schema: DoorReactionsResponseDtoSchema,
+    });
+  }
+
+  public react(
+    doorId: string,
+    reaction: ToggleReactionRequestDto,
+  ): Promise<DoorReactionsResponseDto> {
+    return this.send({
+      method: 'POST',
+      path: `/v1/admin/doors/${doorId}/reactions`,
+      body: reaction,
+      schema: DoorReactionsResponseDtoSchema,
     });
   }
 

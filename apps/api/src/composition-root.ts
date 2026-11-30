@@ -32,6 +32,11 @@ import {
   UploadMediaUseCase,
   ViewCalendarUseCase,
   ZodInputValidator,
+  ListDoorReactionsUseCase,
+  ListGiverDoorReactionsUseCase,
+  NotifyReactionDigestsUseCase,
+  ToggleGiverReactionUseCase,
+  ToggleReactionUseCase,
 } from '@b-calendar/application';
 import type {
   AccountLimits,
@@ -62,6 +67,9 @@ import type {
   PushSender,
   SubscriptionReader,
   SubscriptionWriter,
+  ReactionDigestWriter,
+  ReactionReader,
+  ReactionWriter,
 } from '@b-calendar/contracts';
 import {
   NumberedDraftDoorPresenter,
@@ -73,6 +81,8 @@ import {
   PathPushMessageFactory,
   UrlDoorLinkClassifier,
   ZonedDoorScheduleCalculator,
+  EveningReactionDigestDecider,
+  GroupingReactionSummarizer,
 } from '@b-calendar/domain';
 import {
   InMemoryAccountRepository,
@@ -85,6 +95,8 @@ import {
   InMemoryDoorRepository,
   InMemoryMemberRepository,
   InMemorySubscriptionRepository,
+  InMemoryReactionDigestRepository,
+  InMemoryReactionRepository,
 } from '@b-calendar/in-memory';
 import { resolve } from 'node:path';
 import { Kysely, PostgresDialect } from 'kysely';
@@ -130,6 +142,9 @@ import type { Database } from './shared/shared.model.js';
 import type { HttpServer, JobScheduler } from './shared/shared.ports.js';
 import { StaticWebController } from './shared/static-web.controller.js';
 import { SystemClock } from './shared/system.clock.js';
+import { PgReactionDigestRepository } from './reactions/pg-reaction-digest.repository.js';
+import { PgReactionRepository } from './reactions/pg-reaction.repository.js';
+import { ReactionsController } from './reactions/reactions.controller.js';
 import { PgSubscriptionRepository } from './subscriptions/pg-subscription.repository.js';
 
 export interface PushConfig {
@@ -262,6 +277,8 @@ interface Storage {
   readonly comments: DoorCommentReader & DoorCommentWriter;
   readonly subscriptions: SubscriptionReader & SubscriptionWriter;
   readonly members: MemberReader & MemberWriter;
+  readonly reactions: ReactionReader & ReactionWriter;
+  readonly reactionDigests: ReactionDigestWriter;
   readonly openings: DoorOpeningReader & DoorOpeningWriter;
   readonly accounts: AccountReader & AccountWriter;
   readonly mediaFiles: MediaFileReader & MediaFileWriter;
@@ -314,6 +331,8 @@ export class CompositionRoot {
       comments,
       subscriptions,
       members,
+      reactions,
+      reactionDigests,
       openings,
       accounts,
       mediaFiles,
@@ -414,11 +433,30 @@ export class CompositionRoot {
       clock,
       logger,
     );
+    const summarizer = new GroupingReactionSummarizer();
+    const notifyReactionDigests = new NotifyReactionDigestsUseCase(
+      reactions,
+      reactionDigests,
+      calendars,
+      doors,
+      comments,
+      subscriptions,
+      subscriptions,
+      push,
+      new EveningReactionDigestDecider({ hour: 20 }),
+      messages,
+      clock,
+      logger,
+    );
     const notify = this.notifyOpenedDoors;
-    this.scheduler = new IntervalJobScheduler(() => notify.execute(), logger, {
-      name: 'NotifyOpenedDoors',
-      intervalMs: config.notifyIntervalSeconds * 1000,
-    });
+    this.scheduler = new IntervalJobScheduler(
+      async () => ({
+        doors: await notify.execute(),
+        reactionDigests: await notifyReactionDigests.execute(),
+      }),
+      logger,
+      { name: 'Notifications', intervalMs: config.notifyIntervalSeconds * 1000 },
+    );
 
     this.httpServer = new FastifyHttpServer(
       [
@@ -495,6 +533,49 @@ export class CompositionRoot {
           ownership,
           validator,
           dtos,
+        ),
+        new ReactionsController(
+          {
+            listDoorReactions: new ListDoorReactionsUseCase(
+              openedDoors,
+              reactions,
+              members,
+              comments,
+              summarizer,
+            ),
+            toggleReaction: new ToggleReactionUseCase(
+              openedDoors,
+              reactions,
+              reactions,
+              members,
+              comments,
+              summarizer,
+              ids,
+              clock,
+              validator,
+            ),
+            listGiverDoorReactions: new ListGiverDoorReactionsUseCase(
+              doors,
+              reactions,
+              members,
+              comments,
+              summarizer,
+            ),
+            toggleGiverReaction: new ToggleGiverReactionUseCase(
+              doors,
+              reactions,
+              reactions,
+              members,
+              comments,
+              summarizer,
+              ids,
+              clock,
+              validator,
+            ),
+          },
+          admin,
+          ownership,
+          validator,
         ),
         new CommentsController(
           {
@@ -648,6 +729,8 @@ export class CompositionRoot {
       comments: new InMemoryDoorCommentRepository(),
       subscriptions: new InMemorySubscriptionRepository(),
       members: new InMemoryMemberRepository(),
+      reactions: new InMemoryReactionRepository(),
+      reactionDigests: new InMemoryReactionDigestRepository(),
       openings: new InMemoryDoorOpeningRepository(doors),
       accounts: new InMemoryAccountRepository(),
       mediaFiles: new InMemoryMediaFileRepository(),
@@ -664,6 +747,8 @@ export class CompositionRoot {
       comments: new PgDoorCommentRepository(db, errors),
       subscriptions: new PgSubscriptionRepository(db),
       members: new PgMemberRepository(db, errors),
+      reactions: new PgReactionRepository(db, errors),
+      reactionDigests: new PgReactionDigestRepository(db, errors),
       openings: new PgDoorOpeningRepository(db, errors),
       accounts: new PgAccountRepository(db, errors),
       mediaFiles: new PgMediaFileRepository(db, errors),

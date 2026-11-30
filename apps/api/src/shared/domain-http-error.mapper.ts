@@ -6,6 +6,7 @@ import {
   NotFoundError,
   UnauthenticatedError,
   ValidationError,
+  WatchOnlyError,
 } from '@b-calendar/contracts';
 import type { ErrorResponseDto } from '@b-calendar/contracts';
 import type { HttpErrorResponse } from './shared.model.js';
@@ -22,7 +23,7 @@ export class DomainHttpErrorMapper implements HttpErrorMapper {
     if (error instanceof UnauthenticatedError) {
       return this.response(401, error);
     }
-    if (error instanceof DoorLockedError) {
+    if (error instanceof DoorLockedError || error instanceof WatchOnlyError) {
       return this.response(403, error);
     }
     if (error instanceof NotFoundError) {

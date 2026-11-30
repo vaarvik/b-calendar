@@ -2,6 +2,8 @@ import type {
   AddDoorCommentRequestDto,
   CalendarAccess,
   DoorCommentDto,
+  DoorReactionsResponseDto,
+  ToggleReactionRequestDto,
   OpenDoorResponseDto,
   PushEndpoint,
   RecipientCalendarResponseDto,
@@ -19,6 +21,14 @@ export interface CalendarClient {
     number: number,
     comment: AddDoorCommentRequestDto,
   ): Promise<DoorCommentDto>;
+  /** The reactions behind an opened door. */
+  reactions(access: CalendarAccess, number: number): Promise<DoorReactionsResponseDto>;
+  /** A member's emoji on the door or a comment, or taken back; the door's reactions after. */
+  react(
+    access: CalendarAccess,
+    number: number,
+    reaction: ToggleReactionRequestDto,
+  ): Promise<DoorReactionsResponseDto>;
   /** null when the server does not send notifications. */
   vapidPublicKey(): Promise<string | null>;
 }

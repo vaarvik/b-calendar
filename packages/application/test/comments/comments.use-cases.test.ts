@@ -13,6 +13,7 @@ import {
   NotFoundError,
   UnauthenticatedError,
   ValidationError,
+  WatchOnlyError,
 } from '@b-calendar/contracts';
 import { T0, TestData, hoursAfter } from '@b-calendar/contracts/test-kit';
 import {
@@ -82,12 +83,13 @@ async function setup() {
 }
 
 describe('AddDoorComment and ListDoorComments', () => {
-  it('writes a member’s comments with their name, and a follower’s with the name they gave', async () => {
-    const { add, list, hers, followers, clock, karoline } = await setup();
+  it('writes a member’s comments with their name, which the follower link reads but cannot write', async () => {
+    const { add, list, hers, followers, karoline, notifier } = await setup();
 
-    await add.execute({ ...hers, number: 1, author: 'Ignored', text: '  Gleder meg! ' });
-    clock.set(hoursAfter(T0, 1));
-    await add.execute({ ...followers, number: 1, author: ' Johann ', text: 'Jeg også' });
+    await add.execute({ ...hers, number: 1, text: '  Gleder meg! ' });
+    await expect(add.execute({ ...followers, number: 1, text: 'Jeg også' })).rejects.toBeInstanceOf(
+      WatchOnlyError,
+    );
 
     await expect(list.execute({ ...followers, number: 1 })).resolves.toMatchObject([
       {
@@ -97,14 +99,8 @@ describe('AddDoorComment and ListDoorComments', () => {
         text: 'Gleder meg!',
         createdAt: T0,
       },
-      {
-        author: 'Johann',
-        role: 'follower',
-        memberId: null,
-        text: 'Jeg også',
-        createdAt: hoursAfter(T0, 1),
-      },
     ]);
+    expect(notifier.notified).toHaveLength(1);
   });
 
   it('tells everyone else about a comment, but not the writer’s own phone', async () => {
@@ -137,8 +133,8 @@ describe('AddDoorComment and ListDoorComments', () => {
     await expect(list.execute({ ...hers, number: 9 })).rejects.toBeInstanceOf(NotFoundError);
   });
 
-  it('refuses an empty or too long text, a follower without a name and a wrong key', async () => {
-    const { add, hers, followers } = await setup();
+  it('refuses an empty or too long text and a wrong key', async () => {
+    const { add, hers } = await setup();
 
     await expect(add.execute({ ...hers, number: 1, text: '   ' })).rejects.toBeInstanceOf(
       ValidationError,
@@ -146,9 +142,6 @@ describe('AddDoorComment and ListDoorComments', () => {
     await expect(
       add.execute({ ...hers, number: 1, text: 'x'.repeat(1001) }),
     ).rejects.toBeInstanceOf(ValidationError);
-    await expect(add.execute({ ...followers, number: 1, text: 'Hei' })).rejects.toBeInstanceOf(
-      ValidationError,
-    );
     await expect(
       add.execute({ ...hers, accessKey: 'wrong', number: 1, text: 'Hei' }),
     ).rejects.toBeInstanceOf(UnauthenticatedError);

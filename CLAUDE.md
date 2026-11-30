@@ -34,7 +34,8 @@ docs/                  Hosting and decisions
 Packages are layers; inside each layer, code is grouped by feature, with the same feature names
 in every layer: `calendars`, `doors`, `subscriptions` (push subscriptions), `notifications`
 (deciding and sending door notifications), `media` (uploaded photos, songs and videos), `comments`
-(comments behind an opened door), `members` (the people sharing a calendar), `accounts` (SSO
+(comments behind an opened door), `reactions` (emojis on opened doors and comments), `members`
+(the people sharing a calendar), `accounts` (SSO
 sign-in, sessions and owners), `admin` (the owner's HTTP side: session cookie, admin routes),
 `shared`.
 
@@ -115,7 +116,8 @@ UI copy uses the Norwegian in brackets.
 - **Calendar** (kalender): a series of doors shared by its members. Has a `slug` (its address,
   `/c/<slug>`), a `theme` (`birthday`, `christmas`), a `locale` for the fixed UI copy and a
   **follower key** for the follower link (følgerlenke): it shows every door as it opens and gets
-  the same notifications, but opening a door with it records nothing.
+  the same notifications, but it only watches: opening a door with it records nothing, and it
+  cannot comment, react or take part (`WatchOnlyError`).
 - **Member** (person): someone sharing a calendar, with a name and their own **key**, the secret
   in their link (`/c/<slug>?k=<key>`). The link is who they are: no logins. Each member opens
   doors for themselves (`DoorOpening`) and comments under their name. The admin adds, renames,
@@ -133,10 +135,14 @@ UI copy uses the Norwegian in brackets.
 - **Door state**, as one member sees it, like a paper calendar: `locked` before `opensAt`,
   `ready` after it while still closed, `opened` for good once they have opened it (their
   `DoorOpening`). They can go back to an opened door any time. The follower link sees `ready`.
-- **Comment** (kommentar): left behind a door that has opened, by a member (with their name) or
-  on the follower link (with the name they give), or by the **giver** (giver, the admin) behind
-  any published door, where it waits until the door opens. Never shown on a locked or secret door. Each
+- **Comment** (kommentar): left behind a door that has opened, by a member (with their name), or
+  by the **giver** (giver, the admin) behind any published door, where it waits until the door
+  opens. Older comments from the follower link stay. Never shown on a locked or secret door. Each
   comment on an opened door notifies every phone but the writer's own; the admin can remove one.
+- **Reaction** (reaksjon): a member's or the giver's emoji (`REACTION_EMOJIS`) on an opened door
+  or a comment behind it, one per person, emoji and door or comment; tapping it again takes it
+  back. No push per reaction: every evening (20:00 in the calendar's time zone) the day's most
+  loved door or comment is pushed once (`ReactionDigestDecider`, marked before it is sent).
 - **Subscription**: one browser's Web Push endpoint for a calendar.
 - **Account** (konto): someone who signed in with SSO (OpenID Connect: code flow, PKCE, nonce;
   `IdentityProvider` per provider) and **owns** calendars (`Calendar.ownerId`). Every admin

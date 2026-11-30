@@ -7,24 +7,23 @@ export interface DoorCommentsInput extends CalendarAccess {
 }
 
 export interface AddDoorCommentInput extends DoorCommentsInput {
-  /** A follower's name; a member's link writes with the member's name, and ignores this. */
-  readonly author?: string;
   readonly text: string;
   /** The writer's own push endpoint, left out of the notification. */
   readonly endpoint?: string;
 }
 
 /**
- * Someone with a link comments behind a door. Only on a door their link shows that has opened,
- * so a comment never gives a locked or secret door away. Everyone else with notifications on hears of
- * it.
+ * A member comments behind a door, under their name. Only on a door their link shows that has
+ * opened, so a comment never gives a locked or secret door away. Everyone else with notifications
+ * on hears of it. The follower link only watches.
  */
 export interface AddDoorComment {
   /**
    * @throws UnauthenticatedError when the slug or the key is wrong.
    * @throws NotFoundError when there is no such door, or it is secret and has not opened.
+   * @throws WatchOnlyError on the follower link.
    * @throws DoorLockedError when the door has not opened yet.
-   * @throws ValidationError when the text is empty or too long, or a follower gave no name.
+   * @throws ValidationError when the text is empty or too long.
    */
   execute(input: AddDoorCommentInput): Promise<DoorComment>;
 }

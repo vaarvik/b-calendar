@@ -17,6 +17,20 @@ const COMMENTED: Readonly<Record<CalendarLocale, (author: string, number: number
   en: (author, number) => `💬 ${author} commented on door ${String(number)}`,
 };
 
+const LOVED_TITLE: Readonly<Record<CalendarLocale, string>> = {
+  nb: '🔥 Dagens mest elskede',
+  en: '🔥 Today’s most loved',
+};
+
+const LOVED: Readonly<
+  Record<CalendarLocale, (number: number, author: string | null, count: number) => string>
+> = {
+  nb: (number, author, count) =>
+    `${author === null ? `Luke ${String(number)}` : `Kommentaren fra ${author} på luke ${String(number)}`} fikk ${String(count)} ${count === 1 ? 'reaksjon' : 'reaksjoner'} i dag.`,
+  en: (number, author, count) =>
+    `${author === null ? `Door ${String(number)}` : `${author}’s comment on door ${String(number)}`} got ${String(count)} ${count === 1 ? 'reaction' : 'reactions'} today.`,
+};
+
 /** A comment longer than this is shortened in its notification. */
 const COMMENT_PREVIEW = 120;
 
@@ -44,6 +58,20 @@ export class PathPushMessageFactory implements PushMessageFactory {
       body: text,
       url: this.doorPath(calendar, door),
       tag: `comment-${comment.id}`,
+    };
+  }
+
+  public reactionDigest(
+    calendar: Calendar,
+    door: Door,
+    comment: DoorComment | null,
+    count: number,
+  ): PushMessage {
+    return {
+      title: LOVED_TITLE[calendar.locale],
+      body: LOVED[calendar.locale](door.number, comment?.author ?? null, count),
+      url: this.doorPath(calendar, door),
+      tag: `loved-${calendar.id}`,
     };
   }
 

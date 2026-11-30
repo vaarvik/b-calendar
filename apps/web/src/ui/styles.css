@@ -1766,3 +1766,134 @@ button {
 .comments__send {
   flex: none;
 }
+
+/* Reactions on a door and its comments: tap to add or take back, hold to see who. */
+.reactions {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+}
+
+.reactions--small {
+  margin: 4px 0 0;
+}
+
+.reactions__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reactions__chip {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.95rem;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
+}
+
+.reactions--small .reactions__chip {
+  min-height: 28px;
+  padding: 2px 8px;
+  font-size: 0.82rem;
+}
+
+.reactions__chip--mine {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.reactions__chip--pop .reactions__emoji {
+  animation: reaction-pop 0.35s ease-out;
+}
+
+.reactions__count {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.reactions__chip--mine .reactions__count {
+  color: var(--text);
+}
+
+.reactions__add {
+  color: var(--muted);
+}
+
+.reactions__picker {
+  display: flex;
+  gap: 4px;
+  justify-self: start;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg-2);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  animation: reaction-picker 0.18s ease-out;
+}
+
+.reactions__pick {
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.5rem;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+
+.reactions__pick:hover,
+.reactions__pick:focus-visible {
+  transform: scale(1.25);
+}
+
+.reactions__who {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+@keyframes reaction-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.6) rotate(-10deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes reaction-picker {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.95);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reactions__chip--pop .reactions__emoji,
+  .reactions__picker {
+    animation: none;
+  }
+}
+
+.reactions__emoji {
+  display: inline-block;
+}

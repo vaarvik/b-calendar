@@ -7,3 +7,5 @@ export * from './doors/link-door-preview.presenter.js';
 export * from './doors/zoned-door-schedule.calculator.js';
 export * from './doors/numbered-draft-door.presenter.js';
 export * from './doors/opens-at-door-number.calculator.js';
+export * from './reactions/evening-reaction-digest.decider.js';
+export * from './reactions/grouping-reaction.summarizer.js';

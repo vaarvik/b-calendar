@@ -89,6 +89,21 @@ export interface DoorCommentsTable {
   created_at: Date;
 }
 
+export interface ReactionsTable {
+  id: string;
+  calendar_id: string;
+  door_id: string;
+  comment_id: string | null;
+  member_id: string | null;
+  emoji: string;
+  created_at: Date;
+}
+
+export interface ReactionDigestsTable {
+  calendar_id: string;
+  day: string;
+}
+
 export interface MembersTable {
   id: string;
   calendar_id: string;
@@ -136,5 +151,7 @@ export interface Database {
   door_comments: DoorCommentsTable;
   door_openings: DoorOpeningsTable;
   members: MembersTable;
+  reactions: ReactionsTable;
+  reaction_digests: ReactionDigestsTable;
   subscriptions: SubscriptionsTable;
 }

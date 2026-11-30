@@ -59,7 +59,7 @@ describe('comments behind a door over HTTP', () => {
       payload,
     });
 
-  it('takes comments from a member and from a named follower, and shows them to both', async () => {
+  it('takes comments from a member, and shows them to the follower link, which only watches', async () => {
     const hers = await post(member.key, 1, { text: 'Gleder meg!' });
     const theirs = await post(calendar.followerKey, 1, { author: 'Johann', text: 'Jeg også' });
     const list = await api.app.inject({
@@ -68,10 +68,10 @@ describe('comments behind a door over HTTP', () => {
     });
 
     expect(hers.statusCode).toBe(201);
-    expect(theirs.statusCode).toBe(201);
+    expect(theirs.statusCode).toBe(403);
+    expect(theirs.json()).toMatchObject({ error: { code: 'watch_only' } });
     expect(list.json<DoorCommentsResponseDto>().comments).toMatchObject([
       { author: 'Karoline', role: 'recipient', memberId: member.id, text: 'Gleder meg!' },
-      { author: 'Johann', role: 'follower', text: 'Jeg også' },
     ]);
   });
 
