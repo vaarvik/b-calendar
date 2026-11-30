@@ -1,4 +1,5 @@
 import {
+  ScoreboardResponseDtoSchema,
   GifConfigResponseDtoSchema,
   GifsResponseDtoSchema,
   UploadMediaResponseDtoSchema,
@@ -11,6 +12,7 @@ import {
   RecipientCalendarResponseDtoSchema,
 } from '@b-calendar/contracts';
 import type {
+  ScoreboardResponseDto,
   Gif,
   ActivityViewDto,
   AnswerActivityRequestDto,
@@ -156,6 +158,14 @@ export class HttpCalendarClient implements CalendarClient {
       headers: this.headers(access),
       body: answer,
       schema: ActivityViewDtoSchema,
+    });
+  }
+
+  public scoreboard(access: CalendarAccess): Promise<ScoreboardResponseDto> {
+    return this.http.request({
+      path: `${this.base(access)}/scoreboard`,
+      headers: this.headers(access),
+      schema: ScoreboardResponseDtoSchema,
     });
   }
 

@@ -1,4 +1,5 @@
 import type {
+  ScoreboardResponseDto,
   Gif,
   ActivityViewDto,
   AnswerActivityRequestDto,
@@ -51,6 +52,8 @@ export interface CalendarClient {
     number: number,
     answer: AnswerActivityRequestDto,
   ): Promise<ActivityViewDto>;
+  /** The calendar's points and most loved. */
+  scoreboard(access: CalendarAccess): Promise<ScoreboardResponseDto>;
   /** Whether this server can search GIFs. */
   gifsEnabled(): Promise<boolean>;
   /** GIFs for a member to post; empty words for what is popular. */

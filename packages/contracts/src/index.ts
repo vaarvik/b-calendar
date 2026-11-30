@@ -48,3 +48,7 @@ export * from './reactions/reactions.dtos.js';
 export * from './reactions/reactions.model.js';
 export * from './reactions/reactions.ports.js';
 export * from './reactions/reactions.use-cases.js';
+export * from './scores/scores.dtos.js';
+export * from './scores/scores.model.js';
+export * from './scores/scores.ports.js';
+export * from './scores/scores.use-cases.js';

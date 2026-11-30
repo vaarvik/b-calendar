@@ -35,7 +35,7 @@ Packages are layers; inside each layer, code is grouped by feature, with the sam
 in every layer: `calendars`, `doors`, `subscriptions` (push subscriptions), `notifications`
 (deciding and sending door notifications), `media` (uploaded photos, songs and videos), `comments`
 (comments behind an opened door), `reactions` (emojis on opened doors and comments), `activities` (polls, guesses, photos and
-pair messages behind doors), `gifs` (GIF search, Giphy), `members`
+pair messages behind doors), `gifs` (GIF search, Giphy), `scores` (points and most loved), `members`
 (the people sharing a calendar), `accounts` (SSO
 sign-in, sessions and owners), `admin` (the owner's HTTP side: session cookie, admin routes),
 `shared`.

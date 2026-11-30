@@ -31,6 +31,8 @@ export interface RecipientCopy {
   readonly giver: string;
   /** Under the comments on the follower link. */
   readonly watchOnly: string;
+  readonly scoreboard: string;
+  readonly mostLoved: string;
   readonly edit: string;
   readonly remove: string;
   readonly copy: string;
@@ -123,6 +125,8 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     react: 'Reager',
     giver: 'Giveren 🎁',
     watchOnly: '👀 Du følger med, så du kan lese, men ikke skrive eller reagere.',
+    scoreboard: '🏆 Poengtavle',
+    mostLoved: '❤️ Mest elsket',
     edit: 'Rediger',
     remove: 'Slett',
     copy: 'Kopier',
@@ -212,6 +216,8 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     react: 'React',
     giver: 'The giver 🎁',
     watchOnly: '👀 You are following along: you can read, not write or react.',
+    scoreboard: '🏆 Scoreboard',
+    mostLoved: '❤️ Most loved',
     edit: 'Edit',
     remove: 'Delete',
     copy: 'Copy',

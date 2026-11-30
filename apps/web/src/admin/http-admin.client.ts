@@ -1,4 +1,5 @@
 import {
+  ScoreboardResponseDtoSchema,
   GifsResponseDtoSchema,
   ActivityViewDtoSchema,
   AuthConfigResponseDtoSchema,
@@ -16,6 +17,7 @@ import {
   UploadMediaResponseDtoSchema,
 } from '@b-calendar/contracts';
 import type {
+  ScoreboardResponseDto,
   Gif,
   ActivityViewDto,
   AddDoorCommentRequestDto,
@@ -183,6 +185,13 @@ export class HttpAdminClient implements AdminClient {
       path: `/v1/admin/members/${memberId}/group`,
       body: { group },
       schema: MemberDtoSchema,
+    });
+  }
+
+  public scoreboard(calendarId: string): Promise<ScoreboardResponseDto> {
+    return this.send({
+      path: `/v1/admin/calendars/${calendarId}/scoreboard`,
+      schema: ScoreboardResponseDtoSchema,
     });
   }
 

@@ -50,6 +50,8 @@ import {
   SearchGifsUseCase,
   SearchGiverGifsUseCase,
   ReaderTelephoneChainLoader,
+  ViewGiverScoreboardUseCase,
+  ViewScoreboardUseCase,
 } from '@b-calendar/application';
 import type {
   AccountLimits,
@@ -103,6 +105,7 @@ import {
   ShuffledPairMatcher,
   TallyActivityScorer,
   RingTelephoneResolver,
+  TallyScoreboardRanker,
 } from '@b-calendar/domain';
 import {
   InMemoryAccountRepository,
@@ -170,6 +173,7 @@ import { PgActivityRevealRepository } from './activities/pg-activity-reveal.repo
 import { GifsController } from './gifs/gifs.controller.js';
 import { GiphyGifClient } from './gifs/giphy-gif.client.js';
 import { NullGifClient } from './gifs/null-gif.client.js';
+import { ScoresController } from './scores/scores.controller.js';
 import { PgReactionDigestRepository } from './reactions/pg-reaction-digest.repository.js';
 import { PgReactionRepository } from './reactions/pg-reaction.repository.js';
 import { ReactionsController } from './reactions/reactions.controller.js';
@@ -482,6 +486,7 @@ export class CompositionRoot {
       new RingTelephoneResolver(pairs),
     );
     const telephoneChains = new ReaderTelephoneChainLoader(doors, answers);
+    const scoreboard = new TallyScoreboardRanker(new TallyActivityScorer());
     const notifyActivityReveals = new NotifyActivityRevealsUseCase(
       doors,
       answers,
@@ -654,6 +659,32 @@ export class CompositionRoot {
               ids,
               clock,
               validator,
+            ),
+          },
+          admin,
+          ownership,
+          validator,
+        ),
+        new ScoresController(
+          {
+            viewScoreboard: new ViewScoreboardUseCase(
+              access,
+              doors,
+              members,
+              answers,
+              comments,
+              reactions,
+              scoreboard,
+              clock,
+            ),
+            viewGiverScoreboard: new ViewGiverScoreboardUseCase(
+              doors,
+              members,
+              answers,
+              comments,
+              reactions,
+              scoreboard,
+              clock,
             ),
           },
           admin,

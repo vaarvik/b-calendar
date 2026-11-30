@@ -9,6 +9,7 @@ import { ApiError } from '../shared/shared.model';
 import { INTL_LOCALE, RECIPIENT_COPY } from '../shared/shared.model';
 import { Countdown } from '../ui/countdown';
 import { RecipientActivity } from '../ui/activity-card';
+import { RecipientScoreboard } from '../ui/scoreboard-section';
 import { RecipientDoorComments } from '../ui/door-comments';
 import { DoorSheet } from '../ui/door-sheet';
 import { DoorTile } from '../ui/door-tile';
@@ -286,6 +287,8 @@ export function CalendarScreen({ slug }: { readonly slug: string }) {
         ))}
       </section>
       {problem === 'offline' && <p className="calendar__offline">{copy.offline}</p>}
+
+      <RecipientScoreboard access={access} copy={copy} />
 
       {shown !== null && (
         <DoorSheet

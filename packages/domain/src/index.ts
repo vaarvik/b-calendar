@@ -13,3 +13,4 @@ export * from './activities/revealing-activity.presenter.js';
 export * from './activities/shuffled-pair.matcher.js';
 export * from './activities/tally-activity.scorer.js';
 export * from './activities/ring-telephone.resolver.js';
+export * from './scores/tally-scoreboard.ranker.js';

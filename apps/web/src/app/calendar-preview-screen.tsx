@@ -8,6 +8,7 @@ import type {
 import { INTL_LOCALE, RECIPIENT_COPY } from '../shared/shared.model';
 import { Countdown } from '../ui/countdown';
 import { GiverActivity } from '../ui/activity-card';
+import { GiverScoreboard } from '../ui/scoreboard-section';
 import { GiverDoorComments } from '../ui/door-comments';
 import { DoorSheet } from '../ui/door-sheet';
 import { DoorTile } from '../ui/door-tile';
@@ -176,6 +177,8 @@ export function CalendarPreviewScreen({
           />
         ))}
       </section>
+
+      <GiverScoreboard calendarId={calendarId} copy={copy} />
 
       {shown !== null && (
         <DoorSheet

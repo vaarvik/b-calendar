@@ -2827,3 +2827,56 @@ button {
   box-shadow: none;
   filter: none;
 }
+
+/* The calendar's lists at the bottom: points and most loved. */
+.scores {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-top: 24px;
+}
+
+.scores__list {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.scores__title {
+  margin: 0 0 8px;
+  font-size: 1.05rem;
+}
+
+.scores__list ol {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scores__line {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.scores__line--top {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.scores__place {
+  width: 1.8em;
+}
+
+.scores__name {
+  flex: 1;
+}
+
+.scores__score {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--accent);
+}
