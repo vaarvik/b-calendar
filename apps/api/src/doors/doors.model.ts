@@ -2,6 +2,7 @@ import {
   DoorActivitySettingsSchema,
   InstantSchema,
   LocalDateSchema,
+  MemberIdSchema,
   TimeOfDaySchema,
 } from '@b-calendar/contracts';
 import type { DoorDraft } from '@b-calendar/contracts';
@@ -32,4 +33,6 @@ export const DoorDraftRowSchema: z.ZodType<DoorDraft> = z.object({
   notification: z.object({ title: z.string(), body: z.string() }),
   // Drafts saved before activities have none.
   activity: DoorActivitySettingsSchema.nullable().default(null),
+  // Drafts saved before friend doors have no maker.
+  maker: MemberIdSchema.nullable().default(null),
 });

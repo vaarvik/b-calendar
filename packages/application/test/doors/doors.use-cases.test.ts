@@ -21,11 +21,13 @@ import {
   NumberedDraftDoorPresenter,
   OpensAtDoorNumberCalculator,
   OpensAtRecipientDoorPresenter,
+  SecretMakerGiftDoorMapper,
   UrlDoorLinkClassifier,
   ZonedDoorScheduleCalculator,
 } from '@b-calendar/domain';
 import {
   InMemoryCalendarRepository,
+  InMemoryDoorGiftRepository,
   InMemoryDoorOpeningRepository,
   InMemoryDoorRepository,
   InMemoryDraftDoorRepository,
@@ -40,6 +42,7 @@ async function setup() {
   const doors = new InMemoryDoorRepository();
   const drafts = new InMemoryDraftDoorRepository();
   const members = new InMemoryMemberRepository();
+  const gifts = new InMemoryDoorGiftRepository(doors);
   const openings = new InMemoryDoorOpeningRepository(doors);
   const clock = new ManualClock();
   const validator = new ZodInputValidator();
@@ -84,9 +87,28 @@ async function setup() {
     ),
     edit: new EditDoorUseCase(calendars, drafts, drafts, doors, openings, presenter, validator),
     remove: new RemoveDoorUseCase(drafts),
-    open: new OpenDoorUseCase(locator, openings, openings, recipients, clock),
+    gifts,
+    open: new OpenDoorUseCase(
+      locator,
+      openings,
+      openings,
+      recipients,
+      gifts,
+      members,
+      new SecretMakerGiftDoorMapper(),
+      clock,
+    ),
     openWith: (writer: DoorOpeningWriter) =>
-      new OpenDoorUseCase(locator, openings, writer, recipients, clock),
+      new OpenDoorUseCase(
+        locator,
+        openings,
+        writer,
+        recipients,
+        gifts,
+        members,
+        new SecretMakerGiftDoorMapper(),
+        clock,
+      ),
   };
 }
 
@@ -99,6 +121,7 @@ function draft(overrides: Partial<DoorDraft> = {}): DoorDraft {
     content: new TestData().content(),
     notification: { title: 'Luke 1', body: 'Åpne meg' },
     activity: null,
+    maker: null,
     ...overrides,
   };
 }
@@ -307,5 +330,35 @@ describe('OpenDoor', () => {
     await expect(
       open.execute({ slug: calendar.slug, accessKey: ida.key, number: 7 }),
     ).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it('shows a friend door with what its maker wrote, from someone while it is a secret', async () => {
+    const { open, gifts, data, calendar, doors, clock } = await setup();
+    const maker = data.member(calendar.id, { name: 'Ola' });
+    const door = data.door(calendar.id, {
+      number: 9,
+      opensAt: hoursAfter(T0, -1),
+      maker: maker.id,
+    });
+    await doors.create(door);
+    await gifts.upsert({
+      doorId: door.id,
+      memberId: maker.id,
+      content: { title: 'Fra Ola', message: 'Hei!', imageUrl: null },
+      updatedAt: T0,
+    });
+    clock.set(T0);
+
+    const output = await open.execute({
+      slug: calendar.slug,
+      accessKey: calendar.followerKey,
+      number: 9,
+    });
+
+    expect(output.content).toMatchObject({
+      title: 'Fra Ola',
+      message: 'Hei!',
+      maker: { name: null },
+    });
   });
 });

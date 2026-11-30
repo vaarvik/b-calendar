@@ -2973,3 +2973,65 @@ button {
 .reactions__pick--mine {
   background: color-mix(in srgb, var(--accent) 30%, transparent);
 }
+
+/* A friend's doors to make, above the calendar. */
+.made {
+  display: grid;
+  gap: 12px;
+  margin: 0 0 20px;
+}
+
+.made__title {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.made__intro {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.made__door {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.made__door h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.made__empty {
+  color: var(--accent-2);
+  font-weight: 600;
+}
+
+.made__image {
+  max-width: min(220px, 100%);
+  border-radius: 12px;
+}
+
+.made__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+.door-content__maker {
+  margin: -6px 0 10px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.door-form__maker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}

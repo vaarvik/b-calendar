@@ -35,7 +35,7 @@ Packages are layers; inside each layer, code is grouped by feature, with the sam
 in every layer: `calendars`, `doors`, `subscriptions` (push subscriptions), `notifications`
 (deciding and sending door notifications), `media` (uploaded photos, songs and videos), `comments`
 (comments behind an opened door), `reactions` (emojis on opened doors and comments), `activities` (polls, guesses, photos and
-pair messages behind doors), `gifs` (GIF search, Giphy), `scores` (points and most loved), `members`
+pair messages behind doors), `gifs` (GIF search, Giphy), `scores` (points and most loved), `gifts` (friend doors: a member fills in a door), `members`
 (the people sharing a calendar), `accounts` (SSO
 sign-in, sessions and owners), `admin` (the owner's HTTP side: session cookie, admin routes),
 `shared`.
@@ -151,6 +151,10 @@ UI copy uses the Norwegian in brackets.
   (like BeReal) or a pair message (each member writes to the one `PairMatcher` gives them). Answers
   stay hidden until the reveal (`revealAfterMinutes` after opening), announced once by push; a
   riddle photo clears up until then. The follower link only watches.
+- **Friend door** (venneluke): a door the giver hands to a member (`Door.maker`), who fills it in
+  from their link until it opens (`DoorGift`); nobody sees it before, not even the giver. It says
+  "from someone" for `MAKER_SECRET_HOURS`, then who made it; an empty one reminds its maker the day
+  before.
 - **Subscription**: one browser's Web Push endpoint for a calendar.
 - **Account** (konto): someone who signed in with SSO (OpenID Connect: code flow, PKCE, nonce;
   `IdentityProvider` per provider) and **owns** calendars (`Calendar.ownerId`). Every admin

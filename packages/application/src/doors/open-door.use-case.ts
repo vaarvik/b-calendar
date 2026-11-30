@@ -1,5 +1,8 @@
 import { ConflictError } from '@b-calendar/contracts';
 import type {
+  DoorGiftReader,
+  GiftDoorMapper,
+  MemberReader,
   Clock,
   DoorOpeningReader,
   DoorOpeningWriter,
@@ -16,6 +19,9 @@ export class OpenDoorUseCase implements OpenDoor {
     private readonly openingReader: DoorOpeningReader,
     private readonly openingWriter: DoorOpeningWriter,
     private readonly presenter: RecipientDoorPresenter,
+    private readonly gifts: DoorGiftReader,
+    private readonly members: MemberReader,
+    private readonly mapper: GiftDoorMapper,
     private readonly clock: Clock,
   ) {}
 
@@ -35,10 +41,20 @@ export class OpenDoorUseCase implements OpenDoor {
           });
       }
     }
+    const [gifts, members] = await Promise.all([
+      this.gifts.listByCalendar(door.calendarId),
+      this.members.listByCalendar(door.calendarId),
+    ]);
+    const { door: shown, maker } = this.mapper.map(
+      door,
+      gifts.find((gift) => gift.doorId === door.id),
+      members,
+      this.clock.now(),
+    );
     return {
       number: door.number,
       opensAt: door.opensAt,
-      content: this.presenter.content(door),
+      content: { ...this.presenter.content(shown), maker },
     };
   }
 }

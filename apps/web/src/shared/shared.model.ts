@@ -33,6 +33,10 @@ export interface RecipientCopy {
   readonly watchOnly: string;
   readonly scoreboard: string;
   readonly mostLoved: string;
+  /** Under a friend door's title while its maker is a secret, and after. */
+  readonly fromSomeone: string;
+  readonly madeBy: (name: string) => string;
+  readonly made: MadeCopy;
   readonly edit: string;
   readonly remove: string;
   readonly copy: string;
@@ -56,6 +60,22 @@ export interface RecipientCopy {
   readonly badLink: string;
   readonly offline: string;
   readonly door: (number: number) => string;
+}
+
+/** The words around the doors a member makes. */
+export interface MadeCopy {
+  readonly title: string;
+  readonly intro: string;
+  readonly door: (number: number, when: string) => string;
+  readonly doorTitle: string;
+  readonly message: string;
+  readonly addPhoto: string;
+  readonly removePhoto: string;
+  readonly save: string;
+  readonly saved: string;
+  readonly empty: string;
+  readonly opened: string;
+  readonly failed: string;
 }
 
 /** The words around a door's activity. */
@@ -127,6 +147,23 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     watchOnly: 'Du følger med, så du kan lese, men ikke skrive eller reagere.',
     scoreboard: 'Poengtavle',
     mostLoved: 'Mest elsket',
+    fromSomeone: 'Fra noen 🤫',
+    madeBy: (name) => `Laget av ${name}`,
+    made: {
+      title: 'Luker du lager',
+      intro:
+        'Ingen ser det du skriver før luken åpner. Navnet ditt holdes hemmelig en stund etterpå.',
+      door: (number, when) => `Luke ${String(number)} · åpner ${when}`,
+      doorTitle: 'Tittel',
+      message: 'Tekst',
+      addPhoto: 'Bilde',
+      removePhoto: 'Fjern bildet',
+      save: 'Lagre',
+      saved: 'Lagret',
+      empty: 'Tom ennå',
+      opened: 'Åpnet – den kan ikke endres lenger.',
+      failed: 'Ble ikke lagret. Prøv igjen.',
+    },
     edit: 'Rediger',
     remove: 'Slett',
     copy: 'Kopier',
@@ -218,6 +255,23 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     watchOnly: 'You are following along: you can read, not write or react.',
     scoreboard: 'Scoreboard',
     mostLoved: 'Most loved',
+    fromSomeone: 'From someone 🤫',
+    madeBy: (name) => `Made by ${name}`,
+    made: {
+      title: 'Doors you make',
+      intro:
+        'Nobody sees what you write until the door opens. Your name stays a secret for a while after.',
+      door: (number, when) => `Door ${String(number)} · opens ${when}`,
+      doorTitle: 'Title',
+      message: 'Text',
+      addPhoto: 'Photo',
+      removePhoto: 'Remove the photo',
+      save: 'Save',
+      saved: 'Saved',
+      empty: 'Empty so far',
+      opened: 'Opened – it can no longer change.',
+      failed: 'Not saved. Try again.',
+    },
     edit: 'Edit',
     remove: 'Delete',
     copy: 'Copy',

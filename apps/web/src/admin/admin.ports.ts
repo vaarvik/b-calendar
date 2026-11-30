@@ -41,6 +41,8 @@ export interface DoorDraftDto {
   };
   readonly notification: { readonly title: string; readonly body: string };
   readonly activity: DoorActivitySettings | null;
+  /** A friend door: the member who fills it in; null for the giver. */
+  readonly maker: string | null;
 }
 
 /** The owner's side of the API. Every call but the sign-in ones needs a session. */

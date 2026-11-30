@@ -544,6 +544,7 @@ function CalendarEditor({
       body: 'Noe nytt venter på deg.',
     },
     activity: null,
+    maker: null,
   };
   const addDoor = () => {
     admin.addDoor(calendar.id, nextDraft).then(
@@ -587,6 +588,7 @@ function CalendarEditor({
       content: {
         ...draft.content,
         activity: draft.activity?.activity.kind ?? null,
+        maker: draft.maker === null ? null : { name: null },
         link:
           draft.content.linkUrl === null
             ? null
@@ -746,6 +748,11 @@ function CalendarEditor({
               door={door}
               names={names}
               defaultOpenTime={calendar.defaultOpenTime}
+              members={details.members.map((member) => ({
+                id: member.id,
+                name: member.name,
+                makes: doors.filter((other) => other.maker === member.id).length,
+              }))}
               telephoneDoors={doors
                 .filter(
                   (other) => other.id !== door.id && other.activity?.activity.kind === 'telephone',

@@ -42,6 +42,8 @@ export interface OpenDoorContentDto {
    * an app from before a new kind still opens the door.
    */
   readonly activity: string | null;
+  /** A friend door: who made it, `name` null while it is a secret. null for the giver's. */
+  readonly maker: { readonly name: string | null } | null;
 }
 
 export const OpenDoorContentDtoSchema: z.ZodType<OpenDoorContentDto> = z.object({
@@ -55,6 +57,7 @@ export const OpenDoorContentDtoSchema: z.ZodType<OpenDoorContentDto> = z.object(
   countdown: DoorCountdownDtoSchema.nullable(),
   confetti: z.boolean(),
   activity: z.string().nullable().default(null),
+  maker: z.object({ name: z.string().nullable() }).nullable().default(null),
 });
 
 export type RecipientDoorDto =
@@ -142,6 +145,8 @@ export interface DoorPreviewDto {
   /** Who has opened it, first first. */
   readonly openings: readonly DoorOpeningDto[];
   readonly activity: DoorActivitySettings | null;
+  /** A friend door's maker; null for the giver's. */
+  readonly maker: string | null;
 }
 
 export const DoorPreviewDtoSchema: z.ZodType<DoorPreviewDto> = z.object({
@@ -168,4 +173,5 @@ export const DoorPreviewDtoSchema: z.ZodType<DoorPreviewDto> = z.object({
   notifiedAt: z.string().nullable(),
   openings: z.array(DoorOpeningDtoSchema),
   activity: DoorActivitySettingsSchema.nullable().default(null),
+  maker: z.string().nullable().default(null),
 });

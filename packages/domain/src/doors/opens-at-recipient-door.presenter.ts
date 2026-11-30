@@ -30,6 +30,7 @@ export class OpensAtRecipientDoorPresenter implements RecipientDoorPresenter {
       ...rest,
       link: linkUrl === null ? null : this.links.classify(linkUrl),
       activity: door.activity?.activity.kind ?? null,
+      maker: null,
     };
   }
 }

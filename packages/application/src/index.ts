@@ -51,3 +51,6 @@ export * from './gifs/search-giver-gifs.use-case.js';
 export * from './activities/reader-telephone-chain.loader.js';
 export * from './scores/view-giver-scoreboard.use-case.js';
 export * from './scores/view-scoreboard.use-case.js';
+export * from './gifts/list-made-doors.use-case.js';
+export * from './gifts/notify-maker-reminders.use-case.js';
+export * from './gifts/write-door-gift.use-case.js';

@@ -67,6 +67,7 @@ describe('OpensAtRecipientDoorPresenter', () => {
           embedUrl: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
         },
         activity: null,
+        maker: null,
       },
     });
   });

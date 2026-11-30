@@ -9,6 +9,8 @@ export * from './doors/in-memory-door.repository.js';
 export * from './doors/in-memory-draft-door.repository.js';
 export * from './media/in-memory-media-file.repository.js';
 export * from './media/in-memory-media.storage.js';
+export * from './gifts/in-memory-door-gift.repository.js';
+export * from './gifts/in-memory-maker-reminder.repository.js';
 export * from './members/in-memory-member.repository.js';
 export * from './reactions/in-memory-reaction-digest.repository.js';
 export * from './reactions/in-memory-reaction.repository.js';

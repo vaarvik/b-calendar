@@ -20,6 +20,11 @@ export function DoorContent({ content, now, copy }: DoorContentProps) {
   return (
     <div className="door-content">
       <h2 className="door-content__title">{content.title}</h2>
+      {content.maker !== null && (
+        <p className="door-content__maker">
+          {content.maker.name === null ? copy.fromSomeone : copy.madeBy(content.maker.name)}
+        </p>
+      )}
       {content.message !== '' && <p className="door-content__message">{content.message}</p>}
       {content.audioUrl !== null && <SongGift src={content.audioUrl} copy={copy} />}
       {cards > 0 && (

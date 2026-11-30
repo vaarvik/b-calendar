@@ -57,6 +57,17 @@ const REACTED_PHOTO: Readonly<
   }),
 };
 
+const MAKER_REMINDER: Readonly<Record<CalendarLocale, (number: number) => PushCopy>> = {
+  nb: (number) => ({
+    title: `🎁 Luke ${String(number)} åpner i morgen`,
+    body: 'Du lager den, og den er tom ennå. Fyll den inn nå!',
+  }),
+  en: (number) => ({
+    title: `🎁 Door ${String(number)} opens tomorrow`,
+    body: 'You make it, and it is still empty. Fill it in now!',
+  }),
+};
+
 const REVEALED: Readonly<
   Record<
     CalendarLocale,
@@ -163,6 +174,14 @@ export class PathPushMessageFactory implements PushMessageFactory {
       ...REACTED_PHOTO[calendar.locale](reactor, emoji, door.number),
       url: this.doorPath(calendar, door),
       tag: `reacted-${door.id}`,
+    };
+  }
+
+  public makerReminder(calendar: Calendar, door: Door): PushMessage {
+    return {
+      ...MAKER_REMINDER[calendar.locale](door.number),
+      url: this.path(calendar),
+      tag: `maker-${door.id}`,
     };
   }
 

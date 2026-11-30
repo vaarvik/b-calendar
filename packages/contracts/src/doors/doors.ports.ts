@@ -19,6 +19,8 @@ export interface DoorReader {
   listByCalendar(calendarId: CalendarId): Promise<Door[]>;
   /** Every published door with an activity, in every calendar. */
   listWithActivity(): Promise<(Door & { readonly activity: DoorActivitySettings })[]>;
+  /** Every published friend door (with a maker), in every calendar. */
+  listWithMaker(): Promise<Door[]>;
   /** Doors of any calendar that opened at or before `at` and have not been notified, oldest first. */
   listUnnotified(at: Date): Promise<Door[]>;
 }

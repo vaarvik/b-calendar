@@ -1,4 +1,6 @@
 import type {
+  GiftContent,
+  MadeDoorDto,
   ScoreboardResponseDto,
   Gif,
   ActivityViewDto,
@@ -52,6 +54,10 @@ export interface CalendarClient {
     number: number,
     answer: AnswerActivityRequestDto,
   ): Promise<ActivityViewDto>;
+  /** The doors this member makes. */
+  madeDoors(access: CalendarAccess): Promise<readonly MadeDoorDto[]>;
+  /** Writes a door this member makes, until it opens. */
+  writeMadeDoor(access: CalendarAccess, doorId: string, content: GiftContent): Promise<MadeDoorDto>;
   /** The calendar's points and most loved. */
   scoreboard(access: CalendarAccess): Promise<ScoreboardResponseDto>;
   /** Whether this server can search GIFs. */

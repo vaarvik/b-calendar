@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import type { CalendarId, DoorId, MemberId } from '../shared/shared.model.js';
-import { InstantSchema, LocalDateSchema, TimeOfDaySchema } from '../shared/shared.model.js';
+import {
+  InstantSchema,
+  LocalDateSchema,
+  MemberIdSchema,
+  TimeOfDaySchema,
+} from '../shared/shared.model.js';
 import { DoorActivitySettingsSchema } from '../activities/activities.model.js';
 import type { ActivityKind, DoorActivitySettings } from '../activities/activities.model.js';
 
@@ -74,6 +79,8 @@ export interface Door {
   readonly notification: DoorNotification;
   /** Something everyone does behind the door (a poll, a pair message …); null for none. */
   readonly activity: DoorActivitySettings | null;
+  /** A friend door: the member who fills it in (`DoorGift`); null when the giver does. */
+  readonly maker: MemberId | null;
   /** When the notification went out (or was skipped as too late); null until then. */
   readonly notifiedAt: Date | null;
 }
@@ -105,6 +112,7 @@ export interface DoorDraft {
   readonly content: DoorContent;
   readonly notification: DoorNotification;
   readonly activity: DoorActivitySettings | null;
+  readonly maker: MemberId | null;
 }
 
 export const DoorDraftSchema: z.ZodType<DoorDraft> = z.object({
@@ -133,6 +141,7 @@ export const DoorDraftSchema: z.ZodType<DoorDraft> = z.object({
     body: z.string().trim().max(200),
   }),
   activity: DoorActivitySettingsSchema.nullable().default(null),
+  maker: MemberIdSchema.nullable().default(null),
 });
 
 /**
@@ -161,6 +170,8 @@ export interface OpenDoorContent extends Omit<DoorContent, 'linkUrl'> {
   readonly link: DoorLink | null;
   /** The kind of activity behind the door; its details come from ViewActivity. */
   readonly activity: ActivityKind | null;
+  /** A friend door: who made it, `name` null while it is still a secret. null for the giver's. */
+  readonly maker: { readonly name: string | null } | null;
 }
 
 /**

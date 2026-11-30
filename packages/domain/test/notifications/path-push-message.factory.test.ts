@@ -138,4 +138,18 @@ describe('PathPushMessageFactory', () => {
 
     expect(factory.comment(calendar, door, comment).body).toBe('GIF 🎞️');
   });
+
+  it('reminds a friend door’s maker the day before', () => {
+    const door = data.door(calendar.id, { number: 7 });
+
+    expect(factory.makerReminder(calendar, door)).toEqual({
+      title: '🎁 Luke 7 åpner i morgen',
+      body: 'Du lager den, og den er tom ennå. Fyll den inn nå!',
+      url: '/c/ida-30',
+      tag: `maker-${door.id}`,
+    });
+    expect(factory.makerReminder({ ...calendar, locale: 'en' }, door).title).toBe(
+      '🎁 Door 7 opens tomorrow',
+    );
+  });
 });

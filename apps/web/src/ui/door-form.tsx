@@ -61,6 +61,12 @@ interface DoorFormProps {
   readonly defaultOpenTime: string;
   /** The groups the members are in, for team votes. */
   readonly groups: readonly string[];
+  /** The members, and how many doors each already makes: who can make this one. */
+  readonly members: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly makes: number;
+  }[];
   /** The calendar's other telephone doors, for "continues from". */
   readonly telephoneDoors: readonly { readonly id: string; readonly number: number }[];
   /** Saves the draft door; called by itself while she types. */
@@ -78,6 +84,7 @@ export function DoorForm({
   names,
   defaultOpenTime,
   groups,
+  members,
   telephoneDoors,
   onSave,
   onRemove,
@@ -114,6 +121,7 @@ export function DoorForm({
   const [notificationTitle, setNotificationTitle] = useState(initial.notification.title);
   const [notificationBody, setNotificationBody] = useState(initial.notification.body);
   const [activity, setActivity] = useState<DoorActivitySettings | null>(initial.activity);
+  const [maker, setMaker] = useState<string | null>(initial.maker);
   const { admin, calendars } = useServices();
   const [gifsEnabled, setGifsEnabled] = useState(false);
   const [gifFor, setGifFor] = useState<'image' | 'image2' | null>(null);
@@ -145,6 +153,7 @@ export function DoorForm({
       confetti,
     },
     notification: { title: notificationTitle.trim(), body: notificationBody.trim() },
+    maker,
     activity:
       activity === null
         ? null
@@ -641,6 +650,48 @@ export function DoorForm({
           />
           <span>Hemmelig luke – ingen ser den før den åpner</span>
         </label>
+      </fieldset>
+
+      <fieldset className="door-form__section">
+        <legend>Hvem lager luken</legend>
+        <div className="door-form__maker">
+          <select
+            value={maker ?? ''}
+            onChange={(e) => {
+              setMaker(e.target.value === '' ? null : e.target.value);
+            }}
+          >
+            <option value="">Du (giveren)</option>
+            {members.map((member) => (
+              <option key={member.id} value={member.id}>
+                {member.name}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className="button button--ghost button--small"
+            disabled={members.length === 0}
+            onClick={() => {
+              // Whoever makes the fewest doors, at random among them.
+              const fewest = Math.min(...members.map((member) => member.makes));
+              const pool = members.filter((member) => member.makes === fewest);
+              const drawn = pool[Math.floor(Math.random() * pool.length)];
+              if (drawn !== undefined) {
+                setMaker(drawn.id);
+              }
+            }}
+          >
+            Trekk en venn
+          </button>
+        </div>
+        {maker !== null && (
+          <p className="admin__muted">
+            Vennen fyller inn luken fra lenken sin og får en påminnelse dagen før hvis den er tom.
+            Ingen ser innholdet før luken åpner, heller ikke du. Det du skriver her vises bare hvis
+            vennen ikke fyller inn noe.
+          </p>
+        )}
       </fieldset>
 
       <fieldset className="door-form__section">

@@ -4,6 +4,7 @@ import {
   describeCalendarRepositoryContract,
   describeCalendarVersionRepositoryContract,
   describeDoorCommentRepositoryContract,
+  describeDoorGiftRepositoryContract,
   describeDoorOpeningRepositoryContract,
   describeDoorRepositoryContract,
   describeDraftDoorRepositoryContract,
@@ -24,6 +25,8 @@ import { PgDoorOpeningRepository } from '../../src/doors/pg-door-opening.reposit
 import { PgDoorRepository } from '../../src/doors/pg-door.repository.js';
 import { PgDraftDoorRepository } from '../../src/doors/pg-draft-door.repository.js';
 import { PgMediaFileRepository } from '../../src/media/pg-media-file.repository.js';
+import { PgDoorGiftRepository } from '../../src/gifts/pg-door-gift.repository.js';
+import { PgMakerReminderRepository } from '../../src/gifts/pg-maker-reminder.repository.js';
 import { PgMemberRepository } from '../../src/members/pg-member.repository.js';
 import { PgReactionDigestRepository } from '../../src/reactions/pg-reaction-digest.repository.js';
 import { PgReactionRepository } from '../../src/reactions/pg-reaction.repository.js';
@@ -66,7 +69,12 @@ describeMediaFileRepositoryContract('PgMediaFileRepository', async () => {
 describeDoorRepositoryContract('PgDoorRepository', async () => {
   const calendars = await fresh();
   const doors = new PgDoorRepository(database.db, errors);
-  return { writer: doors, reader: doors, calendars };
+  return {
+    writer: doors,
+    reader: doors,
+    calendars,
+    members: new PgMemberRepository(database.db, errors),
+  };
 });
 
 describeDraftDoorRepositoryContract('PgDraftDoorRepository', async () => {
@@ -100,6 +108,19 @@ describeActivityRepositoryContract('PgActivityAnswerRepository', async () => {
     writer: answers,
     reader: answers,
     reveals: new PgActivityRevealRepository(database.db, errors),
+    calendars,
+    doors: new PgDoorRepository(database.db, errors),
+    members: new PgMemberRepository(database.db, errors),
+  };
+});
+
+describeDoorGiftRepositoryContract('PgDoorGiftRepository', async () => {
+  const calendars = await fresh();
+  const gifts = new PgDoorGiftRepository(database.db, errors);
+  return {
+    writer: gifts,
+    reader: gifts,
+    reminders: new PgMakerReminderRepository(database.db, errors),
     calendars,
     doors: new PgDoorRepository(database.db, errors),
     members: new PgMemberRepository(database.db, errors),

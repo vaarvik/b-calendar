@@ -13,6 +13,7 @@ import { RecipientScoreboard } from '../ui/scoreboard-section';
 import { RecipientDoorComments } from '../ui/door-comments';
 import { DoorSheet } from '../ui/door-sheet';
 import { DoorTile } from '../ui/door-tile';
+import { MadeDoors } from '../ui/made-doors';
 import { NotifyCard } from '../ui/notify-card';
 import { useServices } from './services';
 
@@ -272,6 +273,10 @@ export function CalendarScreen({ slug }: { readonly slug: string }) {
         copy={copy}
         onEnable={() => void enableNotifications()}
       />
+
+      {calendar.viewer === 'member' && (
+        <MadeDoors access={access} copy={copy.made} gifCopy={copy.activity} />
+      )}
 
       <section className="doors" aria-label={calendar.title}>
         {calendar.doors.map((door) => (

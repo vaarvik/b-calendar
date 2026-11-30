@@ -52,6 +52,9 @@ import {
   ReaderTelephoneChainLoader,
   ViewGiverScoreboardUseCase,
   ViewScoreboardUseCase,
+  ListMadeDoorsUseCase,
+  NotifyMakerRemindersUseCase,
+  WriteDoorGiftUseCase,
 } from '@b-calendar/application';
 import type {
   AccountLimits,
@@ -88,6 +91,9 @@ import type {
   ActivityAnswerReader,
   ActivityAnswerWriter,
   ActivityRevealWriter,
+  DoorGiftReader,
+  DoorGiftWriter,
+  MakerReminderWriter,
 } from '@b-calendar/contracts';
 import {
   NumberedDraftDoorPresenter,
@@ -106,6 +112,7 @@ import {
   TallyActivityScorer,
   RingTelephoneResolver,
   TallyScoreboardRanker,
+  SecretMakerGiftDoorMapper,
 } from '@b-calendar/domain';
 import {
   InMemoryAccountRepository,
@@ -122,6 +129,8 @@ import {
   InMemoryReactionRepository,
   InMemoryActivityAnswerRepository,
   InMemoryActivityRevealRepository,
+  InMemoryDoorGiftRepository,
+  InMemoryMakerReminderRepository,
 } from '@b-calendar/in-memory';
 import { resolve } from 'node:path';
 import { Kysely, PostgresDialect } from 'kysely';
@@ -170,6 +179,9 @@ import { SystemClock } from './shared/system.clock.js';
 import { ActivitiesController } from './activities/activities.controller.js';
 import { PgActivityAnswerRepository } from './activities/pg-activity-answer.repository.js';
 import { PgActivityRevealRepository } from './activities/pg-activity-reveal.repository.js';
+import { GiftsController } from './gifts/gifts.controller.js';
+import { PgDoorGiftRepository } from './gifts/pg-door-gift.repository.js';
+import { PgMakerReminderRepository } from './gifts/pg-maker-reminder.repository.js';
 import { GifsController } from './gifs/gifs.controller.js';
 import { GiphyGifClient } from './gifs/giphy-gif.client.js';
 import { NullGifClient } from './gifs/null-gif.client.js';
@@ -319,6 +331,8 @@ interface Storage {
   readonly members: MemberReader & MemberWriter;
   readonly answers: ActivityAnswerReader & ActivityAnswerWriter;
   readonly reveals: ActivityRevealWriter;
+  readonly gifts: DoorGiftReader & DoorGiftWriter;
+  readonly makerReminders: MakerReminderWriter;
   readonly reactions: ReactionReader & ReactionWriter;
   readonly reactionDigests: ReactionDigestWriter;
   readonly openings: DoorOpeningReader & DoorOpeningWriter;
@@ -375,6 +389,8 @@ export class CompositionRoot {
       members,
       answers,
       reveals,
+      gifts,
+      makerReminders,
       reactions,
       reactionDigests,
       openings,
@@ -487,6 +503,16 @@ export class CompositionRoot {
     );
     const telephoneChains = new ReaderTelephoneChainLoader(doors, answers);
     const scoreboard = new TallyScoreboardRanker(new TallyActivityScorer());
+    const giftDoors = new SecretMakerGiftDoorMapper();
+    const notifyMakerReminders = new NotifyMakerRemindersUseCase(
+      doors,
+      gifts,
+      makerReminders,
+      calendars,
+      memberNotifier,
+      messages,
+      clock,
+    );
     const notifyActivityReveals = new NotifyActivityRevealsUseCase(
       doors,
       answers,
@@ -520,6 +546,7 @@ export class CompositionRoot {
         doors: await notify.execute(),
         reactionDigests: await notifyReactionDigests.execute(),
         activityReveals: await notifyActivityReveals.execute(),
+        makerReminders: await notifyMakerReminders.execute(),
       }),
       logger,
       { name: 'Notifications', intervalMs: config.notifyIntervalSeconds * 1000 },
@@ -541,8 +568,26 @@ export class CompositionRoot {
       [
         new HealthController(),
         new CalendarsController(
-          new ViewCalendarUseCase(access, doors, openings, presenter, clock),
-          new OpenDoorUseCase(openedDoors, openings, openings, presenter, clock),
+          new ViewCalendarUseCase(
+            access,
+            doors,
+            openings,
+            presenter,
+            gifts,
+            members,
+            giftDoors,
+            clock,
+          ),
+          new OpenDoorUseCase(
+            openedDoors,
+            openings,
+            openings,
+            presenter,
+            gifts,
+            members,
+            giftDoors,
+            clock,
+          ),
           new SubscribeUseCase(access, subscriptions, ids, clock, validator),
           validator,
           dtos,
@@ -663,6 +708,13 @@ export class CompositionRoot {
           },
           admin,
           ownership,
+          validator,
+        ),
+        new GiftsController(
+          {
+            listMadeDoors: new ListMadeDoorsUseCase(access, doors, gifts, clock),
+            writeDoorGift: new WriteDoorGiftUseCase(access, doors, gifts, clock, validator),
+          },
           validator,
         ),
         new ScoresController(
@@ -898,6 +950,8 @@ export class CompositionRoot {
       members: new InMemoryMemberRepository(),
       answers: new InMemoryActivityAnswerRepository(),
       reveals: new InMemoryActivityRevealRepository(),
+      gifts: new InMemoryDoorGiftRepository(doors),
+      makerReminders: new InMemoryMakerReminderRepository(),
       reactions: new InMemoryReactionRepository(),
       reactionDigests: new InMemoryReactionDigestRepository(),
       openings: new InMemoryDoorOpeningRepository(doors),
@@ -918,6 +972,8 @@ export class CompositionRoot {
       members: new PgMemberRepository(db, errors),
       answers: new PgActivityAnswerRepository(db, errors),
       reveals: new PgActivityRevealRepository(db, errors),
+      gifts: new PgDoorGiftRepository(db, errors),
+      makerReminders: new PgMakerReminderRepository(db, errors),
       reactions: new PgReactionRepository(db, errors),
       reactionDigests: new PgReactionDigestRepository(db, errors),
       openings: new PgDoorOpeningRepository(db, errors),

@@ -1,4 +1,6 @@
 import {
+  MadeDoorDtoSchema,
+  MadeDoorsResponseDtoSchema,
   ScoreboardResponseDtoSchema,
   GifConfigResponseDtoSchema,
   GifsResponseDtoSchema,
@@ -12,6 +14,8 @@ import {
   RecipientCalendarResponseDtoSchema,
 } from '@b-calendar/contracts';
 import type {
+  GiftContent,
+  MadeDoorDto,
   ScoreboardResponseDto,
   Gif,
   ActivityViewDto,
@@ -158,6 +162,29 @@ export class HttpCalendarClient implements CalendarClient {
       headers: this.headers(access),
       body: answer,
       schema: ActivityViewDtoSchema,
+    });
+  }
+
+  public async madeDoors(access: CalendarAccess): Promise<readonly MadeDoorDto[]> {
+    const { doors } = await this.http.request({
+      path: `${this.base(access)}/made-doors`,
+      headers: this.headers(access),
+      schema: MadeDoorsResponseDtoSchema,
+    });
+    return doors;
+  }
+
+  public writeMadeDoor(
+    access: CalendarAccess,
+    doorId: string,
+    content: GiftContent,
+  ): Promise<MadeDoorDto> {
+    return this.http.request({
+      method: 'PUT',
+      path: `${this.base(access)}/made-doors/${doorId}`,
+      headers: this.headers(access),
+      body: content,
+      schema: MadeDoorDtoSchema,
     });
   }
 

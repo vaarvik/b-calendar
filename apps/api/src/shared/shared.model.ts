@@ -49,6 +49,7 @@ export interface DoorsTable {
   notified_at: Date | null;
   /** DoorActivitySettings as JSON; null for none. */
   activity: unknown;
+  maker_id: string | null;
 }
 
 export interface SubscriptionsTable {
@@ -108,6 +109,18 @@ export interface ActivityRevealsTable {
   door_id: string;
 }
 
+export interface DoorGiftsTable {
+  door_id: string;
+  member_id: string;
+  /** GiftContent as JSON. */
+  content: unknown;
+  updated_at: Date;
+}
+
+export interface MakerRemindersTable {
+  door_id: string;
+}
+
 export interface ReactionsTable {
   id: string;
   calendar_id: string;
@@ -162,6 +175,8 @@ export interface DoorOpeningsTable {
 }
 
 export interface Database {
+  door_gifts: DoorGiftsTable;
+  maker_reminders: MakerRemindersTable;
   activity_answers: ActivityAnswersTable;
   activity_reveals: ActivityRevealsTable;
   accounts: AccountsTable;

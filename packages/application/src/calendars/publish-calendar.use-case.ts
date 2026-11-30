@@ -53,6 +53,7 @@ export class PublishCalendarUseCase implements PublishCalendar {
         content,
         notification,
         activity,
+        maker,
       } = preview;
       const door: PublishedDoor = {
         id,
@@ -65,6 +66,7 @@ export class PublishCalendarUseCase implements PublishCalendar {
         content,
         notification,
         activity,
+        maker,
       };
       const existing = liveById.get(door.id);
       const next: Door = {

@@ -41,6 +41,8 @@ export interface PushMessageFactory {
     reactor: string | null,
     emoji: string,
   ): PushMessage;
+  /** To a friend door's maker, the day before it opens: it is still empty. */
+  makerReminder(calendar: Calendar, door: Door): PushMessage;
   /** A door's answers are out; `top` is the option most picked, when there is one. */
   activityRevealed(
     calendar: Calendar,

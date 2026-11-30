@@ -19,6 +19,8 @@ export interface DoorRepositoryFixture {
   readonly reader: DoorReader;
   /** Doors belong to a calendar that must exist. */
   readonly calendars: CalendarWriter;
+  /** A friend door's maker is a member of its calendar. */
+  readonly members: MemberWriter;
 }
 
 /** Behaviour every DoorWriter and DoorReader pair must have. */
@@ -135,6 +137,18 @@ export function describeDoorRepositoryContract(
         [poll, pair].sort((x, y) => x.calendarId.localeCompare(y.calendarId)),
       );
       await expect(fixture.current.reader.getById(poll.id)).resolves.toEqual(poll);
+    });
+
+    it('keeps a friend door’s maker, and lists every door with one', async () => {
+      const data = new TestData();
+      const calendarId = await calendar(data);
+      const member = data.member(calendarId);
+      await fixture.current.members.create(member);
+      const made = data.door(calendarId, { number: 1, maker: member.id });
+      await fixture.current.writer.create(made);
+      await fixture.current.writer.create(data.door(calendarId, { number: 2 }));
+
+      await expect(fixture.current.reader.listWithMaker()).resolves.toEqual([made]);
     });
 
     it('replaces a door', async () => {

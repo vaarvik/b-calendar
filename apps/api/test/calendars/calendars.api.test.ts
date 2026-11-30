@@ -51,6 +51,7 @@ describe('a member’s calendar over HTTP', () => {
         content: { ...content, title: 'Badetøy' },
         notification,
         activity: null,
+        maker: null,
       },
     });
     await api.root.addDoor.execute({
@@ -62,6 +63,7 @@ describe('a member’s calendar over HTTP', () => {
         content: { ...content, title: 'Hemmelig' },
         notification,
         activity: null,
+        maker: null,
       },
     });
     await api.root.publishCalendar.execute({ calendarId: calendar.id });

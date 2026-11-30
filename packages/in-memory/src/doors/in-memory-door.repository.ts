@@ -35,6 +35,10 @@ export class InMemoryDoorRepository implements DoorReader, DoorWriter {
     );
   }
 
+  public listWithMaker(): Promise<Door[]> {
+    return Promise.resolve(this.all().filter((door) => door.maker !== null));
+  }
+
   public listUnnotified(at: Date): Promise<Door[]> {
     return Promise.resolve(
       this.all()

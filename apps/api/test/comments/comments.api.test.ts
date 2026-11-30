@@ -50,6 +50,7 @@ describe('comments behind a door over HTTP', () => {
           content,
           notification,
           activity: null,
+          maker: null,
         },
       });
     }

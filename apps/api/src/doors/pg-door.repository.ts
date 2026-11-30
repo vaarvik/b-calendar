@@ -6,6 +6,7 @@ import type {
   DoorId,
   DoorReader,
   DoorWriter,
+  MemberId,
 } from '@b-calendar/contracts';
 import type { Kysely, Selectable } from 'kysely';
 import type { Database, DoorsTable } from '../shared/shared.model.js';
@@ -49,6 +50,15 @@ export class PgDoorRepository implements DoorReader, DoorWriter {
       const door = this.toDoor(row);
       return door.activity === null ? [] : [{ ...door, activity: door.activity }];
     });
+  }
+
+  public async listWithMaker(): Promise<Door[]> {
+    const rows = await this.db
+      .selectFrom('doors')
+      .selectAll()
+      .where('maker_id', 'is not', null)
+      .execute();
+    return rows.map((row) => this.toDoor(row));
   }
 
   public async listUnnotified(at: Date): Promise<Door[]> {
@@ -119,6 +129,7 @@ export class PgDoorRepository implements DoorReader, DoorWriter {
       notification_body: notification.body,
       notified_at: door.notifiedAt,
       activity: door.activity === null ? null : JSON.stringify(door.activity),
+      maker_id: door.maker,
     };
   }
 
@@ -148,6 +159,7 @@ export class PgDoorRepository implements DoorReader, DoorWriter {
       },
       notification: { title: row.notification_title, body: row.notification_body },
       activity: DoorActivitySettingsSchema.nullable().parse(row.activity),
+      maker: row.maker_id as MemberId | null,
       notifiedAt: row.notified_at,
     };
   }

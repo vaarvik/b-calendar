@@ -237,6 +237,7 @@ export class TestData {
       hidden: false,
       content: this.content(),
       activity: null,
+      maker: null,
       notification: { title: 'Luke 1 er åpen', body: 'Et nytt hint venter.' },
       notifiedAt: null,
       ...overrides,
@@ -253,6 +254,7 @@ export class TestData {
       hidden: false,
       content: this.content(),
       activity: null,
+      maker: null,
       notification: { title: 'Luke 1 er åpen', body: 'Et nytt hint venter.' },
       addedAt: T0,
       ...overrides,
@@ -270,6 +272,7 @@ export class TestData {
       hidden: false,
       content: this.content(),
       activity: null,
+      maker: null,
       notification: { title: 'Luke 1 er åpen', body: 'Et nytt hint venter.' },
       ...overrides,
     };

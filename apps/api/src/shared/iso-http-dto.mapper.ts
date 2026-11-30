@@ -103,6 +103,7 @@ export class IsoHttpDtoMapper implements HttpDtoMapper {
         openedAt: opening.openedAt.toISOString(),
       })),
       activity: door.activity,
+      maker: door.maker,
     };
   }
 

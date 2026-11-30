@@ -49,6 +49,7 @@ describe('activities behind a door over HTTP', () => {
         hidden: false,
         content,
         notification: { title: 'Ny luke', body: '' },
+        maker: null,
         activity: {
           activity: {
             kind: 'choice',

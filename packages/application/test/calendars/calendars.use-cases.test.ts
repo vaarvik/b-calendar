@@ -26,11 +26,13 @@ import {
   NumberedDraftDoorPresenter,
   OpensAtDoorNumberCalculator,
   OpensAtRecipientDoorPresenter,
+  SecretMakerGiftDoorMapper,
   UrlDoorLinkClassifier,
   ZonedDoorScheduleCalculator,
 } from '@b-calendar/domain';
 import {
   InMemoryCalendarRepository,
+  InMemoryDoorGiftRepository,
   InMemoryCalendarVersionRepository,
   InMemoryDoorOpeningRepository,
   InMemoryDoorRepository,
@@ -118,6 +120,9 @@ function setup() {
       doors,
       openings,
       new OpensAtRecipientDoorPresenter(links),
+      new InMemoryDoorGiftRepository(doors),
+      members,
+      new SecretMakerGiftDoorMapper(),
       clock,
     ),
   };

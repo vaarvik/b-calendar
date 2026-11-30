@@ -1,5 +1,9 @@
 import { describeDoorRepositoryContract } from '@b-calendar/contracts/test-kit';
-import { InMemoryCalendarRepository, InMemoryDoorRepository } from '@b-calendar/in-memory';
+import {
+  InMemoryCalendarRepository,
+  InMemoryMemberRepository,
+  InMemoryDoorRepository,
+} from '@b-calendar/in-memory';
 
 describeDoorRepositoryContract('InMemoryDoorRepository', () => {
   const repository = new InMemoryDoorRepository();
@@ -7,5 +11,6 @@ describeDoorRepositoryContract('InMemoryDoorRepository', () => {
     writer: repository,
     reader: repository,
     calendars: new InMemoryCalendarRepository(),
+    members: new InMemoryMemberRepository(),
   });
 });
