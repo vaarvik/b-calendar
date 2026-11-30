@@ -304,6 +304,7 @@ export function CalendarScreen({ slug }: { readonly slug: string }) {
               number={shown.number}
               viewer={calendar.viewer}
               copy={copy.activity}
+              reactionCopy={copy}
             />
           )}
           <RecipientDoorComments

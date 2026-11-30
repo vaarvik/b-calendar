@@ -1,10 +1,12 @@
 import {
+  ActivityClosedError,
   ConflictError,
   DoorLockedError,
   NotFoundError,
   ReactionEmojiSchema,
 } from '@b-calendar/contracts';
 import type {
+  ActivityAnswerReader,
   CalendarReader,
   Clock,
   DoorCommentReader,
@@ -14,8 +16,8 @@ import type {
   InputValidator,
   MemberNotifier,
   MemberReader,
-  ReactionReader,
   PushMessageFactory,
+  ReactionReader,
   ReactionSummarizer,
   ReactionWriter,
   ToggleGiverReaction,
@@ -30,6 +32,7 @@ export class ToggleGiverReactionUseCase implements ToggleGiverReaction {
     private readonly reactionWriter: ReactionWriter,
     private readonly members: MemberReader,
     private readonly comments: DoorCommentReader,
+    private readonly answers: ActivityAnswerReader,
     private readonly summarizer: ReactionSummarizer,
     private readonly notifier: MemberNotifier,
     private readonly messages: PushMessageFactory,
@@ -46,13 +49,27 @@ export class ToggleGiverReactionUseCase implements ToggleGiverReaction {
     if (door.opensAt.getTime() > now.getTime()) {
       throw new DoorLockedError(door.number, door.opensAt);
     }
-    const comments = await this.comments.listByDoor(door.id);
+    const [comments, answers] = await Promise.all([
+      this.comments.listByDoor(door.id),
+      this.answers.listByDoor(door.id),
+    ]);
     if (input.commentId !== null && !comments.some((comment) => comment.id === input.commentId)) {
       throw new NotFoundError('DoorComment', input.commentId);
+    }
+    const answer = answers.find((candidate) => candidate.id === input.answerId);
+    if (input.answerId !== null) {
+      if (answer === undefined) {
+        throw new NotFoundError('ActivityAnswer', input.answerId);
+      }
+      const revealAt = door.opensAt.getTime() + (door.activity?.revealAfterMinutes ?? 0) * 60_000;
+      if (now.getTime() < revealAt) {
+        throw new ActivityClosedError('The photos are not out yet.');
+      }
     }
     const had = (await this.reactionReader.listByDoor(door.id)).find(
       (reaction) =>
         reaction.commentId === input.commentId &&
+        reaction.answerId === input.answerId &&
         reaction.memberId === null &&
         reaction.emoji === emoji,
     );
@@ -63,17 +80,21 @@ export class ToggleGiverReactionUseCase implements ToggleGiverReaction {
           calendarId: door.calendarId,
           doorId: door.id,
           commentId: input.commentId,
+          answerId: input.answerId,
           memberId: null,
           emoji,
           createdAt: now,
         });
-        const writer = comments.find((comment) => comment.id === input.commentId)?.memberId;
+        const writer =
+          answer?.memberId ?? comments.find((comment) => comment.id === input.commentId)?.memberId;
         if (writer !== undefined && writer !== null) {
           const calendar = await this.calendars.getById(door.calendarId);
           await this.notifier.notify(
             calendar,
             writer,
-            this.messages.reactionToComment(calendar, door, null, emoji),
+            answer === undefined
+              ? this.messages.reactionToComment(calendar, door, null, emoji)
+              : this.messages.reactionToPhoto(calendar, door, null, emoji),
           );
         }
       } catch (error) {
@@ -92,6 +113,6 @@ export class ToggleGiverReactionUseCase implements ToggleGiverReaction {
       this.reactionReader.listByDoor(door.id),
       this.members.listByCalendar(door.calendarId),
     ]);
-    return this.summarizer.summarize(reactions, { kind: 'giver' }, members, comments);
+    return this.summarizer.summarize(reactions, { kind: 'giver' }, members, comments, answers);
   }
 }

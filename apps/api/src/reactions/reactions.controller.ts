@@ -6,6 +6,7 @@ import {
   UnauthenticatedError,
 } from '@b-calendar/contracts';
 import type {
+  ActivityAnswerId,
   CalendarAccess,
   CalendarOwnershipChecker,
   CommentId,
@@ -43,13 +44,14 @@ export class ReactionsController implements HttpController {
     });
 
     app.post('/v1/calendars/:slug/doors/:number/reactions', async (request) => {
-      const { commentId, emoji } = this.validator.validate(
+      const { commentId, answerId, emoji } = this.validator.validate(
         ToggleReactionRequestDtoSchema,
         request.body,
       );
       const reactions = await toggleReaction.execute({
         ...this.door(request),
         commentId: commentId as CommentId | null,
+        answerId: (answerId ?? null) as ActivityAnswerId | null,
         emoji,
       });
       return DoorReactionsResponseDtoSchema.parse(reactions);
@@ -66,7 +68,7 @@ export class ReactionsController implements HttpController {
       const owner = this.admin.requireAdmin(request);
       const { doorId } = this.validator.validate(AdminDoorParamsSchema, request.params);
       await this.ownership.door(owner, doorId);
-      const { commentId, emoji } = this.validator.validate(
+      const { commentId, answerId, emoji } = this.validator.validate(
         ToggleReactionRequestDtoSchema,
         request.body,
       );
@@ -74,6 +76,7 @@ export class ReactionsController implements HttpController {
         await toggleGiverReaction.execute({
           doorId,
           commentId: commentId as CommentId | null,
+          answerId: (answerId ?? null) as ActivityAnswerId | null,
           emoji,
         }),
       );

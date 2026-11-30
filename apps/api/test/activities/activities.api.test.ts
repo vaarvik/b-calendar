@@ -140,4 +140,28 @@ describe('activities behind a door over HTTP', () => {
     expect(set.json<MemberDto>().group).toBe('Jenter');
     expect(cleared.json<MemberDto>().group).toBeNull();
   });
+
+  it('takes a member’s photo with the key of their link, and not from the follower link', async () => {
+    const upload = (key: string) =>
+      api.app.inject({
+        method: 'POST',
+        url: '/v1/calendars/venner/photos',
+        headers: { 'x-access-key': key, 'content-type': 'image/jpeg' },
+        payload: Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+      });
+
+    const mine = await upload(ida.key);
+    const follower = await upload(calendar.followerKey);
+    const noKey = await api.app.inject({
+      method: 'POST',
+      url: '/v1/calendars/venner/photos',
+      headers: { 'content-type': 'image/jpeg' },
+      payload: Buffer.from([1]),
+    });
+
+    expect(mine.statusCode).toBe(201);
+    expect(mine.json<{ url: string }>().url).toMatch(/^\/media\/.+\.jpg$/);
+    expect(follower.statusCode).toBe(403);
+    expect(noKey.statusCode).toBe(401);
+  });
 });

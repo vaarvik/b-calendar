@@ -31,7 +31,15 @@ export interface PairActivity {
   readonly public: boolean;
 }
 
-export type DoorActivity = ChoiceActivity | PairActivity;
+/** Like BeReal: everyone takes a photo when the door opens; they all come out at the reveal. */
+export interface PhotoActivity {
+  readonly kind: 'photo';
+  readonly prompt: string;
+  /** A photo within this many minutes of the door opening is on time; later ones say so. */
+  readonly onTimeMinutes: number;
+}
+
+export type DoorActivity = ChoiceActivity | PairActivity | PhotoActivity;
 export type ActivityKind = DoorActivity['kind'];
 
 /** A door's activity and when its answers are revealed. */
@@ -61,6 +69,16 @@ export const DoorActivitySettingsSchema: z.ZodType<DoorActivitySettings> = z.obj
       prompt,
       anonymous: z.boolean().default(false),
       public: z.boolean().default(false),
+    }),
+    z.object({
+      kind: z.literal('photo'),
+      prompt,
+      onTimeMinutes: z
+        .number()
+        .int()
+        .min(1)
+        .max(24 * 60)
+        .default(10),
     }),
   ]),
   revealAfterMinutes: z
@@ -110,12 +128,16 @@ export interface ChoiceTally {
 
 /** One answer as everyone sees it after the reveal. */
 export interface RevealedAnswer {
+  /** Its id: reactions on a photo point at it. */
+  readonly id: string;
   readonly name: string;
   readonly choice: string | null;
   readonly text: string | null;
   readonly mediaUrl: string | null;
   /** Whether it scored; null when nothing scores. */
   readonly right: boolean | null;
+  /** A photo door's answer that came after the on-time minutes. */
+  readonly late: boolean;
 }
 
 /** A message between two members. `from` is null while it is anonymous. */

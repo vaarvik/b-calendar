@@ -1,4 +1,5 @@
 import {
+  UploadMediaResponseDtoSchema,
   ActivityViewDtoSchema,
   DoorCommentDtoSchema,
   DoorCommentsResponseDtoSchema,
@@ -120,6 +121,17 @@ export class HttpCalendarClient implements CalendarClient {
       body: reaction,
       schema: DoorReactionsResponseDtoSchema,
     });
+  }
+
+  public async uploadPhoto(access: CalendarAccess, photo: Blob): Promise<string> {
+    const { url } = await this.http.request({
+      method: 'POST',
+      path: `${this.base(access)}/photos`,
+      headers: this.headers(access),
+      body: photo,
+      schema: UploadMediaResponseDtoSchema,
+    });
+    return url;
   }
 
   public activity(access: CalendarAccess, number: number): Promise<ActivityViewDto> {

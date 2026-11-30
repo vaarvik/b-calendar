@@ -70,9 +70,33 @@ describe('RevealingActivityPresenter', () => {
           { option: '🧊', count: 1, names: ['Kari'] },
         ],
         answers: [
-          { name: 'Ida', choice: '🔥', text: null, mediaUrl: null, right: true },
-          { name: 'Ola', choice: '🔥', text: null, mediaUrl: null, right: true },
-          { name: 'Kari', choice: '🧊', text: null, mediaUrl: null, right: false },
+          {
+            id: answers[0]?.id,
+            name: 'Ida',
+            choice: '🔥',
+            text: null,
+            mediaUrl: null,
+            right: true,
+            late: false,
+          },
+          {
+            id: answers[1]?.id,
+            name: 'Ola',
+            choice: '🔥',
+            text: null,
+            mediaUrl: null,
+            right: true,
+            late: false,
+          },
+          {
+            id: answers[2]?.id,
+            name: 'Kari',
+            choice: '🧊',
+            text: null,
+            mediaUrl: null,
+            right: false,
+            late: false,
+          },
         ],
         pairs: [],
         loneWolves: ['Kari'],
@@ -253,6 +277,39 @@ describe('RevealingActivityPresenter', () => {
           after,
         ).results?.pairs,
       ).toEqual([{ from: 'Ida', to: '', text: 'Hei', mediaUrl: null }]);
+    });
+  });
+
+  describe('a photo door', () => {
+    it('asks everyone, and marks the photos that came after the on-time minutes', () => {
+      const photos = door({
+        activity: { kind: 'photo', prompt: 'Vis frokosten din', onTimeMinutes: 10 },
+        revealAfterMinutes: 120,
+      });
+      const answers = [
+        data.answer(photos.id, ida.id, {
+          mediaUrl: '/media/a.jpg',
+          createdAt: hoursAfter(T0, 0.1),
+        }),
+        data.answer(photos.id, ola.id, { mediaUrl: '/media/b.jpg', createdAt: hoursAfter(T0, 1) }),
+      ];
+
+      const early = presenter.present(
+        photos,
+        { kind: 'member', memberId: kari.id },
+        members,
+        answers,
+        before,
+      );
+      const view = presenter.present(photos, { kind: 'follower' }, members, answers, after);
+
+      expect(early).toMatchObject({ canAnswer: true, expected: 3, answered: 2, results: null });
+      expect(
+        view.results?.answers.map((answer) => [answer.name, answer.mediaUrl, answer.late]),
+      ).toEqual([
+        ['Ida', '/media/a.jpg', false],
+        ['Ola', '/media/b.jpg', true],
+      ]);
     });
   });
 });

@@ -1,7 +1,7 @@
 import type { DoorActivitySettings } from '@b-calendar/contracts';
 
 /** What she picks first: no activity, or one of the kinds. */
-type Choice = 'none' | 'poll' | 'herd' | 'quiz' | 'team' | 'pair';
+type Choice = 'none' | 'poll' | 'herd' | 'quiz' | 'team' | 'pair' | 'photo';
 
 const KINDS: readonly { readonly value: Choice; readonly label: string; readonly hint: string }[] =
   [
@@ -27,6 +27,11 @@ const KINDS: readonly { readonly value: Choice; readonly label: string; readonly
       hint: 'Én gruppe svarer, den andre gjetter hva de svarte. Sett grupper under Personer.',
     },
     {
+      value: 'photo',
+      label: '📸 BeReal',
+      hint: 'Alle tar et bilde når luken åpner (bruk 🎲 tilfeldig tid). Bildene vises samtidig ved avsløringen.',
+    },
+    {
       value: 'pair',
       label: '💌 To og to',
       hint: 'Alle får én person å skrive til, f.eks. «skriv noe fint til …». Kommer frem med en gang.',
@@ -38,8 +43,8 @@ function choiceOf(settings: DoorActivitySettings | null): Choice {
     return 'none';
   }
   const { activity } = settings;
-  if (activity.kind === 'pair') {
-    return 'pair';
+  if (activity.kind === 'pair' || activity.kind === 'photo') {
+    return activity.kind;
   }
   if (activity.answerGroup !== null) {
     return 'team';
@@ -92,32 +97,34 @@ export function ActivityEditor({ value, onChange, openTime, groups }: ActivityEd
       activity:
         next === 'pair'
           ? { kind: 'pair', prompt, anonymous: false, public: false }
-          : {
-              kind: 'choice',
-              prompt,
-              options,
-              optionsFromMembers:
-                value?.activity.kind === 'choice' ? value.activity.optionsFromMembers : false,
-              scoring:
-                next === 'herd' || next === 'team'
-                  ? 'majority'
-                  : next === 'quiz'
-                    ? 'correct'
-                    : 'none',
-              correct: value?.activity.kind === 'choice' ? value.activity.correct : null,
-              answerGroup:
-                next === 'team'
-                  ? ((value?.activity.kind === 'choice' ? value.activity.answerGroup : null) ??
-                    groups[0] ??
-                    'Jenter')
-                  : null,
-              guessGroup:
-                next === 'team'
-                  ? ((value?.activity.kind === 'choice' ? value.activity.guessGroup : null) ??
-                    groups[1] ??
-                    'Gutter')
-                  : null,
-            },
+          : next === 'photo'
+            ? { kind: 'photo', prompt, onTimeMinutes: 10 }
+            : {
+                kind: 'choice',
+                prompt,
+                options,
+                optionsFromMembers:
+                  value?.activity.kind === 'choice' ? value.activity.optionsFromMembers : false,
+                scoring:
+                  next === 'herd' || next === 'team'
+                    ? 'majority'
+                    : next === 'quiz'
+                      ? 'correct'
+                      : 'none',
+                correct: value?.activity.kind === 'choice' ? value.activity.correct : null,
+                answerGroup:
+                  next === 'team'
+                    ? ((value?.activity.kind === 'choice' ? value.activity.answerGroup : null) ??
+                      groups[0] ??
+                      'Jenter')
+                    : null,
+                guessGroup:
+                  next === 'team'
+                    ? ((value?.activity.kind === 'choice' ? value.activity.guessGroup : null) ??
+                      groups[1] ??
+                      'Gutter')
+                    : null,
+              },
     });
   };
 
@@ -175,7 +182,11 @@ export function ActivityEditor({ value, onChange, openTime, groups }: ActivityEd
           value={activity.prompt}
           maxLength={300}
           placeholder={
-            activity.kind === 'pair' ? 'Skriv noe fint til' : 'Ananas på pizza: 🔥 eller 🧊?'
+            activity.kind === 'pair'
+              ? 'Skriv noe fint til'
+              : activity.kind === 'photo'
+                ? 'Vis hva du spiser akkurat nå 📸'
+                : 'Ananas på pizza: 🔥 eller 🧊?'
           }
           onChange={(e) => {
             set({ prompt: e.target.value });
@@ -297,6 +308,21 @@ export function ActivityEditor({ value, onChange, openTime, groups }: ActivityEd
             </div>
           )}
         </>
+      )}
+
+      {activity.kind === 'photo' && (
+        <label className="field">
+          Minutter som teller som «i tide»
+          <input
+            type="number"
+            min={1}
+            max={1440}
+            value={activity.onTimeMinutes}
+            onChange={(e) => {
+              set({ onTimeMinutes: Math.max(1, Number(e.target.value) || 1) });
+            }}
+          />
+        </label>
       )}
 
       {activity.kind === 'pair' && (

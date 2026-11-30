@@ -30,7 +30,7 @@ export interface ReactionSource {
     ((commentId: string | null, emoji: ReactionEmoji) => Promise<DoorReactionsResponseDto>) | null;
 }
 
-const NO_REACTIONS: DoorReactionsResponseDto = { door: [], comments: {} };
+const NO_REACTIONS: DoorReactionsResponseDto = { door: [], comments: {}, answers: {} };
 
 interface DoorCommentsProps {
   readonly copy: CommentsCopy;

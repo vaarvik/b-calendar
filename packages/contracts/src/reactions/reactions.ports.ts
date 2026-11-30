@@ -1,3 +1,4 @@
+import type { ActivityAnswer } from '../activities/activities.model.js';
 import type { Calendar } from '../calendars/calendars.model.js';
 import type { DoorComment } from '../comments/comments.model.js';
 import type { Member } from '../members/members.model.js';
@@ -29,7 +30,7 @@ export interface ReactionDigestWriter {
 /** Folds a door's reactions into what one viewer sees. Pure. */
 export interface ReactionSummarizer {
   /**
-   * Reactions of members who are gone, and on comments that are gone, are left out. Emojis show
+   * Reactions of members who are gone, and on comments and photos that are gone, are left out. Emojis show
    * in the order of `REACTION_EMOJIS`.
    */
   summarize(
@@ -37,6 +38,7 @@ export interface ReactionSummarizer {
     viewer: ReactionViewer,
     members: readonly Member[],
     comments: readonly DoorComment[],
+    answers: readonly ActivityAnswer[],
   ): DoorReactions;
 }
 

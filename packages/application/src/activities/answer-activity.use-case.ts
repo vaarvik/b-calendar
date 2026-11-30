@@ -71,6 +71,10 @@ export class AnswerActivityUseCase implements AnswerActivity {
         ]);
       }
       choice = picked;
+    } else if (activity.activity.kind === 'photo' && answer.mediaUrl === undefined) {
+      throw new ValidationError('Take a photo.', [
+        { path: ['mediaUrl'], message: 'Take a photo.' },
+      ]);
     } else if (answer.text === undefined && answer.mediaUrl === undefined) {
       throw new ValidationError('Write something, or add a photo.', [
         { path: ['text'], message: 'Write something, or add a photo.' },

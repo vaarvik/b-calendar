@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type {
+  ActivityAnswerId,
   CalendarId,
   CommentId,
   DoorId,
@@ -8,7 +9,7 @@ import type {
 } from '../shared/shared.model.js';
 
 /** The emojis one can react with. */
-export const REACTION_EMOJIS = ['❤️', '😂', '🔥', '😮', '🥹', '👏'] as const;
+export const REACTION_EMOJIS = ['🎅', '❤️', '😂', '🔥', '😮', '🥹', '👏'] as const;
 export type ReactionEmoji = (typeof REACTION_EMOJIS)[number];
 export const ReactionEmojiSchema = z.enum(REACTION_EMOJIS);
 
@@ -20,8 +21,10 @@ export interface Reaction {
   readonly id: ReactionId;
   readonly calendarId: CalendarId;
   readonly doorId: DoorId;
-  /** The comment it is on; null when it is on the door itself. */
+  /** The comment it is on; null when it is on the door itself (or a photo). */
   readonly commentId: CommentId | null;
+  /** The activity answer (a photo) it is on; null when it is not. */
+  readonly answerId: ActivityAnswerId | null;
   /** The member who reacted; null for the giver. */
   readonly memberId: MemberId | null;
   readonly emoji: ReactionEmoji;
@@ -46,10 +49,11 @@ export interface ReactionSummary {
   readonly mine: boolean;
 }
 
-/** The reactions behind one door: on the door, and on each comment that has any. */
+/** The reactions behind one door: on the door, and on each comment and photo that has any. */
 export interface DoorReactions {
   readonly door: readonly ReactionSummary[];
   readonly comments: Readonly<Record<string, readonly ReactionSummary[]>>;
+  readonly answers: Readonly<Record<string, readonly ReactionSummary[]>>;
 }
 
 /** The door or comment that got the most reactions in a day, for the evening notification. */

@@ -44,11 +44,13 @@ export const ActivityViewDtoSchema: z.ZodType<ActivityViewDto> = z.object({
       tally: z.array(z.object({ option: z.string(), count: z.int(), names: z.array(z.string()) })),
       answers: z.array(
         z.object({
+          id: z.string().default(''),
           name: z.string(),
           choice: z.string().nullable(),
           text: z.string().nullable(),
           mediaUrl: z.string().nullable(),
           right: z.boolean().nullable(),
+          late: z.boolean().default(false),
         }),
       ),
       pairs: z.array(PairMessageDtoSchema),

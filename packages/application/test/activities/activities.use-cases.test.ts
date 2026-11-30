@@ -252,6 +252,29 @@ describe('a pair door', () => {
   });
 });
 
+describe('a photo door', () => {
+  it('takes a photo, and nothing without one', async () => {
+    const { answer, idas, data, calendar, doors } = await setup();
+    await doors.create(
+      data.door(calendar.id, {
+        number: 5,
+        opensAt: hoursAfter(T0, -1),
+        activity: {
+          activity: { kind: 'photo', prompt: 'Frokost!', onTimeMinutes: 10 },
+          revealAfterMinutes: 120,
+        },
+      }),
+    );
+
+    await expect(
+      answer.execute({ ...idas, number: 5, answer: { text: 'Glemte' } }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await expect(
+      answer.execute({ ...idas, number: 5, answer: { mediaUrl: '/media/f.jpg' } }),
+    ).resolves.toMatchObject({ mine: { mediaUrl: '/media/f.jpg' } });
+  });
+});
+
 describe('ViewGiverActivity', () => {
   it('shows the giver every answer before the reveal, and nothing for a door without an activity', async () => {
     const { answer, giver, idas, vote, plain } = await setup();

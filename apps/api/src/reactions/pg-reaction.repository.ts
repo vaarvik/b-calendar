@@ -1,5 +1,6 @@
 import { NotFoundError, ReactionEmojiSchema } from '@b-calendar/contracts';
 import type {
+  ActivityAnswerId,
   CalendarId,
   CommentId,
   DoorId,
@@ -50,6 +51,7 @@ export class PgReactionRepository implements ReactionReader, ReactionWriter {
           calendar_id: reaction.calendarId,
           door_id: reaction.doorId,
           comment_id: reaction.commentId,
+          answer_id: reaction.answerId,
           member_id: reaction.memberId,
           emoji: reaction.emoji,
           created_at: reaction.createdAt,
@@ -73,6 +75,7 @@ export class PgReactionRepository implements ReactionReader, ReactionWriter {
       calendarId: row.calendar_id as CalendarId,
       doorId: row.door_id as DoorId,
       commentId: row.comment_id as CommentId | null,
+      answerId: row.answer_id as ActivityAnswerId | null,
       memberId: row.member_id as MemberId | null,
       emoji: ReactionEmojiSchema.parse(row.emoji),
       createdAt: row.created_at,

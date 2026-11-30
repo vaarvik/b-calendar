@@ -34,6 +34,13 @@ export interface PushMessageFactory {
     reactor: string | null,
     emoji: string,
   ): PushMessage;
+  /** To a photo's taker: someone reacted to it. `reactor` is null for the giver. */
+  reactionToPhoto(
+    calendar: Calendar,
+    door: Door,
+    reactor: string | null,
+    emoji: string,
+  ): PushMessage;
   /** A door's answers are out; `top` is the option most picked, when there is one. */
   activityRevealed(
     calendar: Calendar,

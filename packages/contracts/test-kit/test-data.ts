@@ -86,6 +86,7 @@ export class TestData {
       calendarId,
       doorId,
       commentId: null,
+      answerId: null,
       memberId: null,
       emoji: '❤️',
       createdAt: T0,

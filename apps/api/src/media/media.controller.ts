@@ -1,6 +1,10 @@
 import { mkdirSync } from 'node:fs';
-import { UploadMediaResponseDtoSchema } from '@b-calendar/contracts';
-import type { UploadMedia } from '@b-calendar/contracts';
+import {
+  CalendarAccessSchema,
+  UnauthenticatedError,
+  UploadMediaResponseDtoSchema,
+} from '@b-calendar/contracts';
+import type { UploadMedia, UploadMemberPhoto } from '@b-calendar/contracts';
 import fastifyStatic from '@fastify/static';
 import type { FastifyInstance } from 'fastify';
 import type { AdminRequestAuthenticator, HttpController } from '../shared/shared.ports.js';
@@ -16,6 +20,7 @@ export interface MediaControllerConfig {
 export class MediaController implements HttpController {
   public constructor(
     private readonly uploadMedia: UploadMedia,
+    private readonly uploadMemberPhoto: UploadMemberPhoto,
     private readonly admin: AdminRequestAuthenticator,
     private readonly config: MediaControllerConfig,
   ) {}
@@ -40,6 +45,22 @@ export class MediaController implements HttpController {
         const owner = this.admin.requireAdmin(request);
         const output = await this.uploadMedia.execute({
           owner,
+          contentType: (request.headers['content-type'] ?? '').split(';')[0]?.trim() ?? '',
+          chunks: request.body as AsyncIterable<Uint8Array>,
+        });
+        return reply.status(201).send(UploadMediaResponseDtoSchema.parse(output));
+      });
+      // A member's photo for a door's activity, with the key of their link.
+      scope.post('/v1/calendars/:slug/photos', async (request, reply) => {
+        const parsed = CalendarAccessSchema.safeParse({
+          slug: (request.params as { slug?: unknown }).slug,
+          accessKey: request.headers['x-access-key'],
+        });
+        if (!parsed.success) {
+          throw new UnauthenticatedError('This link does not open a calendar.');
+        }
+        const output = await this.uploadMemberPhoto.execute({
+          ...parsed.data,
           contentType: (request.headers['content-type'] ?? '').split(';')[0]?.trim() ?? '',
           chunks: request.body as AsyncIterable<Uint8Array>,
         });

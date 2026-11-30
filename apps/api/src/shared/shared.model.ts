@@ -112,6 +112,7 @@ export interface ReactionsTable {
   calendar_id: string;
   door_id: string;
   comment_id: string | null;
+  answer_id: string | null;
   member_id: string | null;
   emoji: string;
   created_at: Date;

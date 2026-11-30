@@ -97,6 +97,7 @@ describe('reactions behind a door over HTTP', () => {
       comments: {
         [commentId]: [{ emoji: '😂', count: 1, names: ['Karoline'], giver: false, mine: false }],
       },
+      answers: {},
     });
   });
 

@@ -45,3 +45,4 @@ export * from './notifications/push-member.notifier.js';
 export * from './comments/edit-door-comment.use-case.js';
 export * from './comments/edit-giver-door-comment.use-case.js';
 export * from './comments/remove-own-door-comment.use-case.js';
+export * from './media/upload-member-photo.use-case.js';

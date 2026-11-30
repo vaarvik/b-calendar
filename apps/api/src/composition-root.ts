@@ -46,6 +46,7 @@ import {
   EditDoorCommentUseCase,
   EditGiverDoorCommentUseCase,
   RemoveOwnDoorCommentUseCase,
+  UploadMemberPhotoUseCase,
 } from '@b-calendar/application';
 import type {
   AccountLimits,
@@ -499,6 +500,14 @@ export class CompositionRoot {
       { name: 'Notifications', intervalMs: config.notifyIntervalSeconds * 1000 },
     );
 
+    const uploadMedia = new UploadMediaUseCase(
+      new DiskMediaStorage({ directory: config.mediaDir }),
+      mediaFiles,
+      mediaFiles,
+      ids,
+      clock,
+      config.limits,
+    );
     this.httpServer = new FastifyHttpServer(
       [
         new HealthController(),
@@ -582,6 +591,7 @@ export class CompositionRoot {
               reactions,
               members,
               comments,
+              answers,
               summarizer,
             ),
             toggleReaction: new ToggleReactionUseCase(
@@ -590,6 +600,7 @@ export class CompositionRoot {
               reactions,
               members,
               comments,
+              answers,
               summarizer,
               memberNotifier,
               messages,
@@ -602,6 +613,7 @@ export class CompositionRoot {
               reactions,
               members,
               comments,
+              answers,
               summarizer,
             ),
             toggleGiverReaction: new ToggleGiverReactionUseCase(
@@ -611,6 +623,7 @@ export class CompositionRoot {
               reactions,
               members,
               comments,
+              answers,
               summarizer,
               memberNotifier,
               messages,
@@ -712,18 +725,9 @@ export class CompositionRoot {
           validator,
           dtos,
         ),
-        new MediaController(
-          new UploadMediaUseCase(
-            new DiskMediaStorage({ directory: config.mediaDir }),
-            mediaFiles,
-            mediaFiles,
-            ids,
-            clock,
-            config.limits,
-          ),
-          admin,
-          { directory: config.mediaDir },
-        ),
+        new MediaController(uploadMedia, new UploadMemberPhotoUseCase(access, uploadMedia), admin, {
+          directory: config.mediaDir,
+        }),
         ...(config.webRoot === undefined
           ? []
           : [new StaticWebController({ root: config.webRoot })]),

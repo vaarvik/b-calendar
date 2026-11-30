@@ -10,6 +10,7 @@ import {
   ZodInputValidator,
 } from '@b-calendar/application';
 import {
+  ActivityClosedError,
   ConflictError,
   DoorLockedError,
   NotFoundError,
@@ -28,6 +29,7 @@ import {
   UrlDoorLinkClassifier,
 } from '@b-calendar/domain';
 import {
+  InMemoryActivityAnswerRepository,
   InMemoryCalendarRepository,
   InMemoryDoorCommentRepository,
   InMemoryDoorRepository,
@@ -66,6 +68,7 @@ async function setup(outcomes: Record<string, 'sent' | 'gone' | 'failed'> = {}) 
   const members = new InMemoryMemberRepository();
   const comments = new InMemoryDoorCommentRepository();
   const reactions = new InMemoryReactionRepository();
+  const answers = new InMemoryActivityAnswerRepository();
   const subscriptions = new InMemorySubscriptionRepository();
   const clock = new ManualClock();
   const validator = new ZodInputValidator();
@@ -83,6 +86,26 @@ async function setup(outcomes: Record<string, 'sent' | 'gone' | 'failed'> = {}) 
     await doors.create(door);
   }
   const comment = data.comment(open.id, { author: 'Ola', role: 'member', memberId: ola.id });
+  const photoActivity = (revealAfterMinutes: number) => ({
+    activity: { kind: 'photo' as const, prompt: 'Frokost!', onTimeMinutes: 10 },
+    revealAfterMinutes,
+  });
+  const revealed = data.door(calendar.id, {
+    number: 3,
+    opensAt: hoursAfter(T0, -1),
+    activity: photoActivity(60),
+  });
+  const hiddenPhotos = data.door(calendar.id, {
+    number: 4,
+    opensAt: hoursAfter(T0, -1),
+    activity: photoActivity(120),
+  });
+  await doors.create(revealed);
+  await doors.create(hiddenPhotos);
+  const olasPhoto = data.answer(revealed.id, ola.id, { mediaUrl: '/media/o.jpg' });
+  const earlyPhoto = data.answer(hiddenPhotos.id, ola.id, { mediaUrl: '/media/e.jpg' });
+  await answers.upsert(olasPhoto);
+  await answers.upsert(earlyPhoto);
   await comments.create(comment);
   const locator = new VisibleOpenedDoorLocator(
     new KeyCalendarAccessAuthenticator(calendars, members, new ConstantTimeSecretMatcher()),
@@ -100,6 +123,7 @@ async function setup(outcomes: Record<string, 'sent' | 'gone' | 'failed'> = {}) 
       store,
       members,
       comments,
+      answers,
       summarizer,
       notifier,
       messages,
@@ -115,6 +139,7 @@ async function setup(outcomes: Record<string, 'sent' | 'gone' | 'failed'> = {}) 
       store,
       members,
       comments,
+      answers,
       summarizer,
       notifier,
       messages,
@@ -124,6 +149,10 @@ async function setup(outcomes: Record<string, 'sent' | 'gone' | 'failed'> = {}) 
     );
   return {
     data,
+    revealed,
+    hiddenPhotos,
+    olasPhoto,
+    earlyPhoto,
     calendar,
     open,
     locked,
@@ -142,8 +171,15 @@ async function setup(outcomes: Record<string, 'sent' | 'gone' | 'failed'> = {}) 
     giverWith,
     toggle: toggleWith(reactions),
     giver: giverWith(reactions),
-    list: new ListDoorReactionsUseCase(locator, reactions, members, comments, summarizer),
-    listGiver: new ListGiverDoorReactionsUseCase(doors, reactions, members, comments, summarizer),
+    list: new ListDoorReactionsUseCase(locator, reactions, members, comments, answers, summarizer),
+    listGiver: new ListGiverDoorReactionsUseCase(
+      doors,
+      reactions,
+      members,
+      comments,
+      answers,
+      summarizer,
+    ),
     digest: new NotifyReactionDigestsUseCase(
       reactions,
       new InMemoryReactionDigestRepository(),
@@ -165,17 +201,24 @@ describe('ToggleReaction and ListDoorReactions', () => {
   it('adds a member’s reaction, and takes it back on the second tap', async () => {
     const { toggle, list, idas, olas, followers, comment } = await setup();
 
-    await toggle.execute({ ...idas, number: 1, commentId: null, emoji: '❤️' });
-    await toggle.execute({ ...olas, number: 1, commentId: null, emoji: '❤️' });
-    const after = await toggle.execute({ ...idas, number: 1, commentId: comment.id, emoji: '😂' });
+    await toggle.execute({ ...idas, number: 1, commentId: null, answerId: null, emoji: '❤️' });
+    await toggle.execute({ ...olas, number: 1, commentId: null, answerId: null, emoji: '❤️' });
+    const after = await toggle.execute({
+      ...idas,
+      number: 1,
+      commentId: comment.id,
+      answerId: null,
+      emoji: '😂',
+    });
 
     expect(after).toEqual({
       door: [{ emoji: '❤️', count: 2, names: ['Ida', 'Ola'], giver: false, mine: true }],
       comments: {
         [comment.id]: [{ emoji: '😂', count: 1, names: ['Ida'], giver: false, mine: true }],
       },
+      answers: {},
     });
-    await toggle.execute({ ...idas, number: 1, commentId: null, emoji: '❤️' });
+    await toggle.execute({ ...idas, number: 1, commentId: null, answerId: null, emoji: '❤️' });
     await expect(list.execute({ ...followers, number: 1 })).resolves.toMatchObject({
       door: [{ emoji: '❤️', names: ['Ola'], mine: false }],
     });
@@ -185,7 +228,7 @@ describe('ToggleReaction and ListDoorReactions', () => {
     const { toggle, followers } = await setup();
 
     await expect(
-      toggle.execute({ ...followers, number: 1, commentId: null, emoji: '❤️' }),
+      toggle.execute({ ...followers, number: 1, commentId: null, answerId: null, emoji: '❤️' }),
     ).rejects.toBeInstanceOf(WatchOnlyError);
   });
 
@@ -193,17 +236,30 @@ describe('ToggleReaction and ListDoorReactions', () => {
     const { toggle, list, idas, data } = await setup();
 
     await expect(
-      toggle.execute({ ...idas, number: 2, commentId: null, emoji: '❤️' }),
+      toggle.execute({ ...idas, number: 2, commentId: null, answerId: null, emoji: '❤️' }),
     ).rejects.toBeInstanceOf(DoorLockedError);
     await expect(list.execute({ ...idas, number: 2 })).rejects.toBeInstanceOf(DoorLockedError);
     await expect(
-      toggle.execute({ ...idas, number: 1, commentId: data.commentId(), emoji: '❤️' }),
+      toggle.execute({
+        ...idas,
+        number: 1,
+        commentId: data.commentId(),
+        answerId: null,
+        emoji: '❤️',
+      }),
     ).rejects.toBeInstanceOf(NotFoundError);
     await expect(
-      toggle.execute({ ...idas, number: 1, commentId: null, emoji: '💩' }),
+      toggle.execute({ ...idas, number: 1, commentId: null, answerId: null, emoji: '💩' }),
     ).rejects.toBeInstanceOf(ValidationError);
     await expect(
-      toggle.execute({ ...idas, accessKey: 'wrong', number: 1, commentId: null, emoji: '❤️' }),
+      toggle.execute({
+        ...idas,
+        accessKey: 'wrong',
+        number: 1,
+        commentId: null,
+        answerId: null,
+        emoji: '❤️',
+      }),
     ).rejects.toBeInstanceOf(UnauthenticatedError);
   });
 
@@ -214,16 +270,16 @@ describe('ToggleReaction and ListDoorReactions', () => {
     const broken = toggleWith(new RacingReactions(reactions, new Error('down')));
 
     await expect(
-      raced.execute({ ...idas, number: 1, commentId: null, emoji: '❤️' }),
+      raced.execute({ ...idas, number: 1, commentId: null, answerId: null, emoji: '❤️' }),
     ).resolves.toBeDefined();
     await expect(
-      raced.execute({ ...idas, number: 1, commentId: null, emoji: '🔥' }),
+      raced.execute({ ...idas, number: 1, commentId: null, answerId: null, emoji: '🔥' }),
     ).resolves.toBeDefined();
     await expect(
-      broken.execute({ ...idas, number: 1, commentId: null, emoji: '❤️' }),
+      broken.execute({ ...idas, number: 1, commentId: null, answerId: null, emoji: '❤️' }),
     ).rejects.toThrow('down');
     await expect(
-      broken.execute({ ...idas, number: 1, commentId: null, emoji: '🔥' }),
+      broken.execute({ ...idas, number: 1, commentId: null, answerId: null, emoji: '🔥' }),
     ).rejects.toThrow('down');
   });
 });
@@ -244,10 +300,28 @@ describe('a reaction to a comment', () => {
       }),
     );
 
-    await toggle.execute({ ...idas, number: 1, commentId: comment.id, emoji: '🔥' });
-    await toggle.execute({ ...idas, number: 1, commentId: comment.id, emoji: '🔥' });
-    await toggle.execute({ ...olas, number: 1, commentId: comment.id, emoji: '❤️' });
-    await giver.execute({ doorId: open.id, commentId: comment.id, emoji: '👏' });
+    await toggle.execute({
+      ...idas,
+      number: 1,
+      commentId: comment.id,
+      answerId: null,
+      emoji: '🔥',
+    });
+    await toggle.execute({
+      ...idas,
+      number: 1,
+      commentId: comment.id,
+      answerId: null,
+      emoji: '🔥',
+    });
+    await toggle.execute({
+      ...olas,
+      number: 1,
+      commentId: comment.id,
+      answerId: null,
+      emoji: '❤️',
+    });
+    await giver.execute({ doorId: open.id, commentId: comment.id, answerId: null, emoji: '👏' });
 
     expect(push.sent.map((sent) => [sent.endpoint, sent.message.title])).toEqual([
       ['https://push.example.com/ola', '🔥 Ida reagerte på kommentaren din'],
@@ -256,19 +330,88 @@ describe('a reaction to a comment', () => {
   });
 });
 
+describe('a reaction to a photo', () => {
+  it('waits for the reveal, then tells the one who took it', async () => {
+    const t = await setup();
+    await t.subscriptions.upsert(
+      t.data.subscription(t.calendar.id, {
+        endpoint: 'https://push.example.com/ola',
+        memberId: t.olasPhoto.memberId,
+      }),
+    );
+
+    const after = await t.toggle.execute({
+      ...t.idas,
+      number: 3,
+      commentId: null,
+      answerId: t.olasPhoto.id,
+      emoji: '🔥',
+    });
+    await t.giver.execute({
+      doorId: t.revealed.id,
+      commentId: null,
+      answerId: t.olasPhoto.id,
+      emoji: '👏',
+    });
+
+    expect(after.answers[t.olasPhoto.id]).toEqual([
+      { emoji: '🔥', count: 1, names: ['Ida'], giver: false, mine: true },
+    ]);
+    expect(t.push.sent.map((sent) => sent.message.title)).toEqual([
+      '🔥 Ida reagerte på bildet ditt',
+      '👏 Giveren reagerte på bildet ditt',
+    ]);
+    await expect(
+      t.toggle.execute({
+        ...t.idas,
+        number: 4,
+        commentId: null,
+        answerId: t.earlyPhoto.id,
+        emoji: '🔥',
+      }),
+    ).rejects.toBeInstanceOf(ActivityClosedError);
+    await expect(
+      t.giver.execute({
+        doorId: t.hiddenPhotos.id,
+        commentId: null,
+        answerId: t.earlyPhoto.id,
+        emoji: '🔥',
+      }),
+    ).rejects.toBeInstanceOf(ActivityClosedError);
+    await expect(
+      t.toggle.execute({
+        ...t.idas,
+        number: 3,
+        commentId: null,
+        answerId: t.earlyPhoto.id,
+        emoji: '🔥',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+    await expect(
+      t.giver.execute({
+        doorId: t.revealed.id,
+        commentId: null,
+        answerId: t.earlyPhoto.id,
+        emoji: '🔥',
+      }),
+    ).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+
 describe('ToggleGiverReaction and ListGiverDoorReactions', () => {
   it('lets the giver react on an opened door and its comments, and take it back', async () => {
     const { giver, listGiver, open, comment } = await setup();
 
-    await giver.execute({ doorId: open.id, commentId: comment.id, emoji: '🥹' });
-    await giver.execute({ doorId: open.id, commentId: null, emoji: '👏' });
-    await giver.execute({ doorId: open.id, commentId: null, emoji: '👏' });
+    await giver.execute({ doorId: open.id, commentId: comment.id, answerId: null, emoji: '🥹' });
+    await giver.execute({ doorId: open.id, commentId: null, answerId: null, emoji: '👏' });
+    await giver.execute({ doorId: open.id, commentId: null, answerId: null, emoji: '👏' });
 
     await expect(listGiver.execute({ doorId: open.id })).resolves.toEqual({
       door: [],
       comments: {
         [comment.id]: [{ emoji: '🥹', count: 1, names: [], giver: true, mine: true }],
       },
+      answers: {},
     });
   });
 
@@ -276,13 +419,13 @@ describe('ToggleGiverReaction and ListGiverDoorReactions', () => {
     const { giver, open, locked, data } = await setup();
 
     await expect(
-      giver.execute({ doorId: locked.id, commentId: null, emoji: '❤️' }),
+      giver.execute({ doorId: locked.id, commentId: null, answerId: null, emoji: '❤️' }),
     ).rejects.toBeInstanceOf(DoorLockedError);
     await expect(
-      giver.execute({ doorId: open.id, commentId: data.commentId(), emoji: '❤️' }),
+      giver.execute({ doorId: open.id, commentId: data.commentId(), answerId: null, emoji: '❤️' }),
     ).rejects.toBeInstanceOf(NotFoundError);
     await expect(
-      giver.execute({ doorId: open.id, commentId: null, emoji: 'x' }),
+      giver.execute({ doorId: open.id, commentId: null, answerId: null, emoji: 'x' }),
     ).rejects.toBeInstanceOf(ValidationError);
   });
 
@@ -293,17 +436,17 @@ describe('ToggleGiverReaction and ListGiverDoorReactions', () => {
     const broken = giverWith(new RacingReactions(reactions, new Error('down')));
 
     await expect(
-      raced.execute({ doorId: open.id, commentId: null, emoji: '❤️' }),
+      raced.execute({ doorId: open.id, commentId: null, answerId: null, emoji: '❤️' }),
     ).resolves.toBeDefined();
     await expect(
-      raced.execute({ doorId: open.id, commentId: null, emoji: '🔥' }),
+      raced.execute({ doorId: open.id, commentId: null, answerId: null, emoji: '🔥' }),
     ).resolves.toBeDefined();
-    await expect(broken.execute({ doorId: open.id, commentId: null, emoji: '❤️' })).rejects.toThrow(
-      'down',
-    );
-    await expect(broken.execute({ doorId: open.id, commentId: null, emoji: '🔥' })).rejects.toThrow(
-      'down',
-    );
+    await expect(
+      broken.execute({ doorId: open.id, commentId: null, answerId: null, emoji: '❤️' }),
+    ).rejects.toThrow('down');
+    await expect(
+      broken.execute({ doorId: open.id, commentId: null, answerId: null, emoji: '🔥' }),
+    ).rejects.toThrow('down');
   });
 });
 
@@ -315,8 +458,20 @@ describe('NotifyReactionDigests', () => {
     const { digest, toggle, idas, olas, comment, subscriptions, data, calendar, clock, push } =
       await setup();
     await subscriptions.upsert(data.subscription(calendar.id));
-    await toggle.execute({ ...idas, number: 1, commentId: comment.id, emoji: '❤️' });
-    await toggle.execute({ ...olas, number: 1, commentId: comment.id, emoji: '😂' });
+    await toggle.execute({
+      ...idas,
+      number: 1,
+      commentId: comment.id,
+      answerId: null,
+      emoji: '❤️',
+    });
+    await toggle.execute({
+      ...olas,
+      number: 1,
+      commentId: comment.id,
+      answerId: null,
+      emoji: '😂',
+    });
 
     await expect(digest.execute()).resolves.toEqual({ sent: 0 });
     clock.set(evening);
@@ -339,7 +494,7 @@ describe('NotifyReactionDigests', () => {
     await subscriptions.upsert(
       data.subscription(calendar.id, { endpoint: 'https://push.example.com/broken' }),
     );
-    await giver.execute({ doorId: open.id, commentId: null, emoji: '❤️' });
+    await giver.execute({ doorId: open.id, commentId: null, answerId: null, emoji: '❤️' });
     clock.set(evening);
 
     await expect(digest.execute()).resolves.toEqual({ sent: 1 });
@@ -349,7 +504,7 @@ describe('NotifyReactionDigests', () => {
 
   it('stays quiet about a comment removed since', async () => {
     const { digest, giver, open, comment, comments, clock, push } = await setup();
-    await giver.execute({ doorId: open.id, commentId: comment.id, emoji: '❤️' });
+    await giver.execute({ doorId: open.id, commentId: comment.id, answerId: null, emoji: '❤️' });
     await comments.remove(comment.id);
     clock.set(evening);
 

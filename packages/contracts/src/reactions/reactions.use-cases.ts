@@ -1,5 +1,5 @@
 import type { CalendarAccess } from '../calendars/calendars.model.js';
-import type { CommentId, DoorId } from '../shared/shared.model.js';
+import type { ActivityAnswerId, CommentId, DoorId } from '../shared/shared.model.js';
 import type { DoorReactions } from './reactions.model.js';
 
 export interface DoorReactionsInput extends CalendarAccess {
@@ -19,6 +19,8 @@ export interface ListDoorReactions {
 export interface ToggleReactionInput extends DoorReactionsInput {
   /** The comment to react to; null for the door itself. */
   readonly commentId: CommentId | null;
+  /** The photo to react to, once revealed; null for none. */
+  readonly answerId: ActivityAnswerId | null;
   readonly emoji: string;
 }
 
@@ -44,6 +46,7 @@ export interface ListGiverDoorReactions {
 export interface ToggleGiverReactionInput {
   readonly doorId: DoorId;
   readonly commentId: CommentId | null;
+  readonly answerId: ActivityAnswerId | null;
   readonly emoji: string;
 }
 

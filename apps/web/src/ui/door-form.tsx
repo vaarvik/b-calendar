@@ -427,6 +427,20 @@ export function DoorForm({
                 required
               />
             )}
+            <button
+              type="button"
+              className="button button--ghost button--small"
+              onClick={() => {
+                // Like BeReal: some time between 10:00 and 20:00 nobody can guess.
+                const minute = 600 + Math.floor(Math.random() * 600);
+                setOwnTime(true);
+                setOpenTime(
+                  `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`,
+                );
+              }}
+            >
+              🎲 Tilfeldig tid (10–20)
+            </button>
           </div>
         </div>
       </fieldset>

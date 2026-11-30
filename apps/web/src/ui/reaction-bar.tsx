@@ -102,7 +102,7 @@ export function ReactionBar({ summaries, onToggle, copy, small = false }: Reacti
               setPicking((current) => !current);
             }}
           >
-            {picking ? '×' : '🙂+'}
+            {picking ? '×' : '🎅+'}
           </button>
         )}
       </div>

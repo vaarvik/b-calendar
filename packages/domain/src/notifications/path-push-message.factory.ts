@@ -44,6 +44,19 @@ const REACTED: Readonly<
   }),
 };
 
+const REACTED_PHOTO: Readonly<
+  Record<CalendarLocale, (reactor: string | null, emoji: string, number: number) => PushCopy>
+> = {
+  nb: (reactor, emoji, number) => ({
+    title: `${emoji} ${reactor ?? 'Giveren'} reagerte på bildet ditt`,
+    body: `Luke ${String(number)}`,
+  }),
+  en: (reactor, emoji, number) => ({
+    title: `${emoji} ${reactor ?? 'The giver'} reacted to your photo`,
+    body: `Door ${String(number)}`,
+  }),
+};
+
 const REVEALED: Readonly<
   Record<
     CalendarLocale,
@@ -133,6 +146,19 @@ export class PathPushMessageFactory implements PushMessageFactory {
   ): PushMessage {
     return {
       ...REACTED[calendar.locale](reactor, emoji, door.number),
+      url: this.doorPath(calendar, door),
+      tag: `reacted-${door.id}`,
+    };
+  }
+
+  public reactionToPhoto(
+    calendar: Calendar,
+    door: Door,
+    reactor: string | null,
+    emoji: string,
+  ): PushMessage {
+    return {
+      ...REACTED_PHOTO[calendar.locale](reactor, emoji, door.number),
       url: this.doorPath(calendar, door),
       tag: `reacted-${door.id}`,
     };

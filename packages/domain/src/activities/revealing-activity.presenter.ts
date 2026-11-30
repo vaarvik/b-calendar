@@ -44,7 +44,7 @@ export class RevealingActivityPresenter implements ActivityPresenter {
       if (activity.kind === 'pair') {
         return pairs.has(member.id) ? 'all' : null;
       }
-      if (activity.answerGroup === null) {
+      if (activity.kind === 'photo' || activity.answerGroup === null) {
         return 'all';
       }
       if (this.same(member.group, activity.answerGroup)) {
@@ -100,13 +100,16 @@ export class RevealingActivityPresenter implements ActivityPresenter {
               .map((answer) => message(answer, revealed)),
       results:
         revealed || viewer.kind === 'giver'
-          ? this.results(door.activity, members, known, names, (answer) => message(answer, true))
+          ? this.results(door.activity, door.opensAt, members, known, names, (answer) =>
+              message(answer, true),
+            )
           : null,
     };
   }
 
   private results(
     settings: DoorActivitySettings,
+    opensAt: Date,
     members: readonly Member[],
     answers: readonly ActivityAnswer[],
     names: ReadonlyMap<string, string>,
@@ -134,11 +137,15 @@ export class RevealingActivityPresenter implements ActivityPresenter {
         activity.kind === 'pair'
           ? []
           : answers.map((answer) => ({
+              id: answer.id,
               name: this.name(names, answer.memberId),
               choice: answer.choice,
               text: answer.text,
               mediaUrl: answer.mediaUrl,
               right: score.right.get(answer.memberId) ?? null,
+              late:
+                activity.kind === 'photo' &&
+                answer.createdAt.getTime() > opensAt.getTime() + activity.onTimeMinutes * 60_000,
             })),
       pairs: activity.kind === 'pair' && activity.public ? answers.map(message) : [],
       loneWolves: score.loneWolves.map((memberId) => this.name(names, memberId)),

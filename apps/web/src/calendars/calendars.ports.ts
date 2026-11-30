@@ -40,6 +40,8 @@ export interface CalendarClient {
     number: number,
     reaction: ToggleReactionRequestDto,
   ): Promise<DoorReactionsResponseDto>;
+  /** A member's photo for an activity; its `/media/…` URL. */
+  uploadPhoto(access: CalendarAccess, photo: Blob): Promise<string>;
   /** The activity behind an opened door. */
   activity(access: CalendarAccess, number: number): Promise<ActivityViewDto>;
   /** A member's answer to it, or a changed one; the activity as it is after. */

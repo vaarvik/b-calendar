@@ -2469,3 +2469,97 @@ button {
 .member__head .member__group {
   flex: 0 1 8em;
 }
+
+/* A photo door: take one, wait, then the photos turn over one after another. */
+.activity__camera {
+  justify-self: start;
+  cursor: pointer;
+}
+
+.activity__mine {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.activity__mine img {
+  width: min(160px, 50%);
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.activity__mine figcaption {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.activity__hidden {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.activity__hidden-card {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  aspect-ratio: 3 / 4;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--door), var(--door-edge));
+  font-size: 1.2rem;
+}
+
+.activity__photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  perspective: 900px;
+}
+
+.activity__photo {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surface-strong);
+  backface-visibility: hidden;
+  animation: photo-flip 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) var(--delay) both;
+}
+
+.activity__photo img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 10px;
+}
+
+.activity__photo figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 0.85rem;
+}
+
+.activity__late {
+  font-size: 0.75rem;
+  color: var(--accent-2);
+}
+
+@keyframes photo-flip {
+  from {
+    opacity: 0;
+    transform: rotateY(180deg) scale(0.9);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity__photo {
+    animation: none;
+  }
+}

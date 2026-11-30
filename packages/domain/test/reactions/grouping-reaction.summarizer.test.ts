@@ -24,12 +24,18 @@ describe('GroupingReactionSummarizer', () => {
     react({ memberId: ida.id, commentId: data.commentId(), emoji: '❤️' }),
   ];
 
-  it('groups by door and comment, then by emoji in the set’s order, with names in order', () => {
+  it('groups by door, comment and photo, then by emoji in the set’s order, with names in order', () => {
+    const photo = data.answer(door.id, ola.id, { mediaUrl: '/media/p.jpg' });
     const shown = summarizer.summarize(
-      reactions,
+      [
+        ...reactions,
+        react({ memberId: ida.id, answerId: photo.id, emoji: '🔥' }),
+        react({ memberId: ida.id, answerId: data.activityAnswerId(), emoji: '🔥' }),
+      ],
       { kind: 'member', memberId: ida.id },
       [ida, ola],
       [comment],
+      [photo],
     );
 
     expect(shown).toEqual({
@@ -40,15 +46,28 @@ describe('GroupingReactionSummarizer', () => {
       comments: {
         [comment.id]: [{ emoji: '🔥', count: 1, names: ['Ida'], giver: false, mine: true }],
       },
+      answers: {
+        [photo.id]: [{ emoji: '🔥', count: 1, names: ['Ida'], giver: false, mine: true }],
+      },
     });
   });
 
   it('knows the giver’s own, and that the follower link has none', () => {
-    const asGiver = summarizer.summarize(reactions, { kind: 'giver' }, [ida, ola], [comment]);
-    const asFollower = summarizer.summarize(reactions, { kind: 'follower' }, [ida, ola], [comment]);
+    const asGiver = summarizer.summarize(reactions, { kind: 'giver' }, [ida, ola], [comment], []);
+    const asFollower = summarizer.summarize(
+      reactions,
+      { kind: 'follower' },
+      [ida, ola],
+      [comment],
+      [],
+    );
 
     expect(asGiver.door.map((summary) => summary.mine)).toEqual([true, false]);
     expect(asFollower.door.map((summary) => summary.mine)).toEqual([false, false]);
-    expect(summarizer.summarize([], { kind: 'giver' }, [], [])).toEqual({ door: [], comments: {} });
+    expect(summarizer.summarize([], { kind: 'giver' }, [], [], [])).toEqual({
+      door: [],
+      comments: {},
+      answers: {},
+    });
   });
 });

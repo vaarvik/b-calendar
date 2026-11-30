@@ -4,18 +4,33 @@ import type {
   AnswerActivityRequestDto,
   CalendarAccess,
   CalendarViewerKind,
+  DoorReactionsResponseDto,
+  ReactionEmoji,
 } from '@b-calendar/contracts';
 import { useServices } from '../app/services';
 import type { ActivityCopy } from '../shared/shared.model';
+import { ReactionBar } from './reaction-bar';
+import type { ReactionCopy } from './reaction-bar';
 
-const ICONS: Readonly<Record<string, string>> = { choice: '🗳️', pair: '💌' };
+const ICONS: Readonly<Record<string, string>> = { choice: '🗳️', pair: '💌', photo: '📸' };
+
+/** The reactions on a door's photos, and how to toggle one (null when watching). */
+export interface PhotoReactions {
+  readonly load: () => Promise<DoorReactionsResponseDto>;
+  readonly toggle:
+    ((answerId: string, emoji: ReactionEmoji) => Promise<DoorReactionsResponseDto>) | null;
+}
 const KNOWN = new Set(Object.keys(ICONS));
 
 interface ActivityCardProps {
   readonly load: () => Promise<ActivityViewDto>;
   /** null for the follower link and the giver, who only watch. */
   readonly answer: ((answer: AnswerActivityRequestDto) => Promise<ActivityViewDto>) | null;
+  /** Uploads a member's photo; null when watching. */
+  readonly uploadPhoto: ((photo: File) => Promise<string>) | null;
+  readonly reactions: PhotoReactions;
   readonly copy: ActivityCopy;
+  readonly reactionCopy: ReactionCopy;
 }
 
 function when(iso: string): string {
@@ -32,8 +47,17 @@ function when(iso: string): string {
  * A door's activity: the question and the options, or whom to write to; how many have answered;
  * and, from the reveal, the results with bars that grow in.
  */
-export function ActivityCard({ load, answer, copy }: ActivityCardProps) {
+export function ActivityCard({
+  load,
+  answer,
+  uploadPhoto,
+  reactions,
+  copy,
+  reactionCopy,
+}: ActivityCardProps) {
   const [view, setView] = useState<ActivityViewDto | null>(null);
+  const [reacted, setReacted] = useState<DoorReactionsResponseDto | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -47,6 +71,14 @@ export function ActivityCard({ load, answer, copy }: ActivityCardProps) {
       () => undefined,
     );
   }, [load]);
+
+  const { load: loadReactions } = reactions;
+  const revealed = view?.revealed === true && view.kind === 'photo';
+  useEffect(() => {
+    if (revealed) {
+      loadReactions().then(setReacted, () => undefined);
+    }
+  }, [revealed, loadReactions]);
 
   // Reload at the reveal, so it happens in front of whoever is looking.
   useEffect(() => {
@@ -187,6 +219,85 @@ export function ActivityCard({ load, answer, copy }: ActivityCardProps) {
           <p className="activity__note">{copy.nobody}</p>
         )}
 
+      {view.kind === 'photo' && canAnswer && uploadPhoto !== null && (
+        <label className={`button activity__camera${busy || uploading ? ' button--busy' : ''}`}>
+          {uploading ? copy.uploading : view.mine === null ? copy.takePhoto : copy.retake}
+          <input
+            type="file"
+            accept="image/*"
+            capture="user"
+            hidden
+            disabled={busy || uploading}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file === undefined) {
+                return;
+              }
+              setUploading(true);
+              setError(null);
+              uploadPhoto(file)
+                .then((mediaUrl) => {
+                  send({ mediaUrl });
+                })
+                .catch(() => {
+                  setError(copy.failed);
+                })
+                .finally(() => {
+                  setUploading(false);
+                });
+            }}
+          />
+        </label>
+      )}
+      {view.kind === 'photo' && results === null && view.mine?.mediaUrl != null && (
+        <figure className="activity__mine">
+          <img src={view.mine.mediaUrl} alt="" />
+          <figcaption>{copy.yourPhoto}</figcaption>
+        </figure>
+      )}
+      {view.kind === 'photo' && results === null && (
+        <div className="activity__hidden" aria-hidden="true">
+          {Array.from(
+            { length: Math.max(0, view.answered - (view.mine === null ? 0 : 1)) },
+            (_, i) => (
+              <span key={i} className="activity__hidden-card">
+                🤫
+              </span>
+            ),
+          )}
+        </div>
+      )}
+      {view.kind === 'photo' && results !== null && (
+        <div className="activity__photos">
+          {results.answers.map((photo, index) => (
+            <figure
+              key={photo.id}
+              className="activity__photo"
+              style={{ '--delay': `${String(index * 260)}ms` } as React.CSSProperties}
+            >
+              {photo.mediaUrl !== null && <img src={photo.mediaUrl} alt="" loading="lazy" />}
+              <figcaption>
+                <strong>{photo.name}</strong>
+                {photo.late && <span className="activity__late">{copy.late}</span>}
+              </figcaption>
+              <ReactionBar
+                summaries={reacted?.answers[photo.id] ?? []}
+                onToggle={
+                  reactions.toggle === null
+                    ? null
+                    : (emoji) => {
+                        reactions.toggle?.(photo.id, emoji).then(setReacted, () => undefined);
+                      }
+                }
+                copy={reactionCopy}
+                small
+              />
+            </figure>
+          ))}
+        </div>
+      )}
+
       {view.kind === 'pair' && canAnswer && (
         <form
           className="activity__write"
@@ -238,31 +349,77 @@ export function RecipientActivity({
   number,
   viewer,
   copy,
+  reactionCopy,
 }: {
   readonly access: CalendarAccess;
   readonly number: number;
   readonly viewer: CalendarViewerKind;
   readonly copy: ActivityCopy;
+  readonly reactionCopy: ReactionCopy;
 }) {
-  const { calendars } = useServices();
+  const { calendars, images } = useServices();
+  const member = viewer === 'member';
   const load = useCallback(() => calendars.activity(access, number), [calendars, access, number]);
   const answer = useCallback(
     (body: AnswerActivityRequestDto) => calendars.answer(access, number, body),
     [calendars, access, number],
   );
-  return <ActivityCard load={load} answer={viewer === 'member' ? answer : null} copy={copy} />;
+  const uploadPhoto = useCallback(
+    async (photo: File) => calendars.uploadPhoto(access, await images.resize(photo, 1600)),
+    [calendars, images, access],
+  );
+  const loadReactions = useCallback(
+    () => calendars.reactions(access, number),
+    [calendars, access, number],
+  );
+  const toggle = useCallback(
+    (answerId: string, emoji: ReactionEmoji) =>
+      calendars.react(access, number, { commentId: null, answerId, emoji }),
+    [calendars, access, number],
+  );
+  const reactions = useMemo(
+    () => ({ load: loadReactions, toggle: member ? toggle : null }),
+    [loadReactions, toggle, member],
+  );
+  return (
+    <ActivityCard
+      load={load}
+      answer={member ? answer : null}
+      uploadPhoto={member ? uploadPhoto : null}
+      reactions={reactions}
+      copy={copy}
+      reactionCopy={reactionCopy}
+    />
+  );
 }
 
 /** The activity in the giver's preview: every answer, also before the reveal. */
 export function GiverActivity({
   doorId,
   copy,
+  reactionCopy,
 }: {
   readonly doorId: string;
   readonly copy: ActivityCopy;
+  readonly reactionCopy: ReactionCopy;
 }) {
   const { admin } = useServices();
   const load = useCallback(() => admin.doorActivity(doorId), [admin, doorId]);
-  const answer = useMemo(() => null, []);
-  return <ActivityCard load={load} answer={answer} copy={copy} />;
+  const loadReactions = useCallback(() => admin.doorReactions(doorId), [admin, doorId]);
+  const toggle = useCallback(
+    (answerId: string, emoji: ReactionEmoji) =>
+      admin.react(doorId, { commentId: null, answerId, emoji }),
+    [admin, doorId],
+  );
+  const reactions = useMemo(() => ({ load: loadReactions, toggle }), [loadReactions, toggle]);
+  return (
+    <ActivityCard
+      load={load}
+      answer={null}
+      uploadPhoto={null}
+      reactions={reactions}
+      copy={copy}
+      reactionCopy={reactionCopy}
+    />
+  );
 }

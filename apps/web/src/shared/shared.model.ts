@@ -74,6 +74,11 @@ export interface ActivityCopy {
   readonly majority: string;
   readonly updateApp: string;
   readonly failed: string;
+  readonly takePhoto: string;
+  readonly retake: string;
+  readonly yourPhoto: string;
+  readonly late: string;
+  readonly uploading: string;
 }
 
 export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
@@ -129,6 +134,11 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       majority: 'Flokken',
       updateApp: 'Oppdater appen for å se denne aktiviteten.',
       failed: 'Svaret ble ikke sendt. Prøv igjen.',
+      takePhoto: '📸 Ta bilde nå',
+      retake: 'Ta nytt',
+      yourPhoto: 'Ditt bilde. De andre ser det ved avsløringen.',
+      late: '⏰ for sent',
+      uploading: 'Laster opp …',
     },
     openLink: 'Åpne lenken',
     notifyTitle: 'Få beskjed når en luke åpner',
@@ -198,6 +208,11 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       majority: 'The herd',
       updateApp: 'Update the app to see this activity.',
       failed: 'The answer was not sent. Try again.',
+      takePhoto: '📸 Take a photo now',
+      retake: 'Retake',
+      yourPhoto: 'Your photo. The others see it at the reveal.',
+      late: '⏰ late',
+      uploading: 'Uploading …',
     },
     openLink: 'Open the link',
     notifyTitle: 'Know when a door opens',

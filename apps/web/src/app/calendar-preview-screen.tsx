@@ -188,7 +188,12 @@ export function CalendarPreviewScreen({
           }}
         >
           {shown.activity !== null && Date.parse(shown.opensAt) <= now && (
-            <GiverActivity key={`activity-${shown.id}`} doorId={shown.id} copy={copy.activity} />
+            <GiverActivity
+              key={`activity-${shown.id}`}
+              doorId={shown.id}
+              copy={copy.activity}
+              reactionCopy={copy}
+            />
           )}
           <GiverDoorComments
             key={shown.id}

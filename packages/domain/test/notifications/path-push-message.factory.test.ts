@@ -89,6 +89,21 @@ describe('PathPushMessageFactory', () => {
     expect(factory.reactionToComment(english, door, null, '😂').title).toBe(
       '😂 The giver reacted to your comment',
     );
+    expect(factory.reactionToPhoto(calendar, door, 'Ola', '🔥')).toEqual({
+      title: '🔥 Ola reagerte på bildet ditt',
+      body: 'Luke 4',
+      url: '/c/ida-30?door=4',
+      tag: `reacted-${door.id}`,
+    });
+    expect(factory.reactionToPhoto(calendar, door, null, '🔥').title).toBe(
+      '🔥 Giveren reagerte på bildet ditt',
+    );
+    expect(factory.reactionToPhoto(english, door, 'Ola', '🔥').title).toBe(
+      '🔥 Ola reacted to your photo',
+    );
+    expect(factory.reactionToPhoto(english, door, null, '🔥').title).toBe(
+      '🔥 The giver reacted to your photo',
+    );
     expect(factory.activityRevealed(calendar, door, { option: 'Pizza', count: 6 })).toEqual({
       title: '📣 Svarene på luke 4 er ute!',
       body: 'Flest valgte Pizza (6).',
