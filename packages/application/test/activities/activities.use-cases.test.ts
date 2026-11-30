@@ -3,6 +3,7 @@ import {
   KeyCalendarAccessAuthenticator,
   NotifyActivityRevealsUseCase,
   PushMemberNotifier,
+  ReaderTelephoneChainLoader,
   ViewActivityUseCase,
   ViewGiverActivityUseCase,
   VisibleOpenedDoorLocator,
@@ -14,13 +15,14 @@ import {
   ValidationError,
   WatchOnlyError,
 } from '@b-calendar/contracts';
-import type { ActivityRevealWriter, DoorActivitySettings } from '@b-calendar/contracts';
+import type { ActivityRevealWriter, DoorActivitySettings, DoorId } from '@b-calendar/contracts';
 import { T0, TestData, hoursAfter } from '@b-calendar/contracts/test-kit';
 import {
   ConstantTimeSecretMatcher,
   OpensAtRecipientDoorPresenter,
   PathPushMessageFactory,
   RevealingActivityPresenter,
+  RingTelephoneResolver,
   ShuffledPairMatcher,
   TallyActivityScorer,
   UrlDoorLinkClassifier,
@@ -56,7 +58,12 @@ async function setup(
   const push = new RecordingPushSender(outcomes);
   const messages = new PathPushMessageFactory();
   const matcher = new ShuffledPairMatcher();
-  const presenter = new RevealingActivityPresenter(matcher, new TallyActivityScorer());
+  const presenter = new RevealingActivityPresenter(
+    matcher,
+    new TallyActivityScorer(),
+    new RingTelephoneResolver(matcher),
+  );
+  const chains = new ReaderTelephoneChainLoader(doors, answers);
   const calendar = data.calendar();
   await calendars.create(calendar);
   const ida = data.member(calendar.id, { name: 'Ida' });
@@ -94,14 +101,15 @@ async function setup(
     idas: { slug: calendar.slug, accessKey: ida.key },
     olas: { slug: calendar.slug, accessKey: ola.key },
     followers: { slug: calendar.slug, accessKey: calendar.followerKey },
-    view: new ViewActivityUseCase(locator, members, answers, presenter, clock),
-    giver: new ViewGiverActivityUseCase(doors, members, answers, presenter, clock),
+    view: new ViewActivityUseCase(locator, members, answers, presenter, chains, clock),
+    giver: new ViewGiverActivityUseCase(doors, members, answers, presenter, chains, clock),
     answer: new AnswerActivityUseCase(
       locator,
       members,
       answers,
       answers,
       presenter,
+      chains,
       matcher,
       new PushMemberNotifier(subscriptions, subscriptions, push, logger),
       messages,
@@ -326,6 +334,77 @@ describe('a guess door', () => {
         ],
         points: [{ name: 'Ida', points: 1 }],
       },
+    });
+  });
+});
+
+describe('a telephone chain', () => {
+  it('wants a photo on the first door and a guess on the next, of what the one before made', async () => {
+    const { answer, view, idas, olas, data, calendar, doors } = await setup();
+    const telephone = (previousDoorId: DoorId | null) => ({
+      activity: {
+        kind: 'telephone' as const,
+        prompt: 'Bildetelefon',
+        words: ['Sol'],
+        previousDoorId,
+      },
+      revealAfterMinutes: 600,
+      image: null,
+    });
+    const first = data.door(calendar.id, {
+      number: 7,
+      opensAt: hoursAfter(T0, -2),
+      activity: telephone(null),
+    });
+    const second = data.door(calendar.id, {
+      number: 8,
+      opensAt: hoursAfter(T0, -1),
+      activity: telephone(first.id),
+    });
+    await doors.create(first);
+    await doors.create(second);
+
+    await expect(
+      answer.execute({ ...idas, number: 7, answer: { text: 'sol' } }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    await answer.execute({ ...olas, number: 7, answer: { mediaUrl: '/media/ola.jpg' } });
+    await answer.execute({ ...idas, number: 7, answer: { mediaUrl: '/media/ida.jpg' } });
+    await expect(
+      answer.execute({ ...idas, number: 8, answer: { mediaUrl: '/media/x.jpg' } }),
+    ).rejects.toBeInstanceOf(ValidationError);
+    const step = await answer.execute({ ...idas, number: 8, answer: { text: 'Sola' } });
+
+    expect(step.telephone).toMatchObject({
+      step: 1,
+      expects: 'text',
+      final: true,
+      previous: { mediaUrl: '/media/ola.jpg' },
+    });
+    await expect(view.execute({ ...idas, number: 7 })).resolves.toMatchObject({
+      telephone: { step: 0, word: 'Sol', final: false },
+    });
+  });
+
+  it('stops at a loop of doors that point at each other', async () => {
+    const { view, idas, data, calendar, doors } = await setup();
+    const aId = data.doorId();
+    const bId = data.doorId();
+    const make = (id: DoorId, number: number, previousDoorId: DoorId) =>
+      data.door(calendar.id, {
+        id,
+        number,
+        opensAt: hoursAfter(T0, -1),
+        activity: {
+          activity: { kind: 'telephone', prompt: 'Ring', words: [], previousDoorId },
+          revealAfterMinutes: 60,
+          image: null,
+        },
+      });
+    await doors.create(make(aId, 9, bId));
+    await doors.create(make(bId, 10, aId));
+
+    await expect(view.execute({ ...idas, number: 9 })).resolves.toMatchObject({
+      telephone: { step: 1, word: null },
     });
   });
 });

@@ -7,6 +7,7 @@ import type {
   ActivityView,
   ActivityViewer,
   DoorActivitySettings,
+  TelephoneView,
 } from './activities.model.js';
 
 /** Reads activity answers. */
@@ -46,6 +47,30 @@ export interface ActivityScorer {
   ): ActivityScore;
 }
 
+/** A telephone door's place in its chain: the chain's doors, first first, with their answers. */
+export interface TelephoneChainDoors {
+  readonly doors: readonly (Door & { readonly activity: DoorActivitySettings })[];
+  readonly answers: ReadonlyMap<DoorId, readonly ActivityAnswer[]>;
+}
+
+/** Finds a telephone door's chain: the doors before and after it, with their answers. */
+export interface TelephoneChainLoader {
+  /** @returns null for a door that is not a telephone door. */
+  load(
+    door: Door & { readonly activity: DoorActivitySettings },
+  ): Promise<TelephoneChainDoors | null>;
+}
+
+/** Works out a telephone door for one viewer: their step, word or input, and the chains. Pure. */
+export interface TelephoneResolver {
+  resolve(
+    current: DoorId,
+    chain: TelephoneChainDoors,
+    members: readonly Member[],
+    viewer: MemberId | null,
+  ): TelephoneView;
+}
+
 /** A door's activity as one viewer sees it, answers hidden until the reveal. Pure. */
 export interface ActivityPresenter {
   present(
@@ -54,5 +79,7 @@ export interface ActivityPresenter {
     members: readonly Member[],
     answers: readonly ActivityAnswer[],
     now: Date,
+    /** A telephone door's chain; null for other doors. */
+    chain?: TelephoneChainDoors | null,
   ): ActivityView;
 }

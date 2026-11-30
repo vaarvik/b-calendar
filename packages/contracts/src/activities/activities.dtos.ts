@@ -66,6 +66,32 @@ export const ActivityViewDtoSchema: z.ZodType<ActivityViewDto> = z.object({
       points: z.array(z.object({ name: z.string(), points: z.int() })),
     })
     .nullable(),
+  telephone: z
+    .object({
+      step: z.int(),
+      expects: z.enum(['photo', 'text']),
+      word: z.string().nullable(),
+      previous: z
+        .object({ text: z.string().nullable(), mediaUrl: z.string().nullable() })
+        .nullable(),
+      final: z.boolean(),
+      chains: z
+        .array(
+          z.object({
+            word: z.string(),
+            steps: z.array(
+              z.object({
+                name: z.string(),
+                text: z.string().nullable(),
+                mediaUrl: z.string().nullable(),
+              }),
+            ),
+          }),
+        )
+        .nullable(),
+    })
+    .nullable()
+    .default(null),
 });
 
 export type AnswerActivityRequestDto = ActivityAnswerInput;

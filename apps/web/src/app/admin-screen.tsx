@@ -746,6 +746,11 @@ function CalendarEditor({
               door={door}
               names={names}
               defaultOpenTime={calendar.defaultOpenTime}
+              telephoneDoors={doors
+                .filter(
+                  (other) => other.id !== door.id && other.activity?.activity.kind === 'telephone',
+                )
+                .map((other) => ({ id: other.id, number: other.number }))}
               groups={[...new Set(details.members.flatMap((member) => member.group ?? []))]}
               onSave={async (draft) => {
                 await admin.editDoor(door.id, draft);

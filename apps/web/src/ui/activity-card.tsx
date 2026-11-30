@@ -19,6 +19,7 @@ const ICONS: Readonly<Record<string, string>> = {
   pair: '💌',
   photo: '📸',
   guess: '🔍',
+  telephone: '📞',
 };
 
 /** The reactions on a door's photos, and how to toggle one (null when watching). */
@@ -241,43 +242,121 @@ export function ActivityCard({
           <p className="activity__note">{copy.nobody}</p>
         )}
 
-      {view.kind === 'photo' && canAnswer && uploadPhoto !== null && (
-        <label className={`button activity__camera${busy || uploading ? ' button--busy' : ''}`}>
-          {uploading ? copy.uploading : view.mine === null ? copy.takePhoto : copy.retake}
-          <input
-            type="file"
-            accept="image/*"
-            capture="user"
-            hidden
-            disabled={busy || uploading}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = '';
-              if (file === undefined) {
-                return;
-              }
-              setUploading(true);
-              setError(null);
-              uploadPhoto(file)
-                .then((mediaUrl) => {
-                  send({ mediaUrl });
-                })
-                .catch(() => {
-                  setError(copy.failed);
-                })
-                .finally(() => {
-                  setUploading(false);
-                });
-            }}
-          />
-        </label>
+      {view.kind === 'telephone' && view.telephone !== null && (
+        <div className="activity__telephone">
+          <p className="activity__role">{copy.telephoneStep(view.telephone.step + 1)}</p>
+          {view.telephone.word !== null && (
+            <p className="activity__word">
+              {copy.secretWord} <strong>{view.telephone.word}</strong>
+            </p>
+          )}
+          {view.telephone.previous?.mediaUrl != null && (
+            <figure className="activity__mine">
+              <img src={view.telephone.previous.mediaUrl} alt="" />
+              <figcaption>{copy.whatIsThis}</figcaption>
+            </figure>
+          )}
+          {view.telephone.previous?.text != null && (
+            <p className="activity__word">
+              {copy.photographThis} <strong>«{view.telephone.previous.text}»</strong>
+            </p>
+          )}
+          {view.telephone.step > 0 && view.telephone.previous === null && canAnswer && (
+            <p className="activity__hint">{copy.nothingBefore}</p>
+          )}
+          {view.telephone.expects === 'text' && canAnswer && (
+            <form
+              className="activity__guess"
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (text.trim() !== '') {
+                  send({ text: text.trim() });
+                }
+              }}
+            >
+              <input
+                className="activity__guess-input"
+                value={text}
+                maxLength={120}
+                placeholder={copy.yourGuess}
+                onChange={(event) => {
+                  setText(event.target.value);
+                }}
+              />
+              <button className="button" type="submit" disabled={busy || text.trim() === ''}>
+                {copy.send}
+              </button>
+            </form>
+          )}
+          {view.mine?.text != null && view.telephone.expects === 'text' && (
+            <p className="activity__hint">{copy.guessed(view.mine.text)}</p>
+          )}
+          {view.telephone.chains !== null && (
+            <div className="activity__chains">
+              <p className="activity__answer">{copy.chainsTitle}</p>
+              {view.telephone.chains.map((chain, index) => (
+                <ol
+                  key={index}
+                  className="activity__chain"
+                  style={{ '--delay': `${String(index * 400)}ms` } as React.CSSProperties}
+                >
+                  <li className="activity__link activity__link--word">🤫 {chain.word}</li>
+                  {chain.steps.map((link, at) => (
+                    <li key={at} className="activity__link">
+                      <span className="activity__from">{link.name}</span>
+                      {link.mediaUrl !== null && <img src={link.mediaUrl} alt="" loading="lazy" />}
+                      {link.text !== null && <strong>«{link.text}»</strong>}
+                      {link.mediaUrl === null && link.text === null && <span>…</span>}
+                    </li>
+                  ))}
+                </ol>
+              ))}
+            </div>
+          )}
+        </div>
       )}
-      {view.kind === 'photo' && results === null && view.mine?.mediaUrl != null && (
-        <figure className="activity__mine">
-          <img src={view.mine.mediaUrl} alt="" />
-          <figcaption>{copy.yourPhoto}</figcaption>
-        </figure>
-      )}
+
+      {(view.kind === 'photo' || view.telephone?.expects === 'photo') &&
+        canAnswer &&
+        uploadPhoto !== null && (
+          <label className={`button activity__camera${busy || uploading ? ' button--busy' : ''}`}>
+            {uploading ? copy.uploading : view.mine === null ? copy.takePhoto : copy.retake}
+            <input
+              type="file"
+              accept="image/*"
+              capture="user"
+              hidden
+              disabled={busy || uploading}
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                event.target.value = '';
+                if (file === undefined) {
+                  return;
+                }
+                setUploading(true);
+                setError(null);
+                uploadPhoto(file)
+                  .then((mediaUrl) => {
+                    send({ mediaUrl });
+                  })
+                  .catch(() => {
+                    setError(copy.failed);
+                  })
+                  .finally(() => {
+                    setUploading(false);
+                  });
+              }}
+            />
+          </label>
+        )}
+      {(view.kind === 'photo' || view.kind === 'telephone') &&
+        results === null &&
+        view.mine?.mediaUrl != null && (
+          <figure className="activity__mine">
+            <img src={view.mine.mediaUrl} alt="" />
+            <figcaption>{copy.yourPhoto}</figcaption>
+          </figure>
+        )}
       {view.kind === 'photo' && results === null && (
         <div className="activity__hidden" aria-hidden="true">
           {Array.from(

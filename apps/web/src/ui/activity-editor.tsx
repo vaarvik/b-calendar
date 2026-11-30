@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import type { DoorActivitySettings } from '@b-calendar/contracts';
+import type { DoorActivitySettings, DoorId } from '@b-calendar/contracts';
 
 /** What she picks first: no activity, or one of the kinds. */
-type Choice = 'none' | 'poll' | 'herd' | 'quiz' | 'team' | 'pair' | 'santa' | 'photo' | 'guess';
+type Choice =
+  'none' | 'poll' | 'herd' | 'quiz' | 'team' | 'pair' | 'santa' | 'photo' | 'guess' | 'telephone';
 
 const KINDS: readonly { readonly value: Choice; readonly label: string; readonly hint: string }[] =
   [
@@ -33,6 +34,11 @@ const KINDS: readonly { readonly value: Choice; readonly label: string; readonly
       hint: 'Alle skriver svaret sitt: emoji-gåte, uskarpt bilde, zoomet inn … Små skrivefeil i store/små bokstaver og aksenter teller ikke.',
     },
     {
+      value: 'telephone',
+      label: '📞 Bildetelefon',
+      hint: 'Over flere luker: alle får et hemmelig ord og tar bilde av det, neste luke gjetter de ordet fra bildet til personen før seg, så bilde av gjettet … Den siste luken viser hele kjedene.',
+    },
+    {
       value: 'photo',
       label: '📸 BeReal',
       hint: 'Alle tar et bilde når luken åpner (bruk 🎲 tilfeldig tid). Bildene vises samtidig ved avsløringen.',
@@ -57,7 +63,7 @@ function choiceOf(settings: DoorActivitySettings | null): Choice {
   if (activity.kind === 'pair') {
     return activity.anonymous && activity.public ? 'santa' : 'pair';
   }
-  if (activity.kind === 'photo' || activity.kind === 'guess') {
+  if (activity.kind === 'photo' || activity.kind === 'guess' || activity.kind === 'telephone') {
     return activity.kind;
   }
   if (activity.answerGroup !== null) {
@@ -91,6 +97,8 @@ interface ActivityEditorProps {
   readonly groups: readonly string[];
   /** Uploads the riddle photo; its `/media/…` URL. */
   readonly onUpload: (file: File) => Promise<string>;
+  /** The calendar's other telephone doors, for "continues from". */
+  readonly telephoneDoors: readonly { readonly id: string; readonly number: number }[];
 }
 
 /** The activity behind a door: what kind, the question, the options and when answers come out. */
@@ -100,6 +108,7 @@ export function ActivityEditor({
   openTime,
   groups,
   onUpload,
+  telephoneDoors,
 }: ActivityEditorProps) {
   const [uploading, setUploading] = useState(false);
   const choice = choiceOf(value);
@@ -132,34 +141,45 @@ export function ActivityEditor({
               ? { kind: 'photo', prompt, onTimeMinutes: 10 }
               : next === 'guess'
                 ? { kind: 'guess', prompt, answer: '', alsoAccepted: [] }
-                : {
-                    kind: 'choice',
-                    prompt,
-                    options,
-                    optionsFromMembers:
-                      value?.activity.kind === 'choice' ? value.activity.optionsFromMembers : false,
-                    scoring:
-                      next === 'herd' || next === 'team'
-                        ? 'majority'
-                        : next === 'quiz'
-                          ? 'correct'
-                          : 'none',
-                    correct: value?.activity.kind === 'choice' ? value.activity.correct : null,
-                    answerGroup:
-                      next === 'team'
-                        ? ((value?.activity.kind === 'choice'
-                            ? value.activity.answerGroup
-                            : null) ??
-                          groups[0] ??
-                          'Jenter')
-                        : null,
-                    guessGroup:
-                      next === 'team'
-                        ? ((value?.activity.kind === 'choice' ? value.activity.guessGroup : null) ??
-                          groups[1] ??
-                          'Gutter')
-                        : null,
-                  },
+                : next === 'telephone'
+                  ? {
+                      kind: 'telephone',
+                      prompt: prompt === '' ? 'Bildetelefon 📞' : prompt,
+                      words: [],
+                      previousDoorId: (telephoneDoors.at(-1)?.id ?? null) as DoorId | null,
+                    }
+                  : {
+                      kind: 'choice',
+                      prompt,
+                      options,
+                      optionsFromMembers:
+                        value?.activity.kind === 'choice'
+                          ? value.activity.optionsFromMembers
+                          : false,
+                      scoring:
+                        next === 'herd' || next === 'team'
+                          ? 'majority'
+                          : next === 'quiz'
+                            ? 'correct'
+                            : 'none',
+                      correct: value?.activity.kind === 'choice' ? value.activity.correct : null,
+                      answerGroup:
+                        next === 'team'
+                          ? ((value?.activity.kind === 'choice'
+                              ? value.activity.answerGroup
+                              : null) ??
+                            groups[0] ??
+                            'Jenter')
+                          : null,
+                      guessGroup:
+                        next === 'team'
+                          ? ((value?.activity.kind === 'choice'
+                              ? value.activity.guessGroup
+                              : null) ??
+                            groups[1] ??
+                            'Gutter')
+                          : null,
+                    },
     });
   };
 
@@ -373,6 +393,42 @@ export function ActivityEditor({
               }}
             />
           </label>
+        </>
+      )}
+
+      {activity.kind === 'telephone' && (
+        <>
+          <label className="field">
+            Fortsetter fra
+            <select
+              value={activity.previousDoorId ?? ''}
+              onChange={(e) => {
+                set({
+                  previousDoorId: e.target.value === '' ? null : (e.target.value as DoorId),
+                });
+              }}
+            >
+              <option value="">Ingen – dette er første luke</option>
+              {telephoneDoors.map((door) => (
+                <option key={door.id} value={door.id}>
+                  Luke {door.number}
+                </option>
+              ))}
+            </select>
+          </label>
+          {activity.previousDoorId === null && (
+            <label className="field">
+              Hemmelige ord (ett per linje, deles ut etter tur)
+              <textarea
+                value={activity.words.join('\n')}
+                rows={4}
+                placeholder={'Snømann\nJuletre\nPepperkake'}
+                onChange={(e) => {
+                  set({ words: e.target.value.split('\n') });
+                }}
+              />
+            </label>
+          )}
         </>
       )}
 

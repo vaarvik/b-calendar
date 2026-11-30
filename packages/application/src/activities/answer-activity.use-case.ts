@@ -6,6 +6,7 @@ import {
   WatchOnlyError,
 } from '@b-calendar/contracts';
 import type {
+  TelephoneChainLoader,
   ActivityAnswerReader,
   ActivityAnswerWriter,
   ActivityPresenter,
@@ -29,6 +30,7 @@ export class AnswerActivityUseCase implements AnswerActivity {
     private readonly answerReader: ActivityAnswerReader,
     private readonly answerWriter: ActivityAnswerWriter,
     private readonly presenter: ActivityPresenter,
+    private readonly chains: TelephoneChainLoader,
     private readonly matcher: PairMatcher,
     private readonly notifier: MemberNotifier,
     private readonly messages: PushMessageFactory,
@@ -50,11 +52,12 @@ export class AnswerActivityUseCase implements AnswerActivity {
     const now = this.clock.now();
     const activityDoor = { ...door, activity };
     const me = { kind: 'member', memberId: viewer.member.id } as const;
-    const [members, answers] = await Promise.all([
+    const [members, answers, chain] = await Promise.all([
       this.members.listByCalendar(door.calendarId),
       this.answerReader.listByDoor(door.id),
+      this.chains.load(activityDoor),
     ]);
-    const before = this.presenter.present(activityDoor, me, members, answers, now);
+    const before = this.presenter.present(activityDoor, me, members, answers, now, chain);
     if (!before.canAnswer) {
       throw new ActivityClosedError(
         before.revealed ? 'The answers are out.' : 'This activity does not ask you.',
@@ -71,6 +74,14 @@ export class AnswerActivityUseCase implements AnswerActivity {
         ]);
       }
       choice = picked;
+    } else if (before.telephone?.expects === 'photo' && answer.mediaUrl === undefined) {
+      throw new ValidationError('Take a photo.', [
+        { path: ['mediaUrl'], message: 'Take a photo.' },
+      ]);
+    } else if (before.telephone?.expects === 'text' && answer.text === undefined) {
+      throw new ValidationError('Write your guess.', [
+        { path: ['text'], message: 'Write your guess.' },
+      ]);
     } else if (activity.activity.kind === 'guess' && answer.text === undefined) {
       throw new ValidationError('Write your guess.', [
         { path: ['text'], message: 'Write your guess.' },
@@ -113,6 +124,7 @@ export class AnswerActivityUseCase implements AnswerActivity {
       members,
       await this.answerReader.listByDoor(door.id),
       now,
+      await this.chains.load(activityDoor),
     );
   }
 }

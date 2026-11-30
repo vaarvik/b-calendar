@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { GifUrlSchema } from '../gifs/gifs.model.js';
+import { DoorIdSchema } from '../shared/shared.model.js';
 import type { ActivityAnswerId, DoorId, MemberId } from '../shared/shared.model.js';
 
 /** A choice everyone answers: a poll, follow the herd, a team vote, a quiz. */
@@ -49,7 +50,22 @@ export interface GuessActivity {
   readonly alsoAccepted: readonly string[];
 }
 
-export type DoorActivity = ChoiceActivity | PairActivity | PhotoActivity | GuessActivity;
+/**
+ * Photo telephone, over several doors: each member starts a chain with a secret word and takes a
+ * photo of it; on the next door they get the photo from the one before them in a ring and guess
+ * the word; then photograph that guess, and so on. The last door's reveal shows every chain.
+ */
+export interface TelephoneActivity {
+  readonly kind: 'telephone';
+  readonly prompt: string;
+  /** The secret words the chains start with (first door only); handed out in turn. */
+  readonly words: readonly string[];
+  /** The door before this one in the chain; null on the first. */
+  readonly previousDoorId: DoorId | null;
+}
+
+export type DoorActivity =
+  ChoiceActivity | PairActivity | PhotoActivity | GuessActivity | TelephoneActivity;
 
 /** How a riddle photo hides until the reveal: blurred, or zoomed in on one spot. */
 export const RIDDLE_EFFECTS = ['none', 'blur', 'zoom'] as const;
@@ -101,6 +117,12 @@ export const DoorActivitySettingsSchema: z.ZodType<DoorActivitySettings> = z.obj
         .min(1)
         .max(24 * 60)
         .default(10),
+    }),
+    z.object({
+      kind: z.literal('telephone'),
+      prompt,
+      words: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
+      previousDoorId: DoorIdSchema.nullable().default(null),
     }),
     z.object({
       kind: z.literal('guess'),
@@ -208,6 +230,35 @@ export interface ActivityResults {
   readonly points: readonly ActivityPoints[];
 }
 
+/** One step of a telephone chain: who did it, and the photo or the guess. */
+export interface TelephoneStep {
+  readonly name: string;
+  readonly text: string | null;
+  readonly mediaUrl: string | null;
+}
+
+/** One telephone chain, from its word to where it ended up. */
+export interface TelephoneChain {
+  readonly word: string;
+  readonly steps: readonly TelephoneStep[];
+}
+
+/** A telephone door as one viewer sees it. */
+export interface TelephoneView {
+  /** 0 on the chain's first door. */
+  readonly step: number;
+  /** Even steps take a photo, odd ones a guess. */
+  readonly expects: 'photo' | 'text';
+  /** The secret word to photograph, on the first door. */
+  readonly word: string | null;
+  /** What the one before this viewer made on the door before: a photo to guess, or a guess. */
+  readonly previous: { readonly text: string | null; readonly mediaUrl: string | null } | null;
+  /** Whether this is the chain's last door, whose reveal shows the chains. */
+  readonly final: boolean;
+  /** Every chain; only on the last door once revealed, or for the giver. */
+  readonly chains: readonly TelephoneChain[] | null;
+}
+
 /** A door's activity as one viewer sees it. Answers stay hidden until `revealAt`. */
 export interface ActivityView {
   readonly kind: ActivityKind;
@@ -236,6 +287,8 @@ export interface ActivityView {
   readonly pairedWith: string | null;
   readonly received: readonly PairMessage[];
   readonly results: ActivityResults | null;
+  /** On a telephone door; null on others. */
+  readonly telephone: TelephoneView | null;
 }
 
 /** Who looks at an activity: a member, the giver (sees every answer), or the follower link. */

@@ -48,3 +48,4 @@ export * from './comments/remove-own-door-comment.use-case.js';
 export * from './media/upload-member-photo.use-case.js';
 export * from './gifs/search-gifs.use-case.js';
 export * from './gifs/search-giver-gifs.use-case.js';
+export * from './activities/reader-telephone-chain.loader.js';

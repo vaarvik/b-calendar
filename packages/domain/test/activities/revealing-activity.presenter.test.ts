@@ -1,7 +1,14 @@
-import type { DoorActivitySettings, Member } from '@b-calendar/contracts';
+import type {
+  ActivityAnswer,
+  DoorActivitySettings,
+  DoorId,
+  Member,
+  MemberId,
+} from '@b-calendar/contracts';
 import { T0, TestData, hoursAfter } from '@b-calendar/contracts/test-kit';
 import {
   RevealingActivityPresenter,
+  RingTelephoneResolver,
   ShuffledPairMatcher,
   TallyActivityScorer,
 } from '@b-calendar/domain';
@@ -9,7 +16,11 @@ import { describe, expect, it } from 'vitest';
 
 describe('RevealingActivityPresenter', () => {
   const matcher = new ShuffledPairMatcher();
-  const presenter = new RevealingActivityPresenter(matcher, new TallyActivityScorer());
+  const presenter = new RevealingActivityPresenter(
+    matcher,
+    new TallyActivityScorer(),
+    new RingTelephoneResolver(matcher),
+  );
   const data = new TestData();
   const calendarId = data.calendarId();
   const ida = data.member(calendarId, { name: 'Ida', group: 'Jenter' });
@@ -58,6 +69,7 @@ describe('RevealingActivityPresenter', () => {
         pairedWith: null,
         received: [],
         results: null,
+        telephone: null,
       });
     });
 
@@ -314,6 +326,114 @@ describe('RevealingActivityPresenter', () => {
         ['Ida', '/media/a.jpg', false],
         ['Ola', '/media/b.jpg', true],
       ]);
+    });
+  });
+
+  describe('a telephone chain', () => {
+    const step = (number: number, previousDoorId: DoorId | null) =>
+      door({
+        activity: {
+          kind: 'telephone',
+          prompt: 'Bildetelefon',
+          words: ['Sol', 'Snø', 'Hund'],
+          previousDoorId,
+        },
+        revealAfterMinutes: 120,
+        image: null,
+      });
+    const first = step(1, null);
+    const second = { ...step(2, first.id), opensAt: hoursAfter(T0, 24) };
+    const third = { ...step(3, second.id), opensAt: hoursAfter(T0, 48) };
+    const ring = matcher.match(first.id, members);
+    const previousOf = (id: MemberId) => [...ring].find(([, to]) => to === id)?.[0];
+    const photos = members.map((member) =>
+      data.answer(first.id, member.id, { mediaUrl: `/media/${member.name}.jpg` }),
+    );
+    const guesses = members.map((member) =>
+      data.answer(second.id, member.id, { text: `Gjett fra ${member.name}` }),
+    );
+    const chain = {
+      doors: [first, second, third],
+      answers: new Map<DoorId, readonly ActivityAnswer[]>([
+        [first.id, photos],
+        [second.id, guesses],
+        [third.id, []],
+      ]),
+    };
+
+    it('gives each member their word first, then what the one before them made', () => {
+      const atFirst = presenter.present(
+        first,
+        { kind: 'member', memberId: ida.id },
+        members,
+        [],
+        before,
+        chain,
+      );
+      const atSecond = presenter.present(
+        second,
+        { kind: 'member', memberId: ida.id },
+        members,
+        guesses,
+        hoursAfter(T0, 25),
+        chain,
+      );
+
+      expect(atFirst.telephone).toEqual({
+        step: 0,
+        expects: 'photo',
+        word: 'Sol',
+        previous: null,
+        final: false,
+        chains: null,
+      });
+      expect(atFirst).toMatchObject({
+        canAnswer: true,
+        expected: 3,
+        results: null,
+        pairedWith: null,
+      });
+      const before_ = members.find((member) => member.id === previousOf(ida.id));
+      expect(atSecond.telephone).toMatchObject({
+        step: 1,
+        expects: 'text',
+        word: null,
+        previous: { text: null, mediaUrl: `/media/${String(before_?.name)}.jpg` },
+      });
+    });
+
+    it('shows every chain on the last door once revealed, and to the giver all along', () => {
+      const early = presenter.present(
+        third,
+        { kind: 'follower' },
+        members,
+        [],
+        hoursAfter(T0, 49),
+        chain,
+      );
+      const late = presenter.present(
+        third,
+        { kind: 'follower' },
+        members,
+        [],
+        hoursAfter(T0, 51),
+        chain,
+      );
+      const giver = presenter.present(first, { kind: 'giver' }, members, photos, before, chain);
+
+      expect(early.telephone?.chains).toBeNull();
+      expect(late.telephone).toMatchObject({ final: true, expects: 'photo' });
+      expect(late.telephone?.chains).toHaveLength(3);
+      const idas = late.telephone?.chains?.find((one) => one.word === 'Sol');
+      expect(idas?.steps[0]).toEqual({ name: 'Ida', text: null, mediaUrl: '/media/Ida.jpg' });
+      expect(idas?.steps[1]?.name).toBe(
+        members.find((member) => member.id === ring.get(ida.id))?.name,
+      );
+      expect(idas?.steps[2]).toMatchObject({ text: null, mediaUrl: null });
+      expect(giver.telephone?.chains).toHaveLength(3);
+      expect(
+        presenter.present(first, { kind: 'giver' }, members, photos, before).telephone,
+      ).toBeNull();
     });
   });
 });

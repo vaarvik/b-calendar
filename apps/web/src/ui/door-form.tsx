@@ -61,6 +61,8 @@ interface DoorFormProps {
   readonly defaultOpenTime: string;
   /** The groups the members are in, for team votes. */
   readonly groups: readonly string[];
+  /** The calendar's other telephone doors, for "continues from". */
+  readonly telephoneDoors: readonly { readonly id: string; readonly number: number }[];
   /** Saves the draft door; called by itself while she types. */
   readonly onSave: (draft: DoorDraftDto) => Promise<void>;
   readonly onRemove: () => Promise<void>;
@@ -76,6 +78,7 @@ export function DoorForm({
   names,
   defaultOpenTime,
   groups,
+  telephoneDoors,
   onSave,
   onRemove,
   onUpload,
@@ -155,14 +158,21 @@ export function DoorForm({
                       .map((option) => option.trim())
                       .filter((option) => option !== ''),
                   }
-                : activity.activity.kind === 'guess'
+                : activity.activity.kind === 'telephone'
                   ? {
                       ...activity.activity,
-                      alsoAccepted: activity.activity.alsoAccepted
-                        .map((text) => text.trim())
-                        .filter((text) => text !== ''),
+                      words: activity.activity.words
+                        .map((word) => word.trim())
+                        .filter((word) => word !== ''),
                     }
-                  : activity.activity,
+                  : activity.activity.kind === 'guess'
+                    ? {
+                        ...activity.activity,
+                        alsoAccepted: activity.activity.alsoAccepted
+                          .map((text) => text.trim())
+                          .filter((text) => text !== ''),
+                      }
+                    : activity.activity,
           },
   });
 
@@ -640,6 +650,7 @@ export function DoorForm({
           onChange={setActivity}
           openTime={ownTime ? openTime : defaultOpenTime}
           groups={groups}
+          telephoneDoors={telephoneDoors}
           onUpload={async (file) => (await onUpload(file)).url}
         />
       </fieldset>

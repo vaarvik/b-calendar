@@ -49,6 +49,7 @@ import {
   UploadMemberPhotoUseCase,
   SearchGifsUseCase,
   SearchGiverGifsUseCase,
+  ReaderTelephoneChainLoader,
 } from '@b-calendar/application';
 import type {
   AccountLimits,
@@ -101,6 +102,7 @@ import {
   RevealingActivityPresenter,
   ShuffledPairMatcher,
   TallyActivityScorer,
+  RingTelephoneResolver,
 } from '@b-calendar/domain';
 import {
   InMemoryAccountRepository,
@@ -474,7 +476,12 @@ export class CompositionRoot {
     const summarizer = new GroupingReactionSummarizer();
     const memberNotifier = new PushMemberNotifier(subscriptions, subscriptions, push, logger);
     const pairs = new ShuffledPairMatcher();
-    const activityPresenter = new RevealingActivityPresenter(pairs, new TallyActivityScorer());
+    const activityPresenter = new RevealingActivityPresenter(
+      pairs,
+      new TallyActivityScorer(),
+      new RingTelephoneResolver(pairs),
+    );
+    const telephoneChains = new ReaderTelephoneChainLoader(doors, answers);
     const notifyActivityReveals = new NotifyActivityRevealsUseCase(
       doors,
       answers,
@@ -660,6 +667,7 @@ export class CompositionRoot {
               members,
               answers,
               activityPresenter,
+              telephoneChains,
               clock,
             ),
             answerActivity: new AnswerActivityUseCase(
@@ -668,6 +676,7 @@ export class CompositionRoot {
               answers,
               answers,
               activityPresenter,
+              telephoneChains,
               pairs,
               memberNotifier,
               messages,
@@ -680,6 +689,7 @@ export class CompositionRoot {
               members,
               answers,
               activityPresenter,
+              telephoneChains,
               clock,
             ),
           },

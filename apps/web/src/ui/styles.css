@@ -2757,3 +2757,62 @@ button {
   max-width: min(220px, 100%);
   border-radius: 10px;
 }
+
+/* Photo telephone: one's step, and at the end every chain from word to the last guess. */
+.activity__telephone {
+  display: grid;
+  gap: 10px;
+}
+
+.activity__word {
+  margin: 0;
+}
+
+.activity__chains {
+  display: grid;
+  gap: 12px;
+}
+
+.activity__chain {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 4px 0 8px;
+  overflow-x: auto;
+  list-style: none;
+  animation: activity-letter 0.5s ease-out var(--delay) both;
+}
+
+.activity__link {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  gap: 4px;
+  align-content: start;
+  width: 130px;
+  padding: 8px;
+  border-radius: 12px;
+  background: var(--surface-strong);
+}
+
+.activity__link + .activity__link::before {
+  content: '→';
+  position: absolute;
+  top: 50%;
+  left: -8px;
+  transform: translate(-50%, -50%);
+  color: var(--muted);
+}
+
+.activity__link--word {
+  align-content: center;
+  background: color-mix(in srgb, var(--accent) 25%, transparent);
+  font-weight: 700;
+}
+
+.activity__link img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 8px;
+}

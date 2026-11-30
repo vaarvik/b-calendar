@@ -1,5 +1,6 @@
 import { NotFoundError } from '@b-calendar/contracts';
 import type {
+  TelephoneChainLoader,
   ActivityAnswerReader,
   ActivityPresenter,
   ActivityView,
@@ -16,6 +17,7 @@ export class ViewActivityUseCase implements ViewActivity {
     private readonly members: MemberReader,
     private readonly answers: ActivityAnswerReader,
     private readonly presenter: ActivityPresenter,
+    private readonly chains: TelephoneChainLoader,
     private readonly clock: Clock,
   ) {}
 
@@ -25,9 +27,10 @@ export class ViewActivityUseCase implements ViewActivity {
     if (activity === null) {
       throw new NotFoundError('Activity', String(input.number));
     }
-    const [members, answers] = await Promise.all([
+    const [members, answers, chain] = await Promise.all([
       this.members.listByCalendar(door.calendarId),
       this.answers.listByDoor(door.id),
+      this.chains.load({ ...door, activity }),
     ]);
     return this.presenter.present(
       { ...door, activity },
@@ -37,6 +40,7 @@ export class ViewActivityUseCase implements ViewActivity {
       members,
       answers,
       this.clock.now(),
+      chain,
     );
   }
 }

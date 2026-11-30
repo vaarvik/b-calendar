@@ -88,6 +88,12 @@ export interface ActivityCopy {
   readonly searchGifs: string;
   readonly noGifs: string;
   readonly close: string;
+  readonly telephoneStep: (step: number) => string;
+  readonly secretWord: string;
+  readonly whatIsThis: string;
+  readonly photographThis: string;
+  readonly nothingBefore: string;
+  readonly chainsTitle: string;
 }
 
 export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
@@ -157,6 +163,12 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       searchGifs: 'Søk etter GIF …',
       noGifs: 'Ingen GIF-er funnet.',
       close: 'Lukk',
+      telephoneStep: (step) => `Steg ${String(step)} i bildetelefonen`,
+      secretWord: 'Ditt hemmelige ord – ta et bilde av det, uten å vise ordet:',
+      whatIsThis: 'Hva er dette? Skriv hva du tror.',
+      photographThis: 'Ta et bilde av:',
+      nothingBefore: 'Personen før deg rakk det ikke – finn på noe selv!',
+      chainsTitle: '📞 Slik gikk det:',
     },
     openLink: 'Åpne lenken',
     notifyTitle: 'Få beskjed når en luke åpner',
@@ -240,6 +252,12 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       searchGifs: 'Search GIFs …',
       noGifs: 'No GIFs found.',
       close: 'Close',
+      telephoneStep: (step) => `Step ${String(step)} of the photo telephone`,
+      secretWord: 'Your secret word – take a photo of it, without showing the word:',
+      whatIsThis: 'What is this? Write what you think.',
+      photographThis: 'Take a photo of:',
+      nothingBefore: 'The one before you did not make it – make something up!',
+      chainsTitle: '📞 How it went:',
     },
     openLink: 'Open the link',
     notifyTitle: 'Know when a door opens',

@@ -1,5 +1,9 @@
 import type {
   ActivityAnswer,
+  DoorId,
+  TelephoneChainDoors,
+  TelephoneResolver,
+  TelephoneView,
   ActivityPresenter,
   ActivityResults,
   ActivityScorer,
@@ -24,6 +28,7 @@ export class RevealingActivityPresenter implements ActivityPresenter {
   public constructor(
     private readonly matcher: PairMatcher,
     private readonly scorer: ActivityScorer,
+    private readonly telephones: TelephoneResolver,
   ) {}
 
   public present(
@@ -32,16 +37,21 @@ export class RevealingActivityPresenter implements ActivityPresenter {
     members: readonly Member[],
     answers: readonly ActivityAnswer[],
     now: Date,
+    chain: TelephoneChainDoors | null = null,
   ): ActivityView {
     const { activity, revealAfterMinutes } = door.activity;
     const revealAt = new Date(door.opensAt.getTime() + revealAfterMinutes * 60_000);
     const revealed = now.getTime() >= revealAt.getTime();
     const names = new Map(members.map((member) => [member.id as string, member.name]));
     const known = answers.filter((answer) => names.has(answer.memberId));
+    // A telephone's ring is drawn from its chain's first door, the same on every step.
+    const ringDoor = activity.kind === 'telephone' ? chain?.doors[0]?.id : door.id;
     const pairs: ReadonlyMap<MemberId, MemberId> =
-      activity.kind === 'pair' ? this.matcher.match(door.id, members) : new Map();
+      (activity.kind === 'pair' || activity.kind === 'telephone') && ringDoor !== undefined
+        ? this.matcher.match(ringDoor, members)
+        : new Map();
     const role = (member: Member): 'answer' | 'guess' | 'all' | null => {
-      if (activity.kind === 'pair') {
+      if (activity.kind === 'pair' || activity.kind === 'telephone') {
         return pairs.has(member.id) ? 'all' : null;
       }
       if (activity.kind !== 'choice' || activity.answerGroup === null) {
@@ -93,15 +103,22 @@ export class RevealingActivityPresenter implements ActivityPresenter {
           : { choice: mine.choice, text: mine.text, mediaUrl: mine.mediaUrl },
       answered: known.filter((answer) => eligibleIds.has(answer.memberId)).length,
       expected: eligible.length,
-      pairedWith: me === undefined || !pairs.has(me.id) ? null : this.name(names, pairs.get(me.id)),
+      pairedWith:
+        activity.kind !== 'pair' || me === undefined || !pairs.has(me.id)
+          ? null
+          : this.name(names, pairs.get(me.id)),
       received:
-        me === undefined
+        activity.kind !== 'pair' || me === undefined
           ? []
           : known
               .filter((answer) => pairs.get(answer.memberId) === me.id)
               .map((answer) => message(answer, revealed)),
+      telephone:
+        activity.kind !== 'telephone' || chain === null
+          ? null
+          : this.telephone(door.id, chain, members, me?.id ?? null, revealed, viewer),
       results:
-        revealed || viewer.kind === 'giver'
+        activity.kind !== 'telephone' && (revealed || viewer.kind === 'giver')
           ? this.results(door.activity, door.opensAt, members, known, names, (answer) =>
               message(answer, true),
             )
@@ -154,6 +171,22 @@ export class RevealingActivityPresenter implements ActivityPresenter {
       points: answers
         .filter((answer) => score.right.get(answer.memberId) === true)
         .map((answer) => ({ name: this.name(names, answer.memberId), points: 1 })),
+    };
+  }
+
+  /** The chains only show on the last door, once revealed; the giver sees them all along. */
+  private telephone(
+    current: DoorId,
+    chain: TelephoneChainDoors,
+    members: readonly Member[],
+    memberId: MemberId | null,
+    revealed: boolean,
+    viewer: ActivityViewer,
+  ): TelephoneView {
+    const view = this.telephones.resolve(current, chain, members, memberId);
+    return {
+      ...view,
+      chains: viewer.kind === 'giver' || (view.final && revealed) ? view.chains : null,
     };
   }
 
