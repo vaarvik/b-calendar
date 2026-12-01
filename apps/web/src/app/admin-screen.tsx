@@ -5,13 +5,15 @@ import type {
   CalendarDetailsResponseDto,
   CalendarDto,
   CalendarSettings,
+  DoorPreviewDto,
   OpenDoorContentDto,
 } from '@b-calendar/contracts';
 import type { DoorDraftDto } from '../admin/admin.ports';
 import { ApiError } from '../shared/shared.model';
 import { RECIPIENT_COPY } from '../shared/shared.model';
 import { DoorStudio } from '../ui/door-studio';
-import { activityFor, exampleOf, KindPicker, pickRandom } from '../ui/kind-picker';
+import { activityFor, exampleOf, KindPicker, kindOf, pickRandom } from '../ui/kind-picker';
+import { DOOR_KIND_INFO } from '../admin/admin.model';
 import type { DoorKind } from '../admin/admin.model';
 import { DoorSheet } from '../ui/door-sheet';
 import { MembersSection } from '../ui/members-section';
@@ -460,6 +462,20 @@ function mediaTypeOf(file: File): string {
   return TYPES_BY_EXTENSION[extension] ?? 'application/octet-stream';
 }
 
+/** A door as the admin saved it, to save again with a change. */
+function draftOf(door: DoorPreviewDto): DoorDraftDto {
+  return {
+    opensOn: door.opensOn,
+    openTime: door.openTime,
+    featured: door.featured,
+    hidden: door.hidden,
+    content: door.content,
+    notification: door.notification,
+    activity: door.activity,
+    maker: door.maker,
+  };
+}
+
 const PUBLISHED_AT = new Intl.DateTimeFormat('nb-NO', {
   day: 'numeric',
   month: 'short',
@@ -482,6 +498,7 @@ function CalendarEditor({
   const [chosen, setChosen] = useState<Step | null>(() => parseStep(location.search));
   const [publishing, setPublishing] = useState(false);
   const [choosingKind, setChoosingKind] = useState(false);
+  const [dragOver, setDragOver] = useState<string | null>(null);
   // Where a finger went down on the door, to swipe to the next or the previous one.
   const swipe = useRef<{ readonly x: number; readonly y: number } | null>(null);
 
@@ -635,6 +652,22 @@ function CalendarEditor({
   const door =
     typeof step === 'string' ? undefined : doors.find((candidate) => candidate.id === step.door);
 
+  /** Swaps two doors' days: dragging one onto another in the rail. */
+  const swapDays = (from: string, to: string) => {
+    const a = doors.find((candidate) => candidate.id === from);
+    const b = doors.find((candidate) => candidate.id === to);
+    if (a === undefined || b === undefined || a.id === b.id) {
+      return;
+    }
+    Promise.all([
+      admin.editDoor(a.id, { ...draftOf(a), opensOn: b.opensOn }),
+      admin.editDoor(b.id, { ...draftOf(b), opensOn: a.opensOn }),
+    ]).then(load, (caught: unknown) => {
+      setError(message(caught));
+      load();
+    });
+  };
+
   const tiles = (
     <>
       {steps.map((candidate) => {
@@ -643,27 +676,52 @@ function CalendarEditor({
           typeof candidate === 'string'
             ? undefined
             : doors.find((item) => item.id === candidate.door);
-        // Ready: a hatch with a title and a photo; sharing once her phone gets notifications.
-        const missing =
-          railDoor === undefined
-            ? null
-            : railDoor.content.title.trim() === ''
-              ? 'mangler tittel'
-              : railDoor.content.imageUrl === null
-                ? 'mangler bilde'
-                : null;
-        const done =
-          (railDoor !== undefined && missing === null) ||
-          (candidate === 'share' && details.subscriberCount > 0);
+        if (railDoor === undefined) {
+          return (
+            <button
+              key={stepParam(candidate)}
+              className={`rail__tile${active ? ' rail__tile--active' : ''}${candidate === 'share' && details.subscriberCount > 0 ? ' rail__tile--done' : ''}`}
+              onClick={() => {
+                go(candidate);
+              }}
+              aria-current={active ? 'step' : undefined}
+            >
+              <span className="rail__label">{candidate === 'setup' ? 'Oppsett' : 'Del'}</span>
+            </button>
+          );
+        }
+        const kind = kindOf(railDoor.activity, railDoor.maker);
+        const photo = railDoor.content.imageUrl ?? railDoor.activity?.image?.url ?? null;
         return (
           <button
-            key={stepParam(candidate)}
-            className={`rail__tile${active ? ' rail__tile--active' : ''}${done ? ' rail__tile--done' : ''}${railDoor?.content.imageUrl != null ? ' rail__tile--photo' : ''}`}
-            title={missing ?? undefined}
+            key={railDoor.id}
+            className={`rail__tile rail__tile--door${active ? ' rail__tile--active' : ''}${photo !== null ? ' rail__tile--photo' : ''}${dragOver === railDoor.id ? ' rail__tile--over' : ''}`}
+            style={{ '--kind': DOOR_KIND_INFO[kind].color } as React.CSSProperties}
+            draggable
+            onDragStart={(event) => {
+              event.dataTransfer.setData('text/x-door', railDoor.id);
+              event.dataTransfer.effectAllowed = 'move';
+            }}
+            onDragOver={(event) => {
+              if (event.dataTransfer.types.includes('text/x-door')) {
+                event.preventDefault();
+                setDragOver(railDoor.id);
+              }
+            }}
+            onDragLeave={() => {
+              setDragOver(null);
+            }}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDragOver(null);
+              swapDays(event.dataTransfer.getData('text/x-door'), railDoor.id);
+            }}
             onClick={() => {
               go(candidate);
             }}
             aria-current={active ? 'step' : undefined}
+            aria-label={`Luke ${String(railDoor.number)}: ${railDoor.content.title}`}
+            title="Dra for å bytte dag med en annen luke"
             ref={(element) => {
               // Keep the door being edited in view in the phone's dock.
               if (active && element?.closest('.rail--dock') != null) {
@@ -671,18 +729,13 @@ function CalendarEditor({
               }
             }}
           >
-            {railDoor?.content.imageUrl != null && (
-              <img className="rail__photo" src={railDoor.content.imageUrl} alt="" />
-            )}
+            {photo !== null && <img className="rail__photo" src={photo} alt="" />}
+            <span className="rail__kind">{DOOR_KIND_INFO[kind].label}</span>
             <span className="rail__label">
-              {candidate === 'setup'
-                ? 'Oppsett'
-                : candidate === 'share'
-                  ? 'Del'
-                  : `Luke ${String(railDoor?.number ?? '')}`}
+              <strong className="rail__number">{railDoor.number}</strong>
+              <span className="rail__title">{railDoor.content.title}</span>
             </span>
-            {done && <span className="rail__done">✓</span>}
-            {(railDoor?.featured === true || railDoor?.hidden === true) && (
+            {(railDoor.featured || railDoor.hidden) && (
               <span
                 className="rail__bow"
                 aria-label={railDoor.hidden ? 'Hemmelig luke' : 'Spesiell luke'}
@@ -699,7 +752,7 @@ function CalendarEditor({
           setChoosingKind(true);
         }}
       >
-        <span className="rail__label">Ny luke</span>
+        <span className="rail__label">+ Ny luke</span>
       </button>
     </>
   );
@@ -785,7 +838,7 @@ function CalendarEditor({
         {door !== undefined && (
           <>
             <DoorStudio
-              key={door.id}
+              key={`${door.id}-${door.opensOn}`}
               door={door}
               theme={calendar.theme}
               copy={RECIPIENT_COPY[calendar.locale]}

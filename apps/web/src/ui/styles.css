@@ -3746,3 +3746,143 @@ input.studio-block__text:focus {
     display: none;
   }
 }
+
+/* ---------- The doors as thumbnails, like Kahoot's slide list ---------- */
+
+.admin:has(.wizard) {
+  max-width: 1240px;
+}
+
+.rail__tile--door {
+  width: 116px;
+  height: 84px;
+  place-items: stretch;
+  border-top: 4px solid var(--kind);
+  background:
+    linear-gradient(160deg, color-mix(in srgb, var(--kind) 30%, transparent), transparent 70%),
+    var(--surface);
+  cursor: grab;
+}
+
+.rail__tile--door.rail__tile--active {
+  border: 2px solid var(--accent);
+  border-top: 4px solid var(--kind);
+}
+
+.rail__tile--over {
+  outline: 3px dashed var(--accent);
+  outline-offset: 2px;
+}
+
+.rail__kind {
+  position: absolute;
+  top: 6px;
+  left: 7px;
+  color: var(--text);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.rail__tile--door .rail__label {
+  display: flex;
+  align-self: end;
+  gap: 5px;
+  align-items: baseline;
+  width: 100%;
+  padding: 0 7px 6px;
+  color: var(--text);
+  text-align: left;
+}
+
+.rail__tile--photo .rail__kind {
+  z-index: 1;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  opacity: 1;
+}
+
+.rail__tile--photo.rail__tile--door .rail__label {
+  padding-top: 18px;
+}
+
+.rail__number {
+  font-family: var(--serif);
+  font-size: 1.05rem;
+}
+
+.rail__title {
+  overflow: hidden;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rail__tile--add {
+  color: var(--text);
+}
+
+/* Wide screens: the doors run down the left, Kahoot style; the publish bar stays on top. */
+@media (min-width: 920px) {
+  .wizard {
+    grid-template-columns: 128px minmax(0, 1fr);
+    column-gap: 22px;
+    align-items: start;
+  }
+
+  .wizard > * {
+    grid-column: 2;
+  }
+
+  .wizard > .rail--top {
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    position: sticky;
+    top: 12px;
+    flex-direction: column;
+    max-height: calc(100dvh - 24px);
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 4px 6px 12px 2px;
+    scroll-snap-type: y proximity;
+  }
+
+  .wizard > .rail--top .rail__tile {
+    width: 116px;
+  }
+
+  .wizard > .rail--top .rail__tile:not(.rail__tile--door) {
+    height: 52px;
+  }
+
+  .publish {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    backdrop-filter: blur(12px);
+  }
+
+  .wizard__nav {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .rail--dock .rail__tile--door {
+    width: 96px;
+  }
+
+  .rail--dock .rail__kind {
+    top: 4px;
+    font-size: 0.56rem;
+  }
+
+  .rail--dock .rail__tile--door .rail__label {
+    padding-bottom: 4px;
+  }
+}
