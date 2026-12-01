@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { CalendarAccess, MadeDoorDto } from '@b-calendar/contracts';
 import { useServices } from '../app/services';
-import type { MadeCopy } from '../shared/shared.model';
+import type { CameraCopy, MadeCopy } from '../shared/shared.model';
+import { PhotoPicker } from './photo-picker';
 import { GifPicker, useGifsEnabled } from './gif-picker';
 
 const WHEN = new Intl.DateTimeFormat(undefined, {
@@ -24,6 +25,7 @@ export function MadeDoors({
     readonly searchGifs: string;
     readonly noGifs: string;
     readonly close: string;
+    readonly camera: CameraCopy;
   };
 }) {
   const { calendars } = useServices();
@@ -58,6 +60,7 @@ function MadeDoorForm({
     readonly searchGifs: string;
     readonly noGifs: string;
     readonly close: string;
+    readonly camera: CameraCopy;
   };
 }) {
   const { calendars, images } = useServices();
@@ -130,33 +133,26 @@ function MadeDoorForm({
       </label>
       {imageUrl !== null && <img className="made__image" src={imageUrl} alt="" />}
       <div className="made__actions">
-        <label className="button button--ghost button--small">
-          {copy.addPhoto}
-          <input
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = '';
-              if (file !== undefined) {
-                setState('busy');
-                images
-                  .resize(file, 1600)
-                  .then((resized) => calendars.uploadPhoto(access, resized))
-                  .then(
-                    (url) => {
-                      setImageUrl(url);
-                      setState('idle');
-                    },
-                    () => {
-                      setState('failed');
-                    },
-                  );
-              }
-            }}
-          />
-        </label>
+        <PhotoPicker
+          copy={gifCopy.camera}
+          facing="environment"
+          disabled={state === 'busy'}
+          onPick={(file) => {
+            setState('busy');
+            images
+              .resize(file, 1600)
+              .then((resized) => calendars.uploadPhoto(access, resized))
+              .then(
+                (url) => {
+                  setImageUrl(url);
+                  setState('idle');
+                },
+                () => {
+                  setState('failed');
+                },
+              );
+          }}
+        />
         {gifsEnabled && (
           <button
             type="button"

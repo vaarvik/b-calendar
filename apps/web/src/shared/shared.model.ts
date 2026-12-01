@@ -69,7 +69,6 @@ export interface MadeCopy {
   readonly door: (number: number, when: string) => string;
   readonly doorTitle: string;
   readonly message: string;
-  readonly addPhoto: string;
   readonly removePhoto: string;
   readonly save: string;
   readonly saved: string;
@@ -79,7 +78,18 @@ export interface MadeCopy {
 }
 
 /** The words around a door's activity. */
+/** The words of the photo buttons and the camera, in her language. */
+export interface CameraCopy {
+  readonly camera: string;
+  readonly upload: string;
+  readonly shoot: string;
+  readonly flip: string;
+  readonly close: string;
+  readonly cameraBlocked: string;
+}
+
 export interface ActivityCopy {
+  readonly camera: CameraCopy;
   readonly answered: (count: number, of: number) => string;
   readonly revealsAt: (when: string) => string;
   readonly revealed: string;
@@ -166,7 +176,6 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       door: (number, when) => `Luke ${String(number)} · åpner ${when}`,
       doorTitle: 'Tittel',
       message: 'Tekst',
-      addPhoto: 'Bilde',
       removePhoto: 'Fjern bildet',
       save: 'Lagre',
       saved: 'Lagret',
@@ -184,6 +193,14 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     searchGifs: 'Søk etter GIF …',
     noGifs: 'Ingen GIF-er funnet.',
     activity: {
+      camera: {
+        camera: 'Kamera',
+        upload: 'Last opp',
+        shoot: 'Ta bilde',
+        flip: 'Snu kameraet',
+        close: 'Lukk',
+        cameraBlocked: 'Fikk ikke tilgang til kameraet. Last opp et bilde i stedet.',
+      },
       answered: (count, of) => `${String(count)} av ${String(of)} har svart`,
       revealsAt: (when) => `Svarene kommer ${when}`,
       revealed: 'Svarene er ute!',
@@ -281,7 +298,6 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       door: (number, when) => `Door ${String(number)} · opens ${when}`,
       doorTitle: 'Title',
       message: 'Text',
-      addPhoto: 'Photo',
       removePhoto: 'Remove the photo',
       save: 'Save',
       saved: 'Saved',
@@ -299,6 +315,14 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     searchGifs: 'Search GIFs …',
     noGifs: 'No GIFs found.',
     activity: {
+      camera: {
+        camera: 'Camera',
+        upload: 'Upload',
+        shoot: 'Take photo',
+        flip: 'Flip camera',
+        close: 'Close',
+        cameraBlocked: 'Could not open the camera. Upload a photo instead.',
+      },
       answered: (count, of) => `${String(count)} of ${String(of)} have answered`,
       revealsAt: (when) => `Answers come out ${when}`,
       revealed: 'The answers are out!',

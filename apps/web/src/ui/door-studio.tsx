@@ -15,6 +15,7 @@ import type { RecipientCopy } from '../shared/shared.model';
 import { ActivityExtras, ActivityStage } from './activity-editor';
 import { GifPicker } from './gif-picker';
 import { activityFor, exampleOf, KindPicker, kindOf } from './kind-picker';
+import { ADMIN_CAMERA_COPY, PhotoPicker } from './photo-picker';
 import { SongGift } from './song-gift';
 
 /** `2026-11-15T08:00` in the browser's time zone, for datetime-local inputs. */
@@ -590,26 +591,22 @@ export function DoorStudio({
               </div>
             )}
             <div className="studio__add">
-              <label className={`studio__add-button${uploading !== null ? ' button--busy' : ''}`}>
-                {uploading !== null
-                  ? `Laster opp ${uploading} …`
-                  : cards + (audioUrl === '' ? 0 : 1) === 0
-                    ? '+ Bilde, video eller sang'
-                    : '+ Mer'}
-                <input
-                  type="file"
-                  accept="image/*,video/*,audio/*,.heic,.heif,.mov,.mp4,.m4a,.mp3,.aac"
-                  hidden
-                  disabled={uploading !== null}
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = '';
-                    if (file !== undefined) {
-                      upload(file);
-                    }
-                  }}
-                />
-              </label>
+              <PhotoPicker
+                copy={ADMIN_CAMERA_COPY}
+                buttonClass="studio__add-button"
+                facing="environment"
+                cameraLabel="+ Kamera"
+                uploadLabel={
+                  uploading !== null
+                    ? `Laster opp ${uploading} …`
+                    : cards + (audioUrl === '' ? 0 : 1) === 0
+                      ? '+ Bilde, video eller sang'
+                      : '+ Mer'
+                }
+                accept="image/*,video/*,audio/*,.heic,.heif,.mov,.mp4,.m4a,.mp3,.aac"
+                disabled={uploading !== null}
+                onPick={upload}
+              />
               {gifsEnabled && (
                 <button
                   type="button"

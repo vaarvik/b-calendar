@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { DoorActivitySettings, DoorId } from '@b-calendar/contracts';
 import { minutesOf } from './kind-picker';
+import { ADMIN_CAMERA_COPY, PhotoPicker } from './photo-picker';
 
 /** Kahoot's answer colours and shapes, in turn. */
 const BLOCKS = [
@@ -170,18 +171,15 @@ export function ActivityStage({
 
       {riddle &&
         (value.image === null ? (
-          <label className={`studio-activity__add${uploading ? ' button--busy' : ''}`}>
-            {uploading ? 'Laster opp …' : '+ Bilde å gjette fra'}
-            <input
-              type="file"
-              accept="image/*,.heic,.heif"
-              hidden
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.target.value = '';
-                if (file === undefined) {
-                  return;
-                }
+          <div className="studio-activity__adds">
+            <PhotoPicker
+              copy={ADMIN_CAMERA_COPY}
+              buttonClass="studio-activity__add"
+              facing="environment"
+              cameraLabel="+ Kamera"
+              uploadLabel={uploading ? 'Laster opp …' : '+ Bilde å gjette fra'}
+              disabled={uploading}
+              onPick={(file) => {
                 setUploading(true);
                 onUpload(file)
                   .then((url) => {
@@ -193,7 +191,7 @@ export function ActivityStage({
                   });
               }}
             />
-          </label>
+          </div>
         ) : (
           <figure className="studio-activity__riddle">
             <img

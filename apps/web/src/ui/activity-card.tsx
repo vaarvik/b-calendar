@@ -11,6 +11,7 @@ import type {
 import { useServices } from '../app/services';
 import type { ActivityCopy } from '../shared/shared.model';
 import { GifPicker, useGifsEnabled } from './gif-picker';
+import { PhotoPicker } from './photo-picker';
 import { ReactionBar } from './reaction-bar';
 import type { ReactionCopy } from './reaction-bar';
 
@@ -351,20 +352,16 @@ export function ActivityCard({
       {(view.kind === 'photo' || view.telephone?.expects === 'photo') &&
         canAnswer &&
         uploadPhoto !== null && (
-          <label className={`button activity__camera${busy || uploading ? ' button--busy' : ''}`}>
-            {uploading ? copy.uploading : view.mine === null ? copy.takePhoto : copy.retake}
-            <input
-              type="file"
-              accept="image/*"
-              capture="user"
-              hidden
+          <div className="activity__camera">
+            <PhotoPicker
+              copy={copy.camera}
+              look="primary"
+              facing={view.kind === 'photo' ? 'user' : 'environment'}
+              cameraLabel={
+                uploading ? copy.uploading : view.mine === null ? copy.takePhoto : copy.retake
+              }
               disabled={busy || uploading}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = '';
-                if (file === undefined) {
-                  return;
-                }
+              onPick={(file) => {
                 setUploading(true);
                 setError(null);
                 uploadPhoto(file)
@@ -379,7 +376,7 @@ export function ActivityCard({
                   });
               }}
             />
-          </label>
+          </div>
         )}
       {(view.kind === 'photo' || view.kind === 'telephone') &&
         results === null &&
@@ -516,31 +513,22 @@ export function ActivityCard({
           )}
           <div className="activity__write-actions">
             {uploadPhoto !== null && (
-              <label className="button button--ghost button--small">
-                {uploading ? copy.uploading : '📷'}
-                <input
-                  type="file"
-                  accept="image/*"
-                  hidden
-                  disabled={uploading}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = '';
-                    if (file === undefined) {
-                      return;
-                    }
-                    setUploading(true);
-                    uploadPhoto(file)
-                      .then(setAttached)
-                      .catch(() => {
-                        setError(copy.failed);
-                      })
-                      .finally(() => {
-                        setUploading(false);
-                      });
-                  }}
-                />
-              </label>
+              <PhotoPicker
+                copy={copy.camera}
+                facing="environment"
+                disabled={uploading}
+                onPick={(file) => {
+                  setUploading(true);
+                  uploadPhoto(file)
+                    .then(setAttached)
+                    .catch(() => {
+                      setError(copy.failed);
+                    })
+                    .finally(() => {
+                      setUploading(false);
+                    });
+                }}
+              />
             )}
             {searchGifs !== null && (
               <button
