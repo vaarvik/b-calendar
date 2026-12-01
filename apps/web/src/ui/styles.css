@@ -3994,3 +3994,12 @@ input.studio-block__text:focus {
   flex: 1;
   min-width: 0;
 }
+
+/* The preview's switch between before and after a door's answers come out. */
+.preview-reveal {
+  margin-top: 18px;
+}
+
+.preview-reveal button:last-child {
+  flex: 1;
+}

@@ -5,6 +5,7 @@ import type {
   CalendarDetailsResponseDto,
   CalendarDto,
   CalendarSettings,
+  DoorActivitySettings,
   DoorPreviewDto,
   OpenDoorContentDto,
 } from '@b-calendar/contracts';
@@ -12,6 +13,7 @@ import type { DoorDraftDto } from '../admin/admin.ports';
 import { ApiError } from '../shared/shared.model';
 import { RECIPIENT_COPY } from '../shared/shared.model';
 import { DoorStudio } from '../ui/door-studio';
+import { SandboxActivity, SandboxDoorComments } from '../ui/sandbox-door';
 import { activityFor, exampleOf, KindPicker, kindOf, pickRandom } from '../ui/kind-picker';
 import { DOOR_KIND_INFO } from '../admin/admin.model';
 import type { DoorKind } from '../admin/admin.model';
@@ -491,9 +493,12 @@ function CalendarEditor({
   const [details, setDetails] = useState<CalendarDetailsResponseDto | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [preview, setPreview] = useState<{ number: number; content: OpenDoorContentDto } | null>(
-    null,
-  );
+  const [preview, setPreview] = useState<{
+    readonly number: number;
+    readonly content: OpenDoorContentDto;
+    readonly activity: DoorActivitySettings | null;
+    readonly opensAt: string;
+  } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const [chosen, setChosen] = useState<Step | null>(() => parseStep(location.search));
   const [publishing, setPublishing] = useState(false);
@@ -640,9 +645,11 @@ function CalendarEditor({
       type.startsWith('image/') ? await images.resize(file, 2000) : file.slice(0, file.size, type),
     );
   };
-  const showPreview = (number: number, draft: DoorDraftDto) => {
+  const showPreview = (number: number, draft: DoorDraftDto, opensAt: string) => {
     setPreview({
       number,
+      activity: draft.activity,
+      opensAt,
       content: {
         ...draft.content,
         activity: draft.activity?.activity.kind ?? null,
@@ -874,7 +881,7 @@ function CalendarEditor({
               }}
               onUpload={upload}
               onPreview={(draft) => {
-                showPreview(door.number, draft);
+                showPreview(door.number, draft, door.opensAt);
               }}
               {...(following === undefined
                 ? {}
@@ -1035,7 +1042,22 @@ function CalendarEditor({
           onClose={() => {
             setPreview(null);
           }}
-        />
+        >
+          {preview.activity !== null && (
+            <SandboxActivity
+              settings={preview.activity}
+              opensAt={preview.opensAt}
+              me={details.members[0]?.name ?? 'Ida'}
+              others={details.members.slice(1).map((member) => member.name)}
+              revealed={false}
+              copy={RECIPIENT_COPY[calendar.locale]}
+            />
+          )}
+          <SandboxDoorComments
+            me={details.members[0]?.name ?? 'Ida'}
+            copy={RECIPIENT_COPY[calendar.locale]}
+          />
+        </DoorSheet>
       )}
     </div>
   );

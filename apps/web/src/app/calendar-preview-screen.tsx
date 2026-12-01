@@ -7,11 +7,10 @@ import type {
 } from '@b-calendar/contracts';
 import { INTL_LOCALE, RECIPIENT_COPY } from '../shared/shared.model';
 import { Countdown } from '../ui/countdown';
-import { GiverActivity } from '../ui/activity-card';
 import { GiverScoreboard } from '../ui/scoreboard-section';
-import { GiverDoorComments } from '../ui/door-comments';
 import { DoorSheet } from '../ui/door-sheet';
 import { DoorTile } from '../ui/door-tile';
+import { SandboxActivity, SandboxDoorComments } from '../ui/sandbox-door';
 
 const SWING_MS = 900;
 
@@ -64,6 +63,8 @@ export function CalendarPreviewScreen({
   const [revealed, setRevealed] = useState<ReadonlySet<number>>(new Set());
   const [opening, setOpening] = useState<number | null>(null);
   const [shown, setShown] = useState<DoorPreviewDto | null>(null);
+  // Try a door's activity before or after its answers come out.
+  const [afterReveal, setAfterReveal] = useState(false);
 
   useEffect(() => {
     load(calendarId).then(setDetails, onError);
@@ -106,6 +107,9 @@ export function CalendarPreviewScreen({
   }
 
   const { calendar, doors } = details;
+  const [first, ...rest] = details.members.map((member) => member.name);
+  const me = first ?? 'Ida';
+  const others = rest.length > 0 ? rest : ['Ola', 'Kari'];
   // Her countdown skips secret doors, so this one does too.
   const nextLocked = doors.find((door) => !door.hidden && Date.parse(door.opensAt) > now);
 
@@ -125,7 +129,7 @@ export function CalendarPreviewScreen({
   return (
     <main className="calendar">
       <div className="preview-bar">
-        <span>Forhåndsvisning · bare du ser dette, ingenting registreres</span>
+        <span>Prøvemodus · du ser kalenderen som {me}, og ingenting du gjør lagres</span>
         <span className="admin__row">
           <button
             className="button button--ghost"
@@ -150,7 +154,7 @@ export function CalendarPreviewScreen({
       </div>
 
       <header className="calendar__header">
-        <p className="calendar__hello">{copy.hello(details.members[0]?.name ?? '…')}</p>
+        <p className="calendar__hello">{copy.hello(me)}</p>
         <h1 className="calendar__title">{calendar.title}</h1>
         {nextLocked === undefined ? (
           <p className="calendar__next">{copy.allOpen}</p>
@@ -191,19 +195,42 @@ export function CalendarPreviewScreen({
             setShown(null);
           }}
         >
-          {shown.activity !== null && Date.parse(shown.opensAt) <= now && (
-            <GiverActivity
-              key={`activity-${shown.id}`}
-              doorId={shown.id}
-              copy={copy.activity}
-              reactionCopy={copy}
-            />
+          {shown.activity !== null && (
+            <>
+              <div className="studio-segment preview-reveal" role="radiogroup" aria-label="Når">
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={!afterReveal}
+                  onClick={() => {
+                    setAfterReveal(false);
+                  }}
+                >
+                  Før svarene
+                </button>
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={afterReveal}
+                  onClick={() => {
+                    setAfterReveal(true);
+                  }}
+                >
+                  Etter svarene
+                </button>
+              </div>
+              <SandboxActivity
+                key={`activity-${shown.id}`}
+                settings={shown.activity}
+                opensAt={shown.opensAt}
+                me={me}
+                others={others}
+                revealed={afterReveal}
+                copy={copy}
+              />
+            </>
           )}
-          <GiverDoorComments
-            key={shown.id}
-            doorId={shown.id}
-            opened={Date.parse(shown.opensAt) <= now}
-          />
+          <SandboxDoorComments key={shown.id} me={me} copy={copy} />
         </DoorSheet>
       )}
     </main>
