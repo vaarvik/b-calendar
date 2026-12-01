@@ -109,6 +109,10 @@ export interface ActivityRevealsTable {
   door_id: string;
 }
 
+export interface ActivityMeetupsTable {
+  door_id: string;
+}
+
 export interface DoorGiftsTable {
   door_id: string;
   member_id: string;
@@ -179,6 +183,7 @@ export interface Database {
   maker_reminders: MakerRemindersTable;
   activity_answers: ActivityAnswersTable;
   activity_reveals: ActivityRevealsTable;
+  activity_meetups: ActivityMeetupsTable;
   accounts: AccountsTable;
   account_identities: AccountIdentitiesTable;
   media_files: MediaFilesTable;

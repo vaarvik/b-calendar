@@ -1,5 +1,6 @@
 export * from './activities/in-memory-activity-answer.repository.js';
 export * from './activities/in-memory-activity-reveal.repository.js';
+export * from './activities/in-memory-activity-meetup.repository.js';
 export * from './accounts/in-memory-account.repository.js';
 export * from './calendars/in-memory-calendar-version.repository.js';
 export * from './calendars/in-memory-calendar.repository.js';

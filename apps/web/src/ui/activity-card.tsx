@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   ActivityViewDto,
   AnswerActivityRequestDto,
@@ -153,6 +153,38 @@ export function ActivityCard({
         {' · '}
         {copy.answered(view.answered, view.expected)}
       </p>
+
+      {view.sound !== null && (
+        <RiddleSound
+          url={view.sound.url}
+          opensAt={view.opensAt}
+          revealAt={view.revealAt}
+          revealed={view.revealed}
+          copy={copy}
+        />
+      )}
+
+      {view.meetup !== null &&
+        (view.revealed ? (
+          <div className="activity__meetup">
+            {view.meetup.at === null ? (
+              <p className="activity__hint">{copy.meetupNobody}</p>
+            ) : (
+              <>
+                <p className="activity__meetup-when">
+                  {copy.meetupDecided(view.meetup.what, when(view.meetup.at))}
+                </p>
+                {view.meetup.link !== null && (
+                  <a className="button" href={view.meetup.link} target="_blank" rel="noreferrer">
+                    {copy.meetupJoin}
+                  </a>
+                )}
+              </>
+            )}
+          </div>
+        ) : (
+          <p className="activity__role">{copy.meetupVote(view.meetup.what)}</p>
+        ))}
 
       {view.image !== null && (
         <RiddleImage
@@ -650,6 +682,99 @@ export function GiverActivity({
       copy={copy}
       reactionCopy={reactionCopy}
     />
+  );
+}
+
+/** How much of a sound riddle plays, from the door's opening to the reveal. */
+const SOUND_STEPS = [1, 2, 4, 8, 16] as const;
+
+/**
+ * A sound riddle: a play button that plays only the clip's first second at first, then two,
+ * four … as the reveal comes closer; all of it from the reveal.
+ */
+function RiddleSound({
+  url,
+  opensAt,
+  revealAt,
+  revealed,
+  copy,
+}: {
+  readonly url: string;
+  readonly opensAt: string;
+  readonly revealAt: string;
+  readonly revealed: boolean;
+  readonly copy: ActivityCopy;
+}) {
+  const audio = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const start = Date.parse(opensAt);
+  const end = Date.parse(revealAt);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (revealed) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setNow(Date.now());
+    }, RIDDLE_TICK_MS);
+    return () => {
+      window.clearInterval(timer);
+    };
+  }, [revealed]);
+  const progress = end <= start ? 1 : Math.min(0.999, Math.max(0, (now - start) / (end - start)));
+  const seconds = revealed
+    ? null
+    : (SOUND_STEPS[Math.floor(progress * SOUND_STEPS.length)] ?? SOUND_STEPS[0]);
+  useEffect(() => {
+    if (!playing || seconds === null) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      audio.current?.pause();
+    }, seconds * 1000);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [playing, seconds]);
+  return (
+    <div className="activity__sound">
+      <audio
+        ref={audio}
+        src={url}
+        preload="auto"
+        onPlay={() => {
+          setPlaying(true);
+        }}
+        onPause={() => {
+          setPlaying(false);
+        }}
+        onEnded={() => {
+          setPlaying(false);
+        }}
+      />
+      <button
+        type="button"
+        className={`activity__play${playing ? ' activity__play--on' : ''}`}
+        onClick={() => {
+          const element = audio.current;
+          if (element === null) {
+            return;
+          }
+          if (playing) {
+            element.pause();
+            return;
+          }
+          element.currentTime = 0;
+          void element.play();
+        }}
+      >
+        <span className="activity__play-icon" aria-hidden="true">
+          {playing ? '❚❚' : '▶'}
+        </span>
+        {seconds === null ? copy.playAll : copy.playSeconds(seconds)}
+      </button>
+      {seconds !== null && <p className="activity__hint">{copy.soundGrows}</p>}
+    </div>
   );
 }
 

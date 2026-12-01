@@ -96,6 +96,8 @@ interface DoorStudioProps {
   readonly onRemove: () => Promise<void>;
   readonly onUpload: (file: File) => Promise<UploadMediaResponseDto>;
   readonly onPreview: (draft: DoorDraftDto) => void;
+  /** The kind picked for a door just added, whose parts may still be missing. */
+  readonly startKind?: DoorKind | null;
   /** Saves what is pending, then goes to the next door. */
   readonly onNext?: () => void;
 }
@@ -118,6 +120,7 @@ export function DoorStudio({
   onUpload,
   onPreview,
   onNext,
+  startKind = null,
 }: DoorStudioProps) {
   const initial = door;
   const openers = door.openings.flatMap((opening) => names.get(opening.memberId) ?? []);
@@ -158,9 +161,15 @@ export function DoorStudio({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // A friend door with nobody picked yet is still a friend door.
-  const [wantsFriend, setWantsFriend] = useState(false);
+  // A kind picked whose part is still missing (a friend door with nobody yet, a sound door
+  // without its clip) is still that kind.
+  const [chosenKind, setChosenKind] = useState<DoorKind | null>(startKind);
+  const stored = kindOf(activity, maker);
   const kind =
-    wantsFriend && maker === null && activity === null ? 'friend' : kindOf(activity, maker);
+    (chosenKind === 'friend' && stored === 'message') ||
+    (chosenKind === 'sound' && stored === 'guess')
+      ? chosenKind
+      : stored;
   /** Whoever makes the fewest doors, at random among them. */
   const drawFriend = (): string | null => {
     const fewest = Math.min(...members.map((member) => member.makes));
@@ -245,7 +254,7 @@ export function DoorStudio({
         lastTelephone: telephoneDoors.at(-1)?.id ?? null,
       }),
     );
-    setWantsFriend(next === 'friend');
+    setChosenKind(next);
     setMaker(next === 'friend' ? (maker ?? drawFriend()) : null);
   };
 
@@ -351,11 +360,19 @@ export function DoorStudio({
               ? 'Skriv spørsmålet.'
               : activity?.activity.kind === 'guess' && activity.activity.answer.trim() === ''
                 ? 'Skriv det riktige svaret.'
-                : activity?.activity.kind === 'choice' &&
-                    !activity.activity.optionsFromMembers &&
-                    activity.activity.options.filter((option) => option.trim() !== '').length < 2
-                  ? 'Skriv minst to svar.'
-                  : null;
+                : kind === 'sound' && activity?.sound === null
+                  ? 'Legg til lydklippet.'
+                  : activity?.activity.kind === 'choice' &&
+                      activity.activity.meetup !== null &&
+                      (activity.activity.meetup.what.trim() === '' ||
+                        !/^https:\/\/\S+$/.test(activity.activity.meetup.link ?? 'https://x'))
+                    ? 'Skriv hva som skjer, og en lenke som starter med https://.'
+                    : activity?.activity.kind === 'choice' &&
+                        !activity.activity.optionsFromMembers &&
+                        activity.activity.options.filter((option) => option.trim() !== '').length <
+                          2
+                      ? 'Skriv minst to svar.'
+                      : null;
   const dirty = serialized !== savedAs;
   const save = useRef(onSave);
   useEffect(() => {
@@ -671,6 +688,7 @@ export function DoorStudio({
               onChange={setActivity}
               onUpload={async (file) => (await onUpload(file)).url}
               memberNames={members.map((member) => member.name)}
+              wantsSound={kind === 'sound'}
             />
           )}
         </article>
@@ -720,7 +738,7 @@ export function DoorStudio({
                     setOpenTime(randomTime());
                   }}
                 >
-                  🎲
+                  Tilfeldig
                 </button>
               </div>
               {ownTime && (

@@ -150,7 +150,9 @@ UI copy uses the Norwegian in brackets.
   (poll, quiz, follow the herd, team vote by member **groups**), a guess (written answer), a photo
   (like BeReal) or a pair message (each member writes to the one `PairMatcher` gives them). Answers
   stay hidden until the reveal (`revealAfterMinutes` after opening), announced once by push; a
-  riddle photo clears up until then. The follower link only watches.
+  riddle photo clears up and a riddle sound plays longer until then. A **meetup** (avtale) is a
+  choice between times of day: from the reveal everyone sees the time most voted for
+  (`MeetupResolver`), and a push goes out once when it comes. The follower link only watches.
 - **Friend door** (venneluke): a door the giver hands to a member (`Door.maker`), who fills it in
   from their link until it opens (`DoorGift`); nobody sees it before, not even the giver. It says
   "from someone" for `MAKER_SECRET_HOURS`, then who made it; an empty one reminds its maker the day

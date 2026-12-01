@@ -90,6 +90,7 @@ async function setup(outcomes: Record<string, 'sent' | 'gone' | 'failed'> = {}) 
     activity: { kind: 'photo' as const, prompt: 'Frokost!', onTimeMinutes: 10 },
     revealAfterMinutes,
     image: null,
+    sound: null,
   });
   const revealed = data.door(calendar.id, {
     number: 3,

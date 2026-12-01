@@ -100,6 +100,17 @@ const PAIRED: Readonly<Record<CalendarLocale, (from: string | null, number: numb
     }),
   };
 
+const MEETUP: Readonly<Record<CalendarLocale, (what: string, number: number) => PushCopy>> = {
+  nb: (what, number) => ({
+    title: `⏰ Nå: ${what}`,
+    body: `Dere avtalte det i luke ${String(number)}`,
+  }),
+  en: (what, number) => ({
+    title: `⏰ Now: ${what}`,
+    body: `You agreed on it behind door ${String(number)}`,
+  }),
+};
+
 interface PushCopy {
   readonly title: string;
   readonly body: string;
@@ -194,6 +205,14 @@ export class PathPushMessageFactory implements PushMessageFactory {
       ...REVEALED[calendar.locale](door.number, top),
       url: this.doorPath(calendar, door),
       tag: `revealed-${door.id}`,
+    };
+  }
+
+  public meetupStarting(calendar: Calendar, door: Door, what: string): PushMessage {
+    return {
+      ...MEETUP[calendar.locale](what, door.number),
+      url: this.doorPath(calendar, door),
+      tag: `meetup-${door.id}`,
     };
   }
 

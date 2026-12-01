@@ -38,6 +38,7 @@ export class RevealingActivityPresenter implements ActivityPresenter {
     answers: readonly ActivityAnswer[],
     now: Date,
     chain: TelephoneChainDoors | null = null,
+    meetupAt: Date | null = null,
   ): ActivityView {
     const { activity, revealAfterMinutes } = door.activity;
     const revealAt = new Date(door.opensAt.getTime() + revealAfterMinutes * 60_000);
@@ -87,6 +88,14 @@ export class RevealingActivityPresenter implements ActivityPresenter {
       opensAt: door.opensAt,
       revealAt,
       image: door.activity.image,
+      sound: door.activity.sound,
+      meetup:
+        activity.kind !== 'choice' || activity.meetup === null
+          ? null
+          : {
+              ...activity.meetup,
+              at: revealed || viewer.kind === 'giver' ? meetupAt : null,
+            },
       revealed,
       canAnswer: myRole !== null && !revealed,
       role: myRole === 'answer' || myRole === 'guess' ? myRole : null,

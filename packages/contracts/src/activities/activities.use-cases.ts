@@ -48,3 +48,15 @@ export interface NotifyActivityRevealsOutput {
 export interface NotifyActivityReveals {
   execute(): Promise<NotifyActivityRevealsOutput>;
 }
+
+export interface NotifyMeetupsOutput {
+  readonly sent: number;
+}
+
+/**
+ * Tells every phone when a meetup's time has come. Run by a scheduler; a door is marked before
+ * its push goes out, so it goes out at most once.
+ */
+export interface NotifyMeetups {
+  execute(): Promise<NotifyMeetupsOutput>;
+}

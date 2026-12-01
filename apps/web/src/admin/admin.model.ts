@@ -8,6 +8,8 @@ export const DOOR_KINDS = [
   'herd',
   'quiz',
   'guess',
+  'sound',
+  'meetup',
   'photo',
   'team',
   'pair',
@@ -35,6 +37,16 @@ export const DOOR_KIND_INFO: Readonly<Record<DoorKind, DoorKindInfo>> = {
   },
   quiz: { label: 'Quiz', hint: 'Ett svar er riktig', color: '#e8a33a' },
   guess: { label: 'Gjett', hint: 'Skriv svaret: emoji-gåte, uskarpt bilde', color: '#4fbf7f' },
+  sound: {
+    label: 'Gjett lyden',
+    hint: 'Et lydklipp som spilles litt lenger utover dagen',
+    color: '#2f9c8f',
+  },
+  meetup: {
+    label: 'Avtale',
+    hint: 'Stem over et tidspunkt, alle får beskjed når det er tid',
+    color: '#e07b39',
+  },
   photo: { label: 'BeReal', hint: 'Alle tar bilde, vises samtidig', color: '#d9488f' },
   team: {
     label: 'Lag mot lag',
@@ -62,6 +74,8 @@ export interface DoorExample {
   /** Guess: the right answer. */
   readonly answer?: string;
   readonly optionsFromMembers?: boolean;
+  /** Meetup: what everyone does together. */
+  readonly what?: string;
   /** Photo telephone: the secret words. */
   readonly words?: readonly string[];
 }
@@ -141,13 +155,38 @@ export const DOOR_EXAMPLES: Readonly<Record<DoorKind, readonly DoorExample[]>> =
       title: 'Hva er dette?',
       message: 'Bildet blir skarpere utover dagen.',
       prompt: 'Hva er på bildet?',
-      answer: '',
+      answer: 'Juletre',
+    },
+  ],
+  sound: [
+    {
+      title: 'Gjett lyden',
+      message: 'Hør godt etter. Klippet blir lengre utover dagen.',
+      prompt: 'Hva er dette?',
+      answer: 'Nissen',
     },
     {
       title: 'Gjett sangen',
-      message: 'Hør på klippet.',
+      message: 'Bare noen sekunder først …',
       prompt: 'Hvilken sang er dette?',
-      answer: '',
+      answer: 'Last Christmas',
+    },
+    { title: 'Hvem sin stemme?', message: '', prompt: 'Hvem er det som snakker?', answer: 'Ida' },
+  ],
+  meetup: [
+    {
+      title: 'FaceTime i kveld?',
+      message: 'Stem på et tidspunkt. Alle får beskjed når det er tid.',
+      prompt: 'Når passer det å ringes?',
+      what: 'FaceTime med alle',
+      options: ['19:00', '20:30', '21:30'],
+    },
+    {
+      title: 'Felles film',
+      message: 'Vi ser samme julefilm samtidig, hver hjemme hos oss.',
+      prompt: 'Når starter vi filmen?',
+      what: 'Filmen starter',
+      options: ['19:30', '20:00', '21:00'],
     },
   ],
   photo: [

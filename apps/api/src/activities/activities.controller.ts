@@ -56,6 +56,8 @@ export class ActivitiesController implements HttpController {
       ...view,
       opensAt: view.opensAt.toISOString(),
       revealAt: view.revealAt.toISOString(),
+      meetup:
+        view.meetup === null ? null : { ...view.meetup, at: view.meetup.at?.toISOString() ?? null },
     });
   }
 

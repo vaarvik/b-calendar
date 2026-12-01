@@ -49,6 +49,8 @@ export interface PushMessageFactory {
     door: Door,
     top: { readonly option: string; readonly count: number } | null,
   ): PushMessage;
+  /** To everyone, at a meetup's time: "Now: FaceTime with everyone". */
+  meetupStarting(calendar: Calendar, door: Door, what: string): PushMessage;
   /** To a pair door's receiver: their message arrived; `from` null while anonymous. */
   pairMessage(calendar: Calendar, door: Door, from: string | null): PushMessage;
   /** The evening note about the day's most loved door, or comment behind it. */

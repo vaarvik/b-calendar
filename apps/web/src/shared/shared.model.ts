@@ -87,6 +87,16 @@ export interface ActivityCopy {
   readonly guessFor: (group: string) => string;
   readonly notAsked: string;
   readonly changeUntil: string;
+  /** The play button of a sound riddle, with how much of it plays now. */
+  readonly playSeconds: (seconds: number) => string;
+  readonly playAll: string;
+  readonly soundGrows: string;
+  /** A meetup: what, before the vote is done. */
+  readonly meetupVote: (what: string) => string;
+  /** A meetup: decided. */
+  readonly meetupDecided: (what: string, when: string) => string;
+  readonly meetupNobody: string;
+  readonly meetupJoin: string;
   readonly writeHere: string;
   readonly send: string;
   readonly sent: string;
@@ -181,6 +191,13 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       guessFor: (group) => `Gjett hva ${group} svarte.`,
       notAsked: 'Denne gangen er det de andre som svarer. Følg med!',
       changeUntil: 'Du kan ombestemme deg helt til svarene kommer.',
+      playSeconds: (seconds) => `Spill av ${String(seconds)} sek`,
+      playAll: 'Spill hele',
+      soundGrows: 'Klippet blir lengre utover dagen.',
+      meetupVote: (what) => `Stem på når: ${what}`,
+      meetupDecided: (what, when) => `${what} kl. ${when}`,
+      meetupNobody: 'Ingen stemte, så det blir ingen avtale denne gangen.',
+      meetupJoin: 'Bli med',
       writeHere: 'Skriv her …',
       send: 'Send',
       sent: 'Sendt ✓ Du kan endre den til svarene kommer.',
@@ -289,6 +306,13 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       guessFor: (group) => `Guess what ${group} answered.`,
       notAsked: 'This time the others answer. Stay tuned!',
       changeUntil: 'You can change your mind until the answers come out.',
+      playSeconds: (seconds) => `Play ${String(seconds)} s`,
+      playAll: 'Play it all',
+      soundGrows: 'The clip gets longer through the day.',
+      meetupVote: (what) => `Vote for when: ${what}`,
+      meetupDecided: (what, when) => `${what} at ${when}`,
+      meetupNobody: 'Nobody voted, so no meetup this time.',
+      meetupJoin: 'Join',
       writeHere: 'Write here …',
       send: 'Send',
       sent: 'Sent ✓ You can change it until the answers come out.',

@@ -499,6 +499,10 @@ function CalendarEditor({
   const [publishing, setPublishing] = useState(false);
   const [choosingKind, setChoosingKind] = useState(false);
   const [dragOver, setDragOver] = useState<string | null>(null);
+  // The kind of the door just added, for its studio.
+  const [added, setAdded] = useState<{ readonly doorId: string; readonly kind: DoorKind } | null>(
+    null,
+  );
   // Where a finger went down on the door, to swipe to the next or the previous one.
   const swipe = useRef<{ readonly x: number; readonly y: number } | null>(null);
 
@@ -592,7 +596,7 @@ function CalendarEditor({
       confetti: false,
     },
     notification: {
-      title: 'En ny luke er åpen 🎁',
+      title: 'En ny luke er åpen',
       body: 'Noe nytt venter på deg.',
     },
     activity: null,
@@ -601,9 +605,10 @@ function CalendarEditor({
   const addDoor = (kind: DoorKind) => {
     setChoosingKind(false);
     admin.addDoor(calendar.id, draftFor(kind)).then(
-      (added) => {
+      (door) => {
+        setAdded({ doorId: door.id, kind });
         load();
-        go({ door: added.id });
+        go({ door: door.id });
       },
       (caught: unknown) => {
         setError(message(caught));
@@ -740,7 +745,7 @@ function CalendarEditor({
                 className="rail__bow"
                 aria-label={railDoor.hidden ? 'Hemmelig luke' : 'Spesiell luke'}
               >
-                {railDoor.hidden ? '🤫' : '🎀'}
+                {railDoor.hidden ? 'Hemmelig' : 'Gave'}
               </span>
             )}
           </button>
@@ -841,6 +846,7 @@ function CalendarEditor({
               key={`${door.id}-${door.opensOn}`}
               door={door}
               theme={calendar.theme}
+              startKind={added?.doorId === door.id ? added.kind : null}
               copy={RECIPIENT_COPY[calendar.locale]}
               names={names}
               defaultOpenTime={calendar.defaultOpenTime}
@@ -944,7 +950,7 @@ function CalendarEditor({
               <p className="wizard__big">
                 {details.subscriberCount === 0
                   ? 'Ingen har slått på varsler ennå.'
-                  : `${String(details.subscriberCount)} enhet(er) får varsler 🎉`}
+                  : `${String(details.subscriberCount)} enhet(er) får varsler`}
               </p>
               <p className="admin__muted">
                 iPhone: åpne lenken i Safari → Del → «Legg til på Hjem-skjerm» → åpne fra

@@ -24,6 +24,7 @@ describe('RingTelephoneResolver', () => {
       activity: { kind: 'telephone' as const, prompt: 'p', words, previousDoorId: null },
       revealAfterMinutes: 60,
       image: null,
+      sound: null,
     },
   });
 

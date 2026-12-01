@@ -34,6 +34,31 @@ describe('RevealingActivityPresenter', () => {
     activity,
   });
 
+  describe('a meetup', () => {
+    const meetup = door({
+      ...data.activity({
+        scoring: 'none',
+        options: ['19:00', '20:30'],
+        meetup: { what: 'FaceTime', link: 'https://facetime.apple.com/join' },
+      }),
+      sound: { url: '/media/clip.m4a' },
+    });
+    const at = hoursAfter(T0, 10);
+
+    it('says when only from the reveal, and to the giver all along', () => {
+      const member = { kind: 'member', memberId: ida.id } as const;
+
+      expect(presenter.present(meetup, member, members, [], before, null, at)).toMatchObject({
+        sound: { url: '/media/clip.m4a' },
+        meetup: { what: 'FaceTime', link: 'https://facetime.apple.com/join', at: null },
+      });
+      expect(presenter.present(meetup, member, members, [], after, null, at).meetup?.at).toBe(at);
+      expect(
+        presenter.present(meetup, { kind: 'giver' }, members, [], before, null, at).meetup?.at,
+      ).toBe(at);
+    });
+  });
+
   describe('a vote', () => {
     const vote = door(data.activity({ scoring: 'majority' }));
     const answers = [
@@ -58,6 +83,8 @@ describe('RevealingActivityPresenter', () => {
         opensAt: T0,
         revealAt: hoursAfter(T0, 2),
         image: null,
+        sound: null,
+        meetup: null,
         revealed: false,
         canAnswer: true,
         role: null,
@@ -211,6 +238,7 @@ describe('RevealingActivityPresenter', () => {
         activity: { kind: 'pair', prompt: 'Skriv noe fint', anonymous, public: isPublic },
         revealAfterMinutes: 120,
         image: null,
+        sound: null,
       });
 
     function messages(target: ReturnType<typeof pairDoor>) {
@@ -301,6 +329,7 @@ describe('RevealingActivityPresenter', () => {
         activity: { kind: 'photo', prompt: 'Vis frokosten din', onTimeMinutes: 10 },
         revealAfterMinutes: 120,
         image: null,
+        sound: null,
       });
       const answers = [
         data.answer(photos.id, ida.id, {
@@ -340,6 +369,7 @@ describe('RevealingActivityPresenter', () => {
         },
         revealAfterMinutes: 120,
         image: null,
+        sound: null,
       });
     const first = step(1, null);
     const second = { ...step(2, first.id), opensAt: hoursAfter(T0, 24) };

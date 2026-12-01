@@ -1,6 +1,7 @@
 import { NotFoundError } from '@b-calendar/contracts';
 import type {
   TelephoneChainLoader,
+  MeetupLoader,
   ActivityAnswerReader,
   ActivityPresenter,
   ActivityView,
@@ -18,6 +19,7 @@ export class ViewActivityUseCase implements ViewActivity {
     private readonly answers: ActivityAnswerReader,
     private readonly presenter: ActivityPresenter,
     private readonly chains: TelephoneChainLoader,
+    private readonly meetups: MeetupLoader,
     private readonly clock: Clock,
   ) {}
 
@@ -41,6 +43,7 @@ export class ViewActivityUseCase implements ViewActivity {
       answers,
       this.clock.now(),
       chain,
+      await this.meetups.load({ ...door, activity }, answers),
     );
   }
 }

@@ -132,6 +132,20 @@ describe('PathPushMessageFactory', () => {
     );
   });
 
+  it('calls everyone together when a meetup’s time comes', () => {
+    const door = data.door(calendar.id, { number: 5 });
+
+    expect(factory.meetupStarting(calendar, door, 'FaceTime med alle')).toEqual({
+      title: '⏰ Nå: FaceTime med alle',
+      body: 'Dere avtalte det i luke 5',
+      url: '/c/ida-30?door=5',
+      tag: `meetup-${door.id}`,
+    });
+    expect(factory.meetupStarting({ ...calendar, locale: 'en' }, door, 'FaceTime').title).toBe(
+      '⏰ Now: FaceTime',
+    );
+  });
+
   it('says a comment without words is a GIF', () => {
     const door = data.door(calendar.id, { number: 2 });
     const comment = data.comment(door.id, { text: '', gifUrl: 'https://media.giphy.com/a.gif' });

@@ -9,6 +9,18 @@ function at(instant: Date): { opensOn: string; openTime: string } {
   return { opensOn: iso.slice(0, 10), openTime: iso.slice(11, 16) };
 }
 
+const CONTENT = {
+  title: 'Luke',
+  message: '',
+  imageUrl: null,
+  secondImageUrl: null,
+  videoUrl: null,
+  audioUrl: null,
+  linkUrl: null,
+  countdown: null,
+  confetti: false,
+};
+
 describe('activities behind a door over HTTP', () => {
   let api: TestApi;
   let calendar: Calendar;
@@ -60,9 +72,11 @@ describe('activities behind a door over HTTP', () => {
             correct: null,
             answerGroup: null,
             guessGroup: null,
+            meetup: null,
           },
           revealAfterMinutes: 120,
           image: null,
+          sound: null,
         },
       },
     });
@@ -118,12 +132,64 @@ describe('activities behind a door over HTTP', () => {
       headers: { 'x-access-key': ida.key },
     });
 
-    expect(doorId?.activity).toMatchObject({ revealAfterMinutes: 120, image: null });
+    expect(doorId?.activity).toMatchObject({ revealAfterMinutes: 120, image: null, sound: null });
     expect(giver.json<ActivityViewDto>().results?.tally).toEqual([
       { option: '🔥', count: 1, names: ['Ida'] },
       { option: '🧊', count: 0, names: [] },
     ]);
     expect(opened.json()).toMatchObject({ content: { activity: 'choice' } });
+  });
+
+  it('says when a meetup is: to the giver once there are votes, to members from the reveal', async () => {
+    await api.root.addDoor.execute({
+      calendarId: calendar.id,
+      draft: {
+        ...at(new Date(Date.now() - HOUR / 2)),
+        featured: false,
+        hidden: false,
+        content: { ...CONTENT, title: 'Avtale' },
+        notification: { title: 'Avtale', body: '' },
+        maker: null,
+        activity: {
+          activity: {
+            kind: 'choice',
+            prompt: 'Når?',
+            options: ['20:30', '21:00'],
+            optionsFromMembers: false,
+            scoring: 'none',
+            correct: null,
+            answerGroup: null,
+            guessGroup: null,
+            meetup: { what: 'FaceTime', link: 'https://facetime.apple.com/join' },
+          },
+          revealAfterMinutes: 60,
+          image: null,
+          sound: { url: '/media/clip.m4a' },
+        },
+      },
+    });
+    await api.root.publishCalendar.execute({ calendarId: calendar.id });
+    const auth = api.adminHeaders();
+    const meetupDoor = (
+      await api.app.inject({ url: `/v1/admin/calendars/${calendar.id}`, headers: auth })
+    ).json<{ doors: { id: string }[] }>().doors[1];
+
+    const voted = await api.app.inject({
+      method: 'PUT',
+      url: '/v1/calendars/venner/doors/2/activity/answer',
+      headers: { 'x-access-key': ida.key },
+      payload: { choice: '21:00' },
+    });
+    const giver = await api.app.inject({
+      url: `/v1/admin/doors/${String(meetupDoor?.id)}/activity`,
+      headers: auth,
+    });
+
+    expect(voted.json<ActivityViewDto>()).toMatchObject({
+      sound: { url: '/media/clip.m4a' },
+      meetup: { what: 'FaceTime', link: 'https://facetime.apple.com/join', at: null },
+    });
+    expect(giver.json<ActivityViewDto>().meetup?.at).toMatch(/T21:00:00\.000Z$/);
   });
 
   it('puts members in groups for team votes', async () => {

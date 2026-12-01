@@ -28,6 +28,35 @@ export interface ActivityRevealWriter {
   create(doorId: DoorId): Promise<void>;
 }
 
+/** Remembers which meetups' pushes went out. */
+export interface ActivityMeetupWriter {
+  /** @throws ConflictError when this door's meetup was marked already. */
+  create(doorId: DoorId): Promise<void>;
+}
+
+/** When a meetup door's meetup is: the time most voted for. Pure. */
+export interface MeetupResolver {
+  /**
+   * The most picked time (a tie goes to the earliest) on the day the door opens, or the day
+   * after when that is before the answers come out.
+   * @returns null for a door without a meetup, or when nobody has voted.
+   */
+  resolve(
+    door: Door & { readonly activity: DoorActivitySettings },
+    answers: readonly ActivityAnswer[],
+    timeZone: string,
+  ): Date | null;
+}
+
+/** Finds when a meetup door's meetup is, with its calendar's time zone. */
+export interface MeetupLoader {
+  /** @returns null for a door without a meetup, or when nobody has voted. */
+  load(
+    door: Door & { readonly activity: DoorActivitySettings },
+    answers: readonly ActivityAnswer[],
+  ): Promise<Date | null>;
+}
+
 /** Pairs members up for a pair door: everyone writes to one and hears from one. Pure. */
 export interface PairMatcher {
   /**
@@ -81,5 +110,7 @@ export interface ActivityPresenter {
     now: Date,
     /** A telephone door's chain; null for other doors. */
     chain?: TelephoneChainDoors | null,
+    /** A meetup door's time (`MeetupLoader`); shown from the reveal, and to the giver. */
+    meetupAt?: Date | null,
   ): ActivityView;
 }

@@ -15,6 +15,12 @@ export function kindOf(activity: DoorActivitySettings | null, maker: string | nu
     return maker === null ? 'message' : 'friend';
   }
   const inner = activity.activity;
+  if (inner.kind === 'guess' && activity.sound !== null) {
+    return 'sound';
+  }
+  if (inner.kind === 'choice' && inner.meetup !== null) {
+    return 'meetup';
+  }
   if (inner.kind === 'pair') {
     return inner.anonymous && inner.public ? 'santa' : 'pair';
   }
@@ -59,7 +65,8 @@ export function activityFor(
   const prompt = example.prompt ?? '';
   const reveal = Math.max(
     0,
-    minutesOf(kind === 'photo' ? '21:00' : '20:00') - minutesOf(context.openTime),
+    minutesOf(kind === 'photo' ? '21:00' : kind === 'meetup' ? '16:00' : '20:00') -
+      minutesOf(context.openTime),
   );
   const activity: DoorActivitySettings['activity'] =
     kind === 'santa'
@@ -68,7 +75,7 @@ export function activityFor(
         ? { kind: 'pair', prompt, anonymous: false, public: false }
         : kind === 'photo'
           ? { kind: 'photo', prompt, onTimeMinutes: 10 }
-          : kind === 'guess'
+          : kind === 'guess' || kind === 'sound'
             ? { kind: 'guess', prompt, answer: example.answer ?? '', alsoAccepted: [] }
             : kind === 'telephone'
               ? {
@@ -91,8 +98,10 @@ export function activityFor(
                   correct: example.correct ?? null,
                   answerGroup: kind === 'team' ? (context.groups[0] ?? 'Jenter') : null,
                   guessGroup: kind === 'team' ? (context.groups[1] ?? 'Gutter') : null,
+                  meetup:
+                    kind === 'meetup' ? { what: example.what ?? 'Vi ringes', link: null } : null,
                 };
-  return { revealAfterMinutes: reveal, image: null, activity };
+  return { revealAfterMinutes: reveal, image: null, sound: null, activity };
 }
 
 interface KindPickerProps {

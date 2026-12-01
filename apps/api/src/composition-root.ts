@@ -39,6 +39,8 @@ import {
   ToggleReactionUseCase,
   AnswerActivityUseCase,
   NotifyActivityRevealsUseCase,
+  NotifyMeetupsUseCase,
+  ReaderMeetupLoader,
   PushMemberNotifier,
   SetMemberGroupUseCase,
   ViewActivityUseCase,
@@ -90,6 +92,7 @@ import type {
   ReactionWriter,
   ActivityAnswerReader,
   ActivityAnswerWriter,
+  ActivityMeetupWriter,
   ActivityRevealWriter,
   DoorGiftReader,
   DoorGiftWriter,
@@ -105,6 +108,7 @@ import {
   PathPushMessageFactory,
   UrlDoorLinkClassifier,
   ZonedDoorScheduleCalculator,
+  TallyMeetupResolver,
   EveningReactionDigestDecider,
   GroupingReactionSummarizer,
   RevealingActivityPresenter,
@@ -129,6 +133,7 @@ import {
   InMemoryReactionRepository,
   InMemoryActivityAnswerRepository,
   InMemoryActivityRevealRepository,
+  InMemoryActivityMeetupRepository,
   InMemoryDoorGiftRepository,
   InMemoryMakerReminderRepository,
 } from '@b-calendar/in-memory';
@@ -178,6 +183,7 @@ import { StaticWebController } from './shared/static-web.controller.js';
 import { SystemClock } from './shared/system.clock.js';
 import { ActivitiesController } from './activities/activities.controller.js';
 import { PgActivityAnswerRepository } from './activities/pg-activity-answer.repository.js';
+import { PgActivityMeetupRepository } from './activities/pg-activity-meetup.repository.js';
 import { PgActivityRevealRepository } from './activities/pg-activity-reveal.repository.js';
 import { GiftsController } from './gifts/gifts.controller.js';
 import { PgDoorGiftRepository } from './gifts/pg-door-gift.repository.js';
@@ -331,6 +337,7 @@ interface Storage {
   readonly members: MemberReader & MemberWriter;
   readonly answers: ActivityAnswerReader & ActivityAnswerWriter;
   readonly reveals: ActivityRevealWriter;
+  readonly meetups: ActivityMeetupWriter;
   readonly gifts: DoorGiftReader & DoorGiftWriter;
   readonly makerReminders: MakerReminderWriter;
   readonly reactions: ReactionReader & ReactionWriter;
@@ -389,6 +396,7 @@ export class CompositionRoot {
       members,
       answers,
       reveals,
+      meetups,
       gifts,
       makerReminders,
       reactions,
@@ -502,6 +510,22 @@ export class CompositionRoot {
       new RingTelephoneResolver(pairs),
     );
     const telephoneChains = new ReaderTelephoneChainLoader(doors, answers);
+    const meetupResolver = new TallyMeetupResolver(schedule);
+    const meetupTimes = new ReaderMeetupLoader(calendars, meetupResolver);
+    const notifyMeetups = new NotifyMeetupsUseCase(
+      doors,
+      answers,
+      meetups,
+      meetupResolver,
+      calendars,
+      subscriptions,
+      subscriptions,
+      push,
+      messages,
+      clock,
+      logger,
+      { graceMinutes: config.notifyGraceMinutes },
+    );
     const scoreboard = new TallyScoreboardRanker(new TallyActivityScorer());
     const giftDoors = new SecretMakerGiftDoorMapper();
     const notifyMakerReminders = new NotifyMakerRemindersUseCase(
@@ -546,6 +570,7 @@ export class CompositionRoot {
         doors: await notify.execute(),
         reactionDigests: await notifyReactionDigests.execute(),
         activityReveals: await notifyActivityReveals.execute(),
+        meetups: await notifyMeetups.execute(),
         makerReminders: await notifyMakerReminders.execute(),
       }),
       logger,
@@ -751,6 +776,7 @@ export class CompositionRoot {
               answers,
               activityPresenter,
               telephoneChains,
+              meetupTimes,
               clock,
             ),
             answerActivity: new AnswerActivityUseCase(
@@ -760,6 +786,7 @@ export class CompositionRoot {
               answers,
               activityPresenter,
               telephoneChains,
+              meetupTimes,
               pairs,
               memberNotifier,
               messages,
@@ -773,6 +800,7 @@ export class CompositionRoot {
               answers,
               activityPresenter,
               telephoneChains,
+              meetupTimes,
               clock,
             ),
           },
@@ -950,6 +978,7 @@ export class CompositionRoot {
       members: new InMemoryMemberRepository(),
       answers: new InMemoryActivityAnswerRepository(),
       reveals: new InMemoryActivityRevealRepository(),
+      meetups: new InMemoryActivityMeetupRepository(),
       gifts: new InMemoryDoorGiftRepository(doors),
       makerReminders: new InMemoryMakerReminderRepository(),
       reactions: new InMemoryReactionRepository(),
@@ -972,6 +1001,7 @@ export class CompositionRoot {
       members: new PgMemberRepository(db, errors),
       answers: new PgActivityAnswerRepository(db, errors),
       reveals: new PgActivityRevealRepository(db, errors),
+      meetups: new PgActivityMeetupRepository(db, errors),
       gifts: new PgDoorGiftRepository(db, errors),
       makerReminders: new PgMakerReminderRepository(db, errors),
       reactions: new PgReactionRepository(db, errors),

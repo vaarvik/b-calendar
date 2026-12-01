@@ -49,6 +49,8 @@ export * from './media/upload-member-photo.use-case.js';
 export * from './gifs/search-gifs.use-case.js';
 export * from './gifs/search-giver-gifs.use-case.js';
 export * from './activities/reader-telephone-chain.loader.js';
+export * from './activities/reader-meetup.loader.js';
+export * from './activities/notify-meetups.use-case.js';
 export * from './scores/view-giver-scoreboard.use-case.js';
 export * from './scores/view-scoreboard.use-case.js';
 export * from './gifts/list-made-doors.use-case.js';

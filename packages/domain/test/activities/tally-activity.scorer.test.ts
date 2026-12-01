@@ -32,6 +32,7 @@ describe('TallyActivityScorer', () => {
           activity: { kind: 'pair', prompt: 'p', anonymous: false, public: false },
           revealAfterMinutes: 0,
           image: null,
+          sound: null,
         },
         members,
         [],
@@ -126,6 +127,7 @@ describe('TallyActivityScorer', () => {
       },
       revealAfterMinutes: 60,
       image: null,
+      sound: null,
     };
     const guess = (member: { id: ActivityAnswer['memberId'] }, text: string | null) =>
       data.answer(doorId, member.id, { text });

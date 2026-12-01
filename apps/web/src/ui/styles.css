@@ -1219,9 +1219,16 @@ button {
 
 .rail__bow {
   position: absolute;
-  top: 3px;
-  right: 5px;
-  font-size: 0.85rem;
+  top: 5px;
+  right: 6px;
+  z-index: 1;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--inside-text);
+  font-size: 0.58rem;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 
 .wizard__stage {
@@ -3565,7 +3572,8 @@ input.studio-block__text:focus {
 }
 
 .studio-segment button:last-child {
-  flex: 0 0 44px;
+  flex: 0 0 auto;
+  padding: 0 12px;
 }
 
 .studio-segment button:hover {
@@ -3885,4 +3893,104 @@ input.studio-block__text:focus {
   .rail--dock .rail__tile--door .rail__label {
     padding-bottom: 4px;
   }
+}
+
+/* A sound riddle: a big play button that plays a little more as the day goes. */
+.activity__sound {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.activity__play {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 22px 0 8px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--inside-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+
+.activity__play:active {
+  transform: scale(0.96);
+}
+
+.activity__play-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.15);
+  font-size: 0.85rem;
+}
+
+.activity__play--on .activity__play-icon {
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+/* A meetup, decided: when, big, and the way in. */
+.activity__meetup {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  padding: 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+.activity__meetup-when {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.4rem;
+  font-weight: 600;
+}
+
+.studio-activity__sound {
+  position: relative;
+  display: grid;
+  gap: 6px;
+}
+
+.studio-activity__sound audio {
+  width: calc(100% - 40px);
+}
+
+.studio-activity__sound .studio__remove {
+  top: 10px;
+  right: 0;
+}
+
+.studio-block__text[type='time'] {
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .activity__play--on .activity__play-icon {
+    animation: none;
+  }
+}
+
+/* A long title ends in "…" inside its thumbnail. */
+.rail__tile--door .rail__label {
+  min-width: 0;
+  overflow: hidden;
+}
+
+.rail__title {
+  flex: 1;
+  min-width: 0;
 }

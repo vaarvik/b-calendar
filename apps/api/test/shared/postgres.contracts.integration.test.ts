@@ -17,6 +17,7 @@ import { NO_MIGRATIONS } from 'kysely/migration';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PgAccountRepository } from '../../src/accounts/pg-account.repository.js';
 import { PgActivityAnswerRepository } from '../../src/activities/pg-activity-answer.repository.js';
+import { PgActivityMeetupRepository } from '../../src/activities/pg-activity-meetup.repository.js';
 import { PgActivityRevealRepository } from '../../src/activities/pg-activity-reveal.repository.js';
 import { PgCalendarVersionRepository } from '../../src/calendars/pg-calendar-version.repository.js';
 import { PgCalendarRepository } from '../../src/calendars/pg-calendar.repository.js';
@@ -108,6 +109,7 @@ describeActivityRepositoryContract('PgActivityAnswerRepository', async () => {
     writer: answers,
     reader: answers,
     reveals: new PgActivityRevealRepository(database.db, errors),
+    meetups: new PgActivityMeetupRepository(database.db, errors),
     calendars,
     doors: new PgDoorRepository(database.db, errors),
     members: new PgMemberRepository(database.db, errors),

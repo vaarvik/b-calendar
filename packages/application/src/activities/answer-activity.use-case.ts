@@ -7,6 +7,7 @@ import {
 } from '@b-calendar/contracts';
 import type {
   TelephoneChainLoader,
+  MeetupLoader,
   ActivityAnswerReader,
   ActivityAnswerWriter,
   ActivityPresenter,
@@ -31,6 +32,7 @@ export class AnswerActivityUseCase implements AnswerActivity {
     private readonly answerWriter: ActivityAnswerWriter,
     private readonly presenter: ActivityPresenter,
     private readonly chains: TelephoneChainLoader,
+    private readonly meetups: MeetupLoader,
     private readonly matcher: PairMatcher,
     private readonly notifier: MemberNotifier,
     private readonly messages: PushMessageFactory,
@@ -118,13 +120,15 @@ export class AnswerActivityUseCase implements AnswerActivity {
         ),
       );
     }
+    const after = await this.answerReader.listByDoor(door.id);
     return this.presenter.present(
       activityDoor,
       me,
       members,
-      await this.answerReader.listByDoor(door.id),
+      after,
       now,
       await this.chains.load(activityDoor),
+      await this.meetups.load(activityDoor, after),
     );
   }
 }

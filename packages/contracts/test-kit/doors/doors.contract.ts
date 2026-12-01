@@ -126,6 +126,7 @@ export function describeDoorRepositoryContract(
           activity: { kind: 'pair', prompt: 'Skriv noe fint', anonymous: true, public: false },
           revealAfterMinutes: 0,
           image: null,
+          sound: null,
         },
       });
       await fixture.current.writer.create(poll);

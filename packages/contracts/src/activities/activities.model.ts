@@ -21,7 +21,21 @@ export interface ChoiceActivity {
   readonly answerGroup: string | null;
   /** Team vote: only this group guesses the other group's majority, and scores. null: everyone. */
   readonly guessGroup: string | null;
+  /**
+   * A meetup (avtale): the options are times of day (`HH:MM`), and once the answers are out
+   * everyone gets a push at the time most picked. null for an ordinary choice.
+   */
+  readonly meetup: Meetup | null;
 }
+
+/** What everyone does together at the time they vote for, and where (a FaceTime or Meet link). */
+export interface Meetup {
+  readonly what: string;
+  readonly link: string | null;
+}
+
+/** A time of day, `HH:MM`: a meetup's options. */
+export const MEETUP_TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** Two people at a time: each member writes to the one the door pairs them with. */
 export interface PairActivity {
@@ -78,6 +92,11 @@ export interface RiddleImage {
 }
 export type ActivityKind = DoorActivity['kind'];
 
+/** A sound to guess from (a song, a voice): only its first seconds play until the reveal. */
+export interface RiddleSound {
+  readonly url: string;
+}
+
 /** A door's activity and when its answers are revealed. */
 export interface DoorActivitySettings {
   readonly activity: DoorActivity;
@@ -85,68 +104,95 @@ export interface DoorActivitySettings {
   readonly revealAfterMinutes: number;
   /** A photo to guess from (whose childhood photo, a zoomed-in thing); null for none. */
   readonly image: RiddleImage | null;
+  /** A sound to guess from; null for none. */
+  readonly sound: RiddleSound | null;
 }
+
+const mediaPath = z
+  .string()
+  .max(500)
+  .regex(/^\/media\/[A-Za-z0-9._-]+$/);
 
 const prompt = z.string().trim().min(1).max(300);
 const group = z.string().trim().min(1).max(30).nullable().default(null);
 
-export const DoorActivitySettingsSchema: z.ZodType<DoorActivitySettings> = z.object({
-  activity: z.discriminatedUnion('kind', [
-    z.object({
-      kind: z.literal('choice'),
-      prompt,
-      options: z.array(z.string().trim().min(1).max(80)).max(8).default([]),
-      optionsFromMembers: z.boolean().default(false),
-      scoring: z.enum(['none', 'correct', 'majority']).default('none'),
-      correct: z.string().trim().min(1).max(80).nullable().default(null),
-      answerGroup: group,
-      guessGroup: group,
-    }),
-    z.object({
-      kind: z.literal('pair'),
-      prompt,
-      anonymous: z.boolean().default(false),
-      public: z.boolean().default(false),
-    }),
-    z.object({
-      kind: z.literal('photo'),
-      prompt,
-      onTimeMinutes: z
-        .number()
-        .int()
-        .min(1)
-        .max(24 * 60)
-        .default(10),
-    }),
-    z.object({
-      kind: z.literal('telephone'),
-      prompt,
-      words: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
-      previousDoorId: DoorIdSchema.nullable().default(null),
-    }),
-    z.object({
-      kind: z.literal('guess'),
-      prompt,
-      answer: z.string().trim().min(1).max(120),
-      alsoAccepted: z.array(z.string().trim().min(1).max(120)).max(10).default([]),
-    }),
-  ]),
-  revealAfterMinutes: z
-    .number()
-    .int()
-    .min(0)
-    .max(60 * 24 * 14),
-  image: z
-    .object({
-      url: z
-        .string()
-        .max(500)
-        .regex(/^\/media\/[A-Za-z0-9._-]+$/),
-      effect: z.enum(RIDDLE_EFFECTS).default('blur'),
-    })
-    .nullable()
-    .default(null),
-});
+export const DoorActivitySettingsSchema: z.ZodType<DoorActivitySettings> = z
+  .object({
+    activity: z.discriminatedUnion('kind', [
+      z.object({
+        kind: z.literal('choice'),
+        prompt,
+        options: z.array(z.string().trim().min(1).max(80)).max(8).default([]),
+        optionsFromMembers: z.boolean().default(false),
+        scoring: z.enum(['none', 'correct', 'majority']).default('none'),
+        correct: z.string().trim().min(1).max(80).nullable().default(null),
+        answerGroup: group,
+        guessGroup: group,
+        meetup: z
+          .object({
+            what: z.string().trim().min(1).max(120),
+            link: z
+              .url({ protocol: /^https$/ })
+              .max(500)
+              .nullable()
+              .default(null),
+          })
+          .nullable()
+          .default(null),
+      }),
+      z.object({
+        kind: z.literal('pair'),
+        prompt,
+        anonymous: z.boolean().default(false),
+        public: z.boolean().default(false),
+      }),
+      z.object({
+        kind: z.literal('photo'),
+        prompt,
+        onTimeMinutes: z
+          .number()
+          .int()
+          .min(1)
+          .max(24 * 60)
+          .default(10),
+      }),
+      z.object({
+        kind: z.literal('telephone'),
+        prompt,
+        words: z.array(z.string().trim().min(1).max(60)).max(30).default([]),
+        previousDoorId: DoorIdSchema.nullable().default(null),
+      }),
+      z.object({
+        kind: z.literal('guess'),
+        prompt,
+        answer: z.string().trim().min(1).max(120),
+        alsoAccepted: z.array(z.string().trim().min(1).max(120)).max(10).default([]),
+      }),
+    ]),
+    revealAfterMinutes: z
+      .number()
+      .int()
+      .min(0)
+      .max(60 * 24 * 14),
+    image: z
+      .object({
+        url: z
+          .string()
+          .max(500)
+          .regex(/^\/media\/[A-Za-z0-9._-]+$/),
+        effect: z.enum(RIDDLE_EFFECTS).default('blur'),
+      })
+      .nullable()
+      .default(null),
+    sound: z.object({ url: mediaPath }).nullable().default(null),
+  })
+  .refine(
+    ({ activity }) =>
+      activity.kind !== 'choice' ||
+      activity.meetup === null ||
+      activity.options.every((option) => MEETUP_TIME.test(option)),
+    { message: 'A meetup’s options are times of day, HH:MM.', path: ['activity', 'options'] },
+  );
 
 /** A member's answer to a door's activity. One per member and door; changeable until the reveal. */
 export interface ActivityAnswer {
@@ -267,6 +313,10 @@ export interface ActivityView {
   readonly opensAt: Date;
   readonly revealAt: Date;
   readonly image: RiddleImage | null;
+  /** A sound to guess from: its first seconds, longer and longer until the reveal. */
+  readonly sound: RiddleSound | null;
+  /** A meetup: what, where, and (once the answers are out) when; null for other doors. */
+  readonly meetup: (Meetup & { readonly at: Date | null }) | null;
   readonly revealed: boolean;
   /** Whether this viewer may answer now. */
   readonly canAnswer: boolean;

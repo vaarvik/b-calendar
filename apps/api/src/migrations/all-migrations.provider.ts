@@ -16,6 +16,7 @@ import { M0014CommentEditsMigration } from './m0014-comment-edits.migration.js';
 import { M0015PhotoReactionsMigration } from './m0015-photo-reactions.migration.js';
 import { M0016CommentGifsMigration } from './m0016-comment-gifs.migration.js';
 import { M0017FriendDoorsMigration } from './m0017-friend-doors.migration.js';
+import { M0018MeetupsMigration } from './m0018-meetups.migration.js';
 
 /**
  * Every migration, keyed so that string order is execution order. Add new ones at the end.
@@ -42,6 +43,7 @@ export class AllMigrationsProvider implements MigrationProvider {
       '0015_photo_reactions': new M0015PhotoReactionsMigration(),
       '0016_comment_gifs': new M0016CommentGifsMigration(),
       '0017_friend_doors': new M0017FriendDoorsMigration(),
+      '0018_meetups': new M0018MeetupsMigration(),
     };
     return Promise.resolve(
       Object.fromEntries(

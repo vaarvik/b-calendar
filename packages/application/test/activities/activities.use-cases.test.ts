@@ -2,7 +2,9 @@ import {
   AnswerActivityUseCase,
   KeyCalendarAccessAuthenticator,
   NotifyActivityRevealsUseCase,
+  NotifyMeetupsUseCase,
   PushMemberNotifier,
+  ReaderMeetupLoader,
   ReaderTelephoneChainLoader,
   ViewActivityUseCase,
   ViewGiverActivityUseCase,
@@ -15,7 +17,12 @@ import {
   ValidationError,
   WatchOnlyError,
 } from '@b-calendar/contracts';
-import type { ActivityRevealWriter, DoorActivitySettings, DoorId } from '@b-calendar/contracts';
+import type {
+  ActivityMeetupWriter,
+  ActivityRevealWriter,
+  DoorActivitySettings,
+  DoorId,
+} from '@b-calendar/contracts';
 import { T0, TestData, hoursAfter } from '@b-calendar/contracts/test-kit';
 import {
   ConstantTimeSecretMatcher,
@@ -25,10 +32,13 @@ import {
   RingTelephoneResolver,
   ShuffledPairMatcher,
   TallyActivityScorer,
+  TallyMeetupResolver,
   UrlDoorLinkClassifier,
+  ZonedDoorScheduleCalculator,
 } from '@b-calendar/domain';
 import {
   InMemoryActivityAnswerRepository,
+  InMemoryActivityMeetupRepository,
   InMemoryActivityRevealRepository,
   InMemoryCalendarRepository,
   InMemoryDoorRepository,
@@ -42,11 +52,13 @@ const PAIR: DoorActivitySettings = {
   activity: { kind: 'pair', prompt: 'Skriv noe fint', anonymous: true, public: false },
   revealAfterMinutes: 120,
   image: null,
+  sound: null,
 };
 
 async function setup(
   outcomes: Record<string, 'sent' | 'gone' | 'failed'> = {},
   reveals: ActivityRevealWriter = new InMemoryActivityRevealRepository(),
+  meetups: ActivityMeetupWriter = new InMemoryActivityMeetupRepository(),
 ) {
   const data = new TestData();
   const calendars = new InMemoryCalendarRepository();
@@ -64,6 +76,8 @@ async function setup(
     new RingTelephoneResolver(matcher),
   );
   const chains = new ReaderTelephoneChainLoader(doors, answers);
+  const resolver = new TallyMeetupResolver(new ZonedDoorScheduleCalculator());
+  const meetupLoader = new ReaderMeetupLoader(calendars, resolver);
   const calendar = data.calendar();
   await calendars.create(calendar);
   const ida = data.member(calendar.id, { name: 'Ida' });
@@ -101,8 +115,24 @@ async function setup(
     idas: { slug: calendar.slug, accessKey: ida.key },
     olas: { slug: calendar.slug, accessKey: ola.key },
     followers: { slug: calendar.slug, accessKey: calendar.followerKey },
-    view: new ViewActivityUseCase(locator, members, answers, presenter, chains, clock),
-    giver: new ViewGiverActivityUseCase(doors, members, answers, presenter, chains, clock),
+    view: new ViewActivityUseCase(
+      locator,
+      members,
+      answers,
+      presenter,
+      chains,
+      meetupLoader,
+      clock,
+    ),
+    giver: new ViewGiverActivityUseCase(
+      doors,
+      members,
+      answers,
+      presenter,
+      chains,
+      meetupLoader,
+      clock,
+    ),
     answer: new AnswerActivityUseCase(
       locator,
       members,
@@ -110,6 +140,7 @@ async function setup(
       answers,
       presenter,
       chains,
+      meetupLoader,
       matcher,
       new PushMemberNotifier(subscriptions, subscriptions, push, logger),
       messages,
@@ -130,7 +161,43 @@ async function setup(
       logger,
       { graceMinutes: 60 },
     ),
+    meetup: new NotifyMeetupsUseCase(
+      doors,
+      answers,
+      meetups,
+      resolver,
+      calendars,
+      subscriptions,
+      subscriptions,
+      push,
+      messages,
+      clock,
+      logger,
+      { graceMinutes: 60 },
+    ),
   };
+}
+
+/** The setup with a meetup door, number 4: answers out an hour after T0, times 19:00 and 23:00 in Oslo. */
+async function withMeetup(
+  outcomes: Record<string, 'sent' | 'gone' | 'failed'> = {},
+  meetups?: ActivityMeetupWriter,
+) {
+  const world = await setup(outcomes, undefined, meetups);
+  const door = world.data.door(world.calendar.id, {
+    number: 4,
+    opensAt: hoursAfter(T0, -1),
+    activity: {
+      ...world.data.activity({
+        scoring: 'none',
+        options: ['19:00', '23:00'],
+        meetup: { what: 'FaceTime', link: null },
+      }),
+      revealAfterMinutes: 120,
+    },
+  });
+  await world.doors.create(door);
+  return { ...world, door };
 }
 
 describe('AnswerActivity and ViewActivity', () => {
@@ -291,6 +358,7 @@ describe('a photo door', () => {
           activity: { kind: 'photo', prompt: 'Frokost!', onTimeMinutes: 10 },
           revealAfterMinutes: 120,
           image: null,
+          sound: null,
         },
       }),
     );
@@ -314,6 +382,7 @@ describe('a guess door', () => {
         activity: { kind: 'guess', prompt: '🚢🧊💔', answer: 'Titanic', alsoAccepted: [] },
         revealAfterMinutes: 120,
         image: { url: '/media/r.jpg', effect: 'blur' },
+        sound: null,
       },
     });
     await doors.create(riddle);
@@ -350,6 +419,7 @@ describe('a telephone chain', () => {
       },
       revealAfterMinutes: 600,
       image: null,
+      sound: null,
     });
     const first = data.door(calendar.id, {
       number: 7,
@@ -398,6 +468,7 @@ describe('a telephone chain', () => {
           activity: { kind: 'telephone', prompt: 'Ring', words: [], previousDoorId },
           revealAfterMinutes: 60,
           image: null,
+          sound: null,
         },
       });
     await doors.create(make(aId, 9, bId));
@@ -424,6 +495,79 @@ describe('ViewGiverActivity', () => {
       },
     });
     await expect(giver.execute({ doorId: plain.id })).rejects.toBeInstanceOf(NotFoundError);
+  });
+});
+
+describe('Meetups', () => {
+  // 19:00 in Oslo on the day the door opens.
+  const seven = new Date('2026-11-15T18:00:00.000Z');
+
+  it('tells everyone when the time most voted for comes, once', async () => {
+    const {
+      answer,
+      view,
+      giver,
+      meetup,
+      idas,
+      olas,
+      followers,
+      door,
+      subscriptions,
+      data,
+      calendar,
+      clock,
+      push,
+    } = await withMeetup({
+      'https://push.example.com/gone': 'gone',
+      'https://push.example.com/broken': 'failed',
+    });
+    await subscriptions.upsert(data.subscription(calendar.id));
+    await subscriptions.upsert(
+      data.subscription(calendar.id, { endpoint: 'https://push.example.com/gone' }),
+    );
+    await subscriptions.upsert(
+      data.subscription(calendar.id, { endpoint: 'https://push.example.com/broken' }),
+    );
+    const voted = await answer.execute({ ...idas, number: 4, answer: { choice: '19:00' } });
+    await answer.execute({ ...olas, number: 4, answer: { choice: '19:00' } });
+
+    expect(voted.meetup).toEqual({ what: 'FaceTime', link: null, at: null });
+    await expect(giver.execute({ doorId: door.id })).resolves.toMatchObject({
+      meetup: { at: seven },
+    });
+    await expect(meetup.execute()).resolves.toEqual({ sent: 0 });
+    clock.set(hoursAfter(T0, 1));
+    await expect(view.execute({ ...followers, number: 4 })).resolves.toMatchObject({
+      meetup: { at: seven },
+    });
+    await expect(meetup.execute()).resolves.toEqual({ sent: 0 });
+    clock.set(new Date(seven.getTime() + 60_000));
+    await expect(meetup.execute()).resolves.toEqual({ sent: 1 });
+    await expect(meetup.execute()).resolves.toEqual({ sent: 0 });
+
+    expect(push.sent.map((sent) => sent.message.title)).toContain('⏰ Nå: FaceTime');
+    await expect(subscriptions.listByCalendar(calendar.id)).resolves.toHaveLength(2);
+  });
+
+  it('skips a meetup nobody voted for, and marks an old one without telling', async () => {
+    const { answer, meetup, idas, clock, push } = await withMeetup();
+    clock.set(hoursAfter(T0, 20));
+    await expect(meetup.execute()).resolves.toEqual({ sent: 0 });
+
+    clock.set(T0);
+    await answer.execute({ ...idas, number: 4, answer: { choice: '19:00' } });
+    clock.set(hoursAfter(T0, 20));
+    await expect(meetup.execute()).resolves.toEqual({ sent: 0 });
+    expect(push.sent).toEqual([]);
+  });
+
+  it('lets a failure to mark through', async () => {
+    const broken: ActivityMeetupWriter = { create: () => Promise.reject(new Error('down')) };
+    const { answer, meetup, idas, clock } = await withMeetup({}, broken);
+    await answer.execute({ ...idas, number: 4, answer: { choice: '19:00' } });
+    clock.set(hoursAfter(T0, 12));
+
+    await expect(meetup.execute()).rejects.toThrow('down');
   });
 });
 

@@ -37,19 +37,30 @@ interface ActivityStageProps {
   readonly onUpload: (file: File) => Promise<string>;
   /** The members' names: the options when the options are the people. */
   readonly memberNames: readonly string[];
+  /** A sound door: a clip to guess from goes on it. */
+  readonly wantsSound: boolean;
 }
 
 /**
  * The activity as it shows on the door, written in place: the question, the answers as coloured
  * blocks, the right answer ticked.
  */
-export function ActivityStage({ value, onChange, onUpload, memberNames }: ActivityStageProps) {
+export function ActivityStage({
+  value,
+  onChange,
+  onUpload,
+  memberNames,
+  wantsSound,
+}: ActivityStageProps) {
   const [uploading, setUploading] = useState(false);
+  const [uploadingSound, setUploadingSound] = useState(false);
   const { activity } = value;
   const set = (patch: Partial<Activity>) => {
     onChange({ ...value, activity: { ...activity, ...patch } as Activity });
   };
-  const riddle = activity.kind === 'choice' || activity.kind === 'guess';
+  const meetup = activity.kind === 'choice' ? activity.meetup : null;
+  const riddle =
+    (activity.kind === 'choice' && meetup === null) || (activity.kind === 'guess' && !wantsSound);
 
   return (
     <div className="activity studio-activity">
@@ -82,6 +93,79 @@ export function ActivityStage({ value, onChange, onUpload, memberNames }: Activi
             grow(e.target);
           }}
         />
+      )}
+
+      {wantsSound &&
+        (value.sound === null ? (
+          <label className={`studio-activity__add${uploadingSound ? ' button--busy' : ''}`}>
+            {uploadingSound ? 'Laster opp …' : '+ Lydklipp å gjette (sang, video, stemme)'}
+            <input
+              type="file"
+              accept="audio/*,video/*,.m4a,.mp3,.aac,.mov,.mp4"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = '';
+                if (file === undefined) {
+                  return;
+                }
+                setUploadingSound(true);
+                onUpload(file)
+                  .then((url) => {
+                    onChange({ ...value, sound: { url } });
+                  })
+                  .catch(() => undefined)
+                  .finally(() => {
+                    setUploadingSound(false);
+                  });
+              }}
+            />
+          </label>
+        ) : (
+          <div className="studio-activity__sound">
+            <audio src={value.sound.url} controls preload="metadata" />
+            <button
+              type="button"
+              className="studio__remove"
+              aria-label="Fjern lydklippet"
+              onClick={() => {
+                onChange({ ...value, sound: null });
+              }}
+            >
+              ✕
+            </button>
+            <p className="studio-activity__hint">
+              Spilles 1 sekund først, så 2, 4, 8 … og hele klippet når svarene vises.
+            </p>
+          </div>
+        ))}
+
+      {meetup !== null && (
+        <div className="studio-answer">
+          <label className="studio-answer__row">
+            <span>Hva skjer</span>
+            <input
+              className="studio__inline"
+              value={meetup.what}
+              maxLength={120}
+              placeholder="FaceTime med alle"
+              onChange={(e) => {
+                set({ meetup: { ...meetup, what: e.target.value } });
+              }}
+            />
+          </label>
+          <label className="studio-answer__row studio-answer__row--small">
+            <span>Lenke (valgfritt)</span>
+            <input
+              className="studio__inline"
+              value={meetup.link ?? ''}
+              placeholder="https://facetime.apple.com/join…"
+              onChange={(e) => {
+                set({ meetup: { ...meetup, link: e.target.value === '' ? null : e.target.value } });
+              }}
+            />
+          </label>
+        </div>
       )}
 
       {riddle &&
@@ -171,6 +255,7 @@ export function ActivityStage({ value, onChange, onUpload, memberNames }: Activi
                   ) : (
                     <input
                       className="studio-block__text"
+                      type={meetup === null ? 'text' : 'time'}
                       value={option}
                       maxLength={80}
                       placeholder={`Svar ${String(index + 1)}`}
@@ -223,19 +308,21 @@ export function ActivityStage({ value, onChange, onUpload, memberNames }: Activi
                   set({ options: [...activity.options, ''] });
                 }}
               >
-                + Svar
+                {meetup === null ? '+ Svar' : '+ Tidspunkt'}
               </button>
             )}
           </div>
-          <button
-            type="button"
-            className="studio-activity__switch"
-            onClick={() => {
-              set({ optionsFromMembers: !activity.optionsFromMembers, correct: null });
-            }}
-          >
-            {activity.optionsFromMembers ? 'Skriv egne svar i stedet' : 'Bruk personene som svar'}
-          </button>
+          {meetup === null && (
+            <button
+              type="button"
+              className="studio-activity__switch"
+              onClick={() => {
+                set({ optionsFromMembers: !activity.optionsFromMembers, correct: null });
+              }}
+            >
+              {activity.optionsFromMembers ? 'Skriv egne svar i stedet' : 'Bruk personene som svar'}
+            </button>
+          )}
           {activity.scoring === 'correct' && activity.correct === null && (
             <p className="studio-activity__hint">Trykk ✓ på det riktige svaret.</p>
           )}

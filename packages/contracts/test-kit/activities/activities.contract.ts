@@ -3,6 +3,7 @@ import { ConflictError } from '../../src/index.js';
 import type {
   ActivityAnswerReader,
   ActivityAnswerWriter,
+  ActivityMeetupWriter,
   ActivityRevealWriter,
   CalendarWriter,
   DoorWriter,
@@ -16,18 +17,22 @@ export interface ActivityRepositoryFixture {
   readonly writer: ActivityAnswerWriter;
   readonly reader: ActivityAnswerReader;
   readonly reveals: ActivityRevealWriter;
+  readonly meetups: ActivityMeetupWriter;
   /** Answers belong to a published door and a member of its calendar. */
   readonly calendars: CalendarWriter;
   readonly doors: DoorWriter;
   readonly members: MemberWriter;
 }
 
-/** Behaviour every ActivityAnswerReader, ActivityAnswerWriter and ActivityRevealWriter must have. */
+/**
+ * Behaviour every ActivityAnswerReader, ActivityAnswerWriter, ActivityRevealWriter and
+ * ActivityMeetupWriter must have.
+ */
 export function describeActivityRepositoryContract(
   name: string,
   factory: FixtureFactory<ActivityRepositoryFixture>,
 ): void {
-  describe(`${name} satisfies ActivityAnswerReader, ActivityAnswerWriter and ActivityRevealWriter`, () => {
+  describe(`${name} satisfies the activity answer, reveal and meetup ports`, () => {
     const fixture = new FixtureHolder(factory);
 
     async function world(data: TestData) {
@@ -88,6 +93,16 @@ export function describeActivityRepositoryContract(
       await fixture.current.reveals.create(door.id);
 
       await expect(fixture.current.reveals.create(door.id)).rejects.toBeInstanceOf(ConflictError);
+    });
+
+    it('marks a door’s meetup once, apart from its reveal', async () => {
+      const data = new TestData();
+      const { door } = await world(data);
+      await fixture.current.reveals.create(door.id);
+
+      await fixture.current.meetups.create(door.id);
+
+      await expect(fixture.current.meetups.create(door.id)).rejects.toBeInstanceOf(ConflictError);
     });
   });
 }

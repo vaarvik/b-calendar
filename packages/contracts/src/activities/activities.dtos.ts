@@ -8,13 +8,18 @@ import type { ActivityAnswerInput, ActivityView } from './activities.model.js';
  */
 export interface ActivityViewDto extends Omit<
   ActivityView,
-  'revealAt' | 'opensAt' | 'kind' | 'image'
+  'revealAt' | 'opensAt' | 'kind' | 'image' | 'meetup'
 > {
   readonly kind: string;
   readonly opensAt: string;
   readonly revealAt: string;
   /** `effect` a string too, for effects added later. */
   readonly image: { readonly url: string; readonly effect: string } | null;
+  readonly meetup: {
+    readonly what: string;
+    readonly link: string | null;
+    readonly at: string | null;
+  } | null;
 }
 
 const PairMessageDtoSchema = z.object({
@@ -30,6 +35,11 @@ export const ActivityViewDtoSchema: z.ZodType<ActivityViewDto> = z.object({
   opensAt: z.string().default(''),
   revealAt: z.string(),
   image: z.object({ url: z.string(), effect: z.string() }).nullable().default(null),
+  sound: z.object({ url: z.string() }).nullable().default(null),
+  meetup: z
+    .object({ what: z.string(), link: z.string().nullable(), at: z.string().nullable() })
+    .nullable()
+    .default(null),
   revealed: z.boolean(),
   canAnswer: z.boolean(),
   role: z.enum(['answer', 'guess']).nullable(),

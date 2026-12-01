@@ -107,10 +107,12 @@ export class TestData {
         correct: null,
         answerGroup: null,
         guessGroup: null,
+        meetup: null,
         ...overrides,
       },
       revealAfterMinutes: 120,
       image: null,
+      sound: null,
     };
   }
 
