@@ -10,13 +10,21 @@ import type {
 import type { DoorDraftDto } from '../admin/admin.ports';
 import { ApiError } from '../shared/shared.model';
 import { RECIPIENT_COPY } from '../shared/shared.model';
-import { DoorForm } from '../ui/door-form';
+import { DoorStudio } from '../ui/door-studio';
+import { activityFor, exampleOf, KindPicker, pickRandom } from '../ui/kind-picker';
+import type { DoorKind } from '../admin/admin.model';
 import { DoorSheet } from '../ui/door-sheet';
 import { MembersSection } from '../ui/members-section';
 import { CalendarPreviewScreen } from './calendar-preview-screen';
 import { useServices } from './services';
 
 const DAY = 86_400_000;
+
+/** A time of day nobody can guess, between 10:00 and 20:00, like BeReal. */
+function randomOpenTime(): string {
+  const minute = 600 + Math.floor(Math.random() * 600);
+  return `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
+}
 
 function navigate(path: string): void {
   history.pushState(null, '', path);
@@ -473,6 +481,7 @@ function CalendarEditor({
   const [now, setNow] = useState(() => Date.now());
   const [chosen, setChosen] = useState<Step | null>(() => parseStep(location.search));
   const [publishing, setPublishing] = useState(false);
+  const [choosingKind, setChoosingKind] = useState(false);
   // Where a finger went down on the door, to swipe to the next or the previous one.
   const swipe = useRef<{ readonly x: number; readonly y: number } | null>(null);
 
@@ -519,6 +528,32 @@ function CalendarEditor({
 
   const followerLink = `${location.origin}/c/${calendar.slug}?k=${encodeURIComponent(calendar.followerKey)}`;
   const last = doors.at(-1);
+  const lastTelephone = doors
+    .filter((other) => other.activity?.activity.kind === 'telephone')
+    .at(-1);
+  const draftFor = (kind: DoorKind): DoorDraftDto => {
+    const example = exampleOf(kind);
+    const openTime = kind === 'photo' ? randomOpenTime() : null;
+    // A friend door goes to whoever makes the fewest so far.
+    const makes = details.members.map((member) => ({
+      id: member.id,
+      count: doors.filter((other) => other.maker === member.id).length,
+    }));
+    const fewest = Math.min(...makes.map((member) => member.count));
+    const pool = makes.filter((member) => member.count === fewest);
+    const maker = kind === 'friend' ? (pickRandom(pool)?.id ?? null) : null;
+    return {
+      ...nextDraft,
+      openTime,
+      content: { ...nextDraft.content, title: example.title, message: example.message },
+      maker,
+      activity: activityFor(kind, example, {
+        openTime: openTime ?? calendar.defaultOpenTime,
+        groups: [...new Set(details.members.flatMap((member) => member.group ?? []))],
+        lastTelephone: lastTelephone?.id ?? null,
+      }),
+    };
+  };
   const nextDraft: DoorDraftDto = {
     opensOn: new Date(
       last === undefined ? now + DAY : Date.parse(`${last.opensOn}T12:00:00Z`) + DAY,
@@ -546,8 +581,9 @@ function CalendarEditor({
     activity: null,
     maker: null,
   };
-  const addDoor = () => {
-    admin.addDoor(calendar.id, nextDraft).then(
+  const addDoor = (kind: DoorKind) => {
+    setChoosingKind(false);
+    admin.addDoor(calendar.id, draftFor(kind)).then(
       (added) => {
         load();
         go({ door: added.id });
@@ -657,7 +693,12 @@ function CalendarEditor({
           </button>
         );
       })}
-      <button className="rail__tile rail__tile--add" onClick={addDoor}>
+      <button
+        className="rail__tile rail__tile--add"
+        onClick={() => {
+          setChoosingKind(true);
+        }}
+      >
         <span className="rail__label">Ny luke</span>
       </button>
     </>
@@ -743,9 +784,11 @@ function CalendarEditor({
 
         {door !== undefined && (
           <>
-            <DoorForm
+            <DoorStudio
               key={door.id}
               door={door}
+              theme={calendar.theme}
+              copy={RECIPIENT_COPY[calendar.locale]}
               names={names}
               defaultOpenTime={calendar.defaultOpenTime}
               members={details.members.map((member) => ({
@@ -916,6 +959,14 @@ function CalendarEditor({
         </button>
       </footer>
 
+      {choosingKind && (
+        <KindPicker
+          onPick={addDoor}
+          onClose={() => {
+            setChoosingKind(false);
+          }}
+        />
+      )}
       {preview !== null && (
         <DoorSheet
           number={preview.number}

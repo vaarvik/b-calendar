@@ -1,85 +1,17 @@
 import { useState } from 'react';
 import type { DoorActivitySettings, DoorId } from '@b-calendar/contracts';
+import { minutesOf } from './kind-picker';
 
-/** What she picks first: no activity, or one of the kinds. */
-type Choice =
-  'none' | 'poll' | 'herd' | 'quiz' | 'team' | 'pair' | 'santa' | 'photo' | 'guess' | 'telephone';
+/** Kahoot's answer colours and shapes, in turn. */
+const BLOCKS = [
+  { color: '#e21b3c', shape: '▲' },
+  { color: '#1368ce', shape: '◆' },
+  { color: '#d89e00', shape: '●' },
+  { color: '#26890c', shape: '■' },
+] as const;
 
-const KINDS: readonly { readonly value: Choice; readonly label: string; readonly hint: string }[] =
-  [
-    { value: 'none', label: 'Ingen', hint: '' },
-    {
-      value: 'poll',
-      label: 'Avstemning',
-      hint: 'Alle stemmer. Resultatet vises når svarene avsløres.',
-    },
-    {
-      value: 'herd',
-      label: 'Følg flokken',
-      hint: 'Hot or not / Would you rather: du får poeng hvis du velger det de fleste velger.',
-    },
-    {
-      value: 'quiz',
-      label: 'Gjett riktig',
-      hint: 'Ett svar er riktig: hvem sa det, hvem er på bildet, to sannheter og en løgn …',
-    },
-    {
-      value: 'team',
-      label: 'Lag mot lag',
-      hint: 'Én gruppe svarer, den andre gjetter hva de svarte. Sett grupper under Personer.',
-    },
-    {
-      value: 'guess',
-      label: 'Gjett ordet',
-      hint: 'Alle skriver svaret sitt: emoji-gåte, uskarpt bilde, zoomet inn … Små skrivefeil i store/små bokstaver og aksenter teller ikke.',
-    },
-    {
-      value: 'telephone',
-      label: 'Bildetelefon',
-      hint: 'Over flere luker: alle får et hemmelig ord og tar bilde av det, neste luke gjetter de ordet fra bildet til personen før seg, så bilde av gjettet … Den siste luken viser hele kjedene.',
-    },
-    {
-      value: 'photo',
-      label: 'BeReal',
-      hint: 'Alle tar et bilde når luken åpner (bruk 🎲 tilfeldig tid). Bildene vises samtidig ved avsløringen.',
-    },
-    {
-      value: 'santa',
-      label: 'Hemmelig nisse',
-      hint: 'Appen trekker hvem som er nisse for hvem. Hilsenen (tekst, bilde eller GIF) kommer frem med en gang, fra «noen 🤫». Ved avsløringen ser alle hvem som var hvem sin nisse.',
-    },
-    {
-      value: 'pair',
-      label: 'To og to',
-      hint: 'Alle får én person å skrive til, f.eks. «skriv noe fint til …». Kommer frem med en gang.',
-    },
-  ];
-
-function choiceOf(settings: DoorActivitySettings | null): Choice {
-  if (settings === null) {
-    return 'none';
-  }
-  const { activity } = settings;
-  if (activity.kind === 'pair') {
-    return activity.anonymous && activity.public ? 'santa' : 'pair';
-  }
-  if (activity.kind === 'photo' || activity.kind === 'guess' || activity.kind === 'telephone') {
-    return activity.kind;
-  }
-  if (activity.answerGroup !== null) {
-    return 'team';
-  }
-  return activity.scoring === 'majority'
-    ? 'herd'
-    : activity.scoring === 'correct'
-      ? 'quiz'
-      : 'poll';
-}
-
-/** `HH:MM` to minutes after midnight. */
-function minutes(time: string): number {
-  const [hours = 0, mins = 0] = time.split(':').map(Number);
-  return hours * 60 + mins;
+function block(index: number) {
+  return BLOCKS[index % BLOCKS.length] ?? BLOCKS[0];
 }
 
 /** Minutes after midnight to `HH:MM`. */
@@ -88,397 +20,74 @@ function clock(total: number): string {
   return `${String(Math.floor(day / 60)).padStart(2, '0')}:${String(day % 60).padStart(2, '0')}`;
 }
 
-interface ActivityEditorProps {
-  readonly value: DoorActivitySettings | null;
-  readonly onChange: (value: DoorActivitySettings | null) => void;
-  /** When the door opens, `HH:MM`: the reveal is set as a time of day after it. */
-  readonly openTime: string;
-  /** The groups the members are in, to pick from. */
-  readonly groups: readonly string[];
-  /** Uploads the riddle photo; its `/media/…` URL. */
-  readonly onUpload: (file: File) => Promise<string>;
-  /** The calendar's other telephone doors, for "continues from". */
-  readonly telephoneDoors: readonly { readonly id: string; readonly number: number }[];
+type Activity = DoorActivitySettings['activity'];
+
+/** Sizes a textarea to its text, as it shows on the door. */
+function grow(element: HTMLTextAreaElement | null): void {
+  if (element !== null) {
+    element.style.height = 'auto';
+    element.style.height = `${String(element.scrollHeight)}px`;
+  }
 }
 
-/** The activity behind a door: what kind, the question, the options and when answers come out. */
-export function ActivityEditor({
-  value,
-  onChange,
-  openTime,
-  groups,
-  onUpload,
-  telephoneDoors,
-}: ActivityEditorProps) {
+interface ActivityStageProps {
+  readonly value: DoorActivitySettings;
+  readonly onChange: (value: DoorActivitySettings) => void;
+  /** Uploads the riddle photo; its `/media/…` URL. */
+  readonly onUpload: (file: File) => Promise<string>;
+  /** The members' names: the options when the options are the people. */
+  readonly memberNames: readonly string[];
+}
+
+/**
+ * The activity as it shows on the door, written in place: the question, the answers as coloured
+ * blocks, the right answer ticked.
+ */
+export function ActivityStage({ value, onChange, onUpload, memberNames }: ActivityStageProps) {
   const [uploading, setUploading] = useState(false);
-  const choice = choiceOf(value);
-  const revealAfter = value?.revealAfterMinutes ?? 12 * 60;
-  const revealTime = clock(minutes(openTime) + revealAfter);
-  const nextDay = minutes(openTime) + revealAfter >= 1440;
-
-  const pick = (next: Choice) => {
-    if (next === 'none') {
-      onChange(null);
-      return;
-    }
-    const prompt = value?.activity.prompt ?? '';
-    const options = value?.activity.kind === 'choice' ? value.activity.options : ['', ''];
-    const reveal = value?.revealAfterMinutes ?? Math.max(0, minutes('20:00') - minutes(openTime));
-    onChange({
-      revealAfterMinutes: reveal,
-      image: value?.image ?? null,
-      activity:
-        next === 'santa'
-          ? {
-              kind: 'pair',
-              prompt: prompt === '' ? 'Du er hemmelig nisse for' : prompt,
-              anonymous: true,
-              public: true,
-            }
-          : next === 'pair'
-            ? { kind: 'pair', prompt, anonymous: false, public: false }
-            : next === 'photo'
-              ? { kind: 'photo', prompt, onTimeMinutes: 10 }
-              : next === 'guess'
-                ? { kind: 'guess', prompt, answer: '', alsoAccepted: [] }
-                : next === 'telephone'
-                  ? {
-                      kind: 'telephone',
-                      prompt: prompt === '' ? 'Bildetelefon 📞' : prompt,
-                      words: [],
-                      previousDoorId: (telephoneDoors.at(-1)?.id ?? null) as DoorId | null,
-                    }
-                  : {
-                      kind: 'choice',
-                      prompt,
-                      options,
-                      optionsFromMembers:
-                        value?.activity.kind === 'choice'
-                          ? value.activity.optionsFromMembers
-                          : false,
-                      scoring:
-                        next === 'herd' || next === 'team'
-                          ? 'majority'
-                          : next === 'quiz'
-                            ? 'correct'
-                            : 'none',
-                      correct: value?.activity.kind === 'choice' ? value.activity.correct : null,
-                      answerGroup:
-                        next === 'team'
-                          ? ((value?.activity.kind === 'choice'
-                              ? value.activity.answerGroup
-                              : null) ??
-                            groups[0] ??
-                            'Jenter')
-                          : null,
-                      guessGroup:
-                        next === 'team'
-                          ? ((value?.activity.kind === 'choice'
-                              ? value.activity.guessGroup
-                              : null) ??
-                            groups[1] ??
-                            'Gutter')
-                          : null,
-                    },
-    });
-  };
-
-  if (value === null) {
-    return (
-      <div className="activity-editor">
-        <div className="activity-editor__kinds" role="radiogroup" aria-label="Aktivitet">
-          {KINDS.map((kind) => (
-            <button
-              key={kind.value}
-              type="button"
-              role="radio"
-              aria-checked={choice === kind.value}
-              className={`chip${choice === kind.value ? ' chip--on' : ''}`}
-              onClick={() => {
-                pick(kind.value);
-              }}
-            >
-              {kind.label}
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
   const { activity } = value;
-  const set = (patch: Partial<typeof activity>) => {
-    onChange({ ...value, activity: { ...activity, ...patch } as typeof activity });
+  const set = (patch: Partial<Activity>) => {
+    onChange({ ...value, activity: { ...activity, ...patch } as Activity });
   };
+  const riddle = activity.kind === 'choice' || activity.kind === 'guess';
 
   return (
-    <div className="activity-editor">
-      <div className="activity-editor__kinds" role="radiogroup" aria-label="Aktivitet">
-        {KINDS.map((kind) => (
-          <button
-            key={kind.value}
-            type="button"
-            role="radio"
-            aria-checked={choice === kind.value}
-            className={`chip${choice === kind.value ? ' chip--on' : ''}`}
-            onClick={() => {
-              pick(kind.value);
-            }}
-          >
-            {kind.label}
-          </button>
-        ))}
-      </div>
-      <p className="admin__muted">{KINDS.find((kind) => kind.value === choice)?.hint}</p>
-
-      <label className="field">
-        {activity.kind === 'pair' ? 'Oppgaven (navnet kommer etter)' : 'Spørsmålet'}
-        <input
-          value={activity.prompt}
-          maxLength={300}
-          placeholder={
-            activity.kind === 'pair'
-              ? 'Skriv noe fint til'
-              : activity.kind === 'photo'
-                ? 'Vis hva du spiser akkurat nå 📸'
-                : 'Ananas på pizza: 🔥 eller 🧊?'
-          }
-          onChange={(e) => {
-            set({ prompt: e.target.value });
-          }}
-        />
-      </label>
-
-      {activity.kind === 'choice' && (
-        <>
-          <label className="toggle">
-            <input
-              type="checkbox"
-              checked={activity.optionsFromMembers}
-              onChange={(e) => {
-                set({ optionsFromMembers: e.target.checked });
-              }}
-            />
-            <span>Alternativene er personene i kalenderen</span>
-          </label>
-          {!activity.optionsFromMembers && (
-            <div className="activity-editor__options">
-              {activity.options.map((option, index) => (
-                <div className="activity-editor__option" key={index}>
-                  <input
-                    value={option}
-                    maxLength={80}
-                    placeholder={`Alternativ ${String(index + 1)}`}
-                    onChange={(e) => {
-                      set({
-                        options: activity.options.map((other, at) =>
-                          at === index ? e.target.value : other,
-                        ),
-                      });
-                    }}
-                  />
-                  {activity.options.length > 2 && (
-                    <button
-                      type="button"
-                      className="button button--ghost button--small"
-                      aria-label="Fjern alternativet"
-                      onClick={() => {
-                        set({ options: activity.options.filter((_, at) => at !== index) });
-                      }}
-                    >
-                      ×
-                    </button>
-                  )}
-                </div>
-              ))}
-              {activity.options.length < 8 && (
-                <button
-                  type="button"
-                  className="button button--ghost button--small"
-                  onClick={() => {
-                    set({ options: [...activity.options, ''] });
-                  }}
-                >
-                  + Alternativ
-                </button>
-              )}
-            </div>
-          )}
-          {choice === 'quiz' && (
-            <label className="field">
-              Riktig svar
-              <select
-                value={activity.correct ?? ''}
-                onChange={(e) => {
-                  set({ correct: e.target.value === '' ? null : e.target.value });
-                }}
-              >
-                <option value="">Velg …</option>
-                {(activity.optionsFromMembers ? [] : activity.options)
-                  .filter((option) => option.trim() !== '')
-                  .map((option) => (
-                    <option key={option} value={option}>
-                      {option}
-                    </option>
-                  ))}
-              </select>
-              {activity.optionsFromMembers && (
-                <input
-                  value={activity.correct ?? ''}
-                  placeholder="Navnet på personen"
-                  onChange={(e) => {
-                    set({ correct: e.target.value === '' ? null : e.target.value });
-                  }}
-                />
-              )}
-            </label>
-          )}
-          {choice === 'team' && (
-            <div className="form__grid">
-              <label className="field">
-                Disse svarer
-                <input
-                  list="activity-groups"
-                  value={activity.answerGroup ?? ''}
-                  onChange={(e) => {
-                    set({ answerGroup: e.target.value });
-                  }}
-                />
-              </label>
-              <label className="field">
-                Disse gjetter
-                <input
-                  list="activity-groups"
-                  value={activity.guessGroup ?? ''}
-                  onChange={(e) => {
-                    set({ guessGroup: e.target.value === '' ? null : e.target.value });
-                  }}
-                />
-              </label>
-              <datalist id="activity-groups">
-                {groups.map((group) => (
-                  <option key={group} value={group} />
-                ))}
-              </datalist>
-            </div>
-          )}
-        </>
-      )}
-
-      {activity.kind === 'guess' && (
-        <>
-          <label className="field">
-            Riktig svar
-            <input
-              value={activity.answer}
-              maxLength={120}
-              placeholder="Titanic"
-              onChange={(e) => {
-                set({ answer: e.target.value });
-              }}
-            />
-          </label>
-          <label className="field">
-            Godta også (skill med komma)
-            <input
-              value={activity.alsoAccepted.join(', ')}
-              placeholder="titanik, titanic filmen"
-              onChange={(e) => {
-                set({
-                  alsoAccepted: e.target.value
-                    .split(',')
-                    .map((text) => text.trimStart())
-                    .filter((text, index, all) => text !== '' || index === all.length - 1),
-                });
-              }}
-            />
-          </label>
-        </>
-      )}
-
-      {activity.kind === 'telephone' && (
-        <>
-          <label className="field">
-            Fortsetter fra
-            <select
-              value={activity.previousDoorId ?? ''}
-              onChange={(e) => {
-                set({
-                  previousDoorId: e.target.value === '' ? null : (e.target.value as DoorId),
-                });
-              }}
-            >
-              <option value="">Ingen – dette er første luke</option>
-              {telephoneDoors.map((door) => (
-                <option key={door.id} value={door.id}>
-                  Luke {door.number}
-                </option>
-              ))}
-            </select>
-          </label>
-          {activity.previousDoorId === null && (
-            <label className="field">
-              Hemmelige ord (ett per linje, deles ut etter tur)
-              <textarea
-                value={activity.words.join('\n')}
-                rows={4}
-                placeholder={'Snømann\nJuletre\nPepperkake'}
-                onChange={(e) => {
-                  set({ words: e.target.value.split('\n') });
-                }}
-              />
-            </label>
-          )}
-        </>
-      )}
-
-      {activity.kind === 'photo' && (
-        <label className="field">
-          Minutter som teller som «i tide»
+    <div className="activity studio-activity">
+      {activity.kind === 'pair' ? (
+        <p className="activity__prompt studio-activity__pair">
           <input
-            type="number"
-            min={1}
-            max={1440}
-            value={activity.onTimeMinutes}
+            className="studio__inline"
+            value={activity.prompt}
+            maxLength={300}
+            placeholder="Skriv noe fint til"
             onChange={(e) => {
-              set({ onTimeMinutes: Math.max(1, Number(e.target.value) || 1) });
+              set({ prompt: e.target.value });
             }}
           />
-        </label>
+          <strong className="activity__to">{memberNames[0] ?? 'Ida'}</strong>
+        </p>
+      ) : (
+        <textarea
+          className="activity__prompt studio__inline studio__message"
+          value={activity.prompt}
+          maxLength={300}
+          rows={1}
+          ref={grow}
+          placeholder={
+            activity.kind === 'photo' ? 'Vis hva du gjør akkurat nå' : 'Skriv spørsmålet …'
+          }
+          onChange={(e) => {
+            // A question is one line: Enter does not break it.
+            set({ prompt: e.target.value.replace(/\n/g, ' ') });
+            grow(e.target);
+          }}
+        />
       )}
 
-      {activity.kind === 'pair' && (
-        <>
-          <label className="toggle">
-            <input
-              type="checkbox"
-              checked={activity.anonymous}
-              onChange={(e) => {
-                set({ anonymous: e.target.checked });
-              }}
-            />
-            <span>Hemmelig avsender til avsløringen</span>
-          </label>
-          <label className="toggle">
-            <input
-              type="checkbox"
-              checked={activity.public}
-              onChange={(e) => {
-                set({ public: e.target.checked });
-              }}
-            />
-            <span>Alle får se alle meldingene ved avsløringen</span>
-          </label>
-        </>
-      )}
-
-      <div className="field">
-        Bilde å gjette fra (valgfritt)
-        {value.image === null ? (
-          <label
-            className={`button button--ghost button--small${uploading ? ' button--busy' : ''}`}
-          >
-            {uploading ? 'Laster opp …' : '+ Legg til bilde'}
+      {riddle &&
+        (value.image === null ? (
+          <label className={`studio-activity__add${uploading ? ' button--busy' : ''}`}>
+            {uploading ? 'Laster opp …' : '+ Bilde å gjette fra'}
             <input
               type="file"
               accept="image/*,.heic,.heif"
@@ -502,58 +111,333 @@ export function ActivityEditor({
             />
           </label>
         ) : (
-          <div className="activity-editor__image">
-            <img src={value.image.url} alt="" />
-            <select
-              value={value.image.effect}
-              onChange={(e) => {
-                if (value.image !== null) {
-                  onChange({
-                    ...value,
-                    image: { ...value.image, effect: e.target.value as 'none' | 'blur' | 'zoom' },
-                  });
-                }
-              }}
-            >
-              <option value="blur">Uskarpt, blir skarpere</option>
-              <option value="zoom">Zoomet inn, zoomer ut</option>
-              <option value="none">Vanlig</option>
-            </select>
-            <button
-              type="button"
-              className="button button--ghost button--small"
-              onClick={() => {
-                onChange({ ...value, image: null });
-              }}
-            >
-              Fjern
-            </button>
-          </div>
-        )}
-        <span className="admin__muted">
-          Bildet blir tydeligere og tydeligere frem til svarene avsløres.
-        </span>
-      </div>
+          <figure className="studio-activity__riddle">
+            <img
+              className={`studio-activity__riddle-image studio-activity__riddle-image--${value.image.effect}`}
+              src={value.image.url}
+              alt=""
+            />
+            <div className="studio-activity__riddle-tools">
+              {(['blur', 'zoom', 'none'] as const).map((effect) => (
+                <button
+                  key={effect}
+                  type="button"
+                  className={`chip${value.image?.effect === effect ? ' chip--on' : ''}`}
+                  onClick={() => {
+                    if (value.image !== null) {
+                      onChange({ ...value, image: { ...value.image, effect } });
+                    }
+                  }}
+                >
+                  {effect === 'blur' ? 'Uskarpt' : effect === 'zoom' ? 'Zoomet' : 'Vanlig'}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="studio__remove"
+                aria-label="Fjern bildet"
+                onClick={() => {
+                  onChange({ ...value, image: null });
+                }}
+              >
+                ✕
+              </button>
+            </div>
+          </figure>
+        ))}
 
-      <label className="field">
-        Svarene avsløres kl.
+      {activity.kind === 'choice' && (
+        <>
+          <div className="studio-blocks">
+            {(activity.optionsFromMembers
+              ? memberNames.length === 0
+                ? ['Personene i kalenderen']
+                : memberNames
+              : activity.options
+            ).map((option, index) => {
+              const right =
+                activity.scoring === 'correct' && option !== '' && activity.correct === option;
+              return (
+                <div
+                  key={activity.optionsFromMembers ? option : index}
+                  className={`studio-block${right ? ' studio-block--right' : ''}`}
+                  style={{ '--block': block(index).color } as React.CSSProperties}
+                >
+                  <span className="studio-block__shape" aria-hidden="true">
+                    {block(index).shape}
+                  </span>
+                  {activity.optionsFromMembers ? (
+                    <span className="studio-block__text">{option}</span>
+                  ) : (
+                    <input
+                      className="studio-block__text"
+                      value={option}
+                      maxLength={80}
+                      placeholder={`Svar ${String(index + 1)}`}
+                      onChange={(e) => {
+                        const next = e.target.value;
+                        set({
+                          options: activity.options.map((other, at) =>
+                            at === index ? next : other,
+                          ),
+                          ...(activity.correct === option && option !== ''
+                            ? { correct: next }
+                            : {}),
+                        });
+                      }}
+                    />
+                  )}
+                  {activity.scoring === 'correct' && (
+                    <button
+                      type="button"
+                      className="studio-block__tick"
+                      aria-label="Riktig svar"
+                      aria-pressed={right}
+                      onClick={() => {
+                        set({ correct: option === '' ? null : option });
+                      }}
+                    >
+                      ✓
+                    </button>
+                  )}
+                  {!activity.optionsFromMembers && activity.options.length > 2 && (
+                    <button
+                      type="button"
+                      className="studio-block__remove"
+                      aria-label="Fjern svaret"
+                      onClick={() => {
+                        set({ options: activity.options.filter((_, at) => at !== index) });
+                      }}
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+            {!activity.optionsFromMembers && activity.options.length < 8 && (
+              <button
+                type="button"
+                className="studio-block studio-block--add"
+                onClick={() => {
+                  set({ options: [...activity.options, ''] });
+                }}
+              >
+                + Svar
+              </button>
+            )}
+          </div>
+          <button
+            type="button"
+            className="studio-activity__switch"
+            onClick={() => {
+              set({ optionsFromMembers: !activity.optionsFromMembers, correct: null });
+            }}
+          >
+            {activity.optionsFromMembers ? 'Skriv egne svar i stedet' : 'Bruk personene som svar'}
+          </button>
+          {activity.scoring === 'correct' && activity.correct === null && (
+            <p className="studio-activity__hint">Trykk ✓ på det riktige svaret.</p>
+          )}
+        </>
+      )}
+
+      {activity.kind === 'guess' && (
+        <div className="studio-answer">
+          <label className="studio-answer__row">
+            <span>Riktig svar</span>
+            <input
+              className="studio__inline"
+              value={activity.answer}
+              maxLength={120}
+              placeholder="Alene hjemme"
+              onChange={(e) => {
+                set({ answer: e.target.value });
+              }}
+            />
+          </label>
+          <label className="studio-answer__row studio-answer__row--small">
+            <span>Godtar også</span>
+            <input
+              className="studio__inline"
+              value={activity.alsoAccepted.join(', ')}
+              placeholder="home alone, alene hjemme 1"
+              onChange={(e) => {
+                set({
+                  alsoAccepted: e.target.value
+                    .split(',')
+                    .map((text) => text.trimStart())
+                    .filter((text, index, all) => text !== '' || index === all.length - 1),
+                });
+              }}
+            />
+          </label>
+        </div>
+      )}
+
+      {activity.kind === 'photo' && (
+        <div className="studio-camera" aria-hidden="true">
+          <span>Alle tar bildet sitt her</span>
+        </div>
+      )}
+
+      {activity.kind === 'telephone' &&
+        (activity.previousDoorId === null ? (
+          <label className="studio-answer__row">
+            <span>Hemmelige ord, ett per linje</span>
+            <textarea
+              className="studio__inline"
+              value={activity.words.join('\n')}
+              rows={4}
+              placeholder={'Snømann\nJuletre\nPepperkake'}
+              onChange={(e) => {
+                set({ words: e.target.value.split('\n') });
+              }}
+            />
+          </label>
+        ) : (
+          <div className="studio-camera" aria-hidden="true">
+            <span>Alle gjetter bildet fra personen før seg</span>
+          </div>
+        ))}
+    </div>
+  );
+}
+
+interface ActivityExtrasProps {
+  readonly value: DoorActivitySettings;
+  readonly onChange: (value: DoorActivitySettings) => void;
+  /** When the door opens, `HH:MM`: the reveal is set as a time of day after it. */
+  readonly openTime: string;
+  readonly groups: readonly string[];
+  /** The calendar's other telephone doors, for "continues from". */
+  readonly telephoneDoors: readonly { readonly id: string; readonly number: number }[];
+}
+
+/** The few settings an activity has beside the door: when answers come out, and the like. */
+export function ActivityExtras({
+  value,
+  onChange,
+  openTime,
+  groups,
+  telephoneDoors,
+}: ActivityExtrasProps) {
+  const { activity } = value;
+  const set = (patch: Partial<Activity>) => {
+    onChange({ ...value, activity: { ...activity, ...patch } as Activity });
+  };
+  const revealAfter = value.revealAfterMinutes;
+  const nextDay = minutesOf(openTime) + revealAfter >= 1440;
+  const santa = activity.kind === 'pair' && activity.anonymous && activity.public;
+
+  return (
+    <>
+      <label className="studio-setting">
+        <span>Svarene vises kl.</span>
         <input
           type="time"
-          value={revealTime}
+          value={clock(minutesOf(openTime) + revealAfter)}
           onChange={(e) => {
-            if (e.target.value === '') {
-              return;
+            if (e.target.value !== '') {
+              onChange({
+                ...value,
+                revealAfterMinutes: (minutesOf(e.target.value) - minutesOf(openTime) + 1440) % 1440,
+              });
             }
-            const after = (minutes(e.target.value) - minutes(openTime) + 1440) % 1440;
-            onChange({ ...value, revealAfterMinutes: after });
           }}
         />
-        <span className="admin__muted">
-          {revealAfter === 0
-            ? 'Med en gang luken åpner.'
-            : `${nextDay ? 'Dagen etter' : 'Samme dag'}, med varsel til alle.`}
-        </span>
+        <small>{revealAfter === 0 ? 'Med en gang' : nextDay ? 'Dagen etter' : 'Samme dag'}</small>
       </label>
-    </div>
+
+      {activity.kind === 'choice' && activity.answerGroup !== null && (
+        <>
+          <label className="studio-setting">
+            <span>Disse svarer</span>
+            <input
+              list="studio-groups"
+              value={activity.answerGroup}
+              onChange={(e) => {
+                set({ answerGroup: e.target.value });
+              }}
+            />
+          </label>
+          <label className="studio-setting">
+            <span>Disse gjetter</span>
+            <input
+              list="studio-groups"
+              value={activity.guessGroup ?? ''}
+              onChange={(e) => {
+                set({ guessGroup: e.target.value === '' ? null : e.target.value });
+              }}
+            />
+          </label>
+          <datalist id="studio-groups">
+            {groups.map((group) => (
+              <option key={group} value={group} />
+            ))}
+          </datalist>
+        </>
+      )}
+
+      {activity.kind === 'photo' && (
+        <label className="studio-setting">
+          <span>I tide innen</span>
+          <input
+            type="number"
+            min={1}
+            max={1440}
+            value={activity.onTimeMinutes}
+            onChange={(e) => {
+              set({ onTimeMinutes: Math.max(1, Number(e.target.value) || 1) });
+            }}
+          />
+          <small>minutter</small>
+        </label>
+      )}
+
+      {activity.kind === 'pair' && !santa && (
+        <>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={activity.anonymous}
+              onChange={(e) => {
+                set({ anonymous: e.target.checked });
+              }}
+            />
+            <span>Hemmelig avsender</span>
+          </label>
+          <label className="toggle">
+            <input
+              type="checkbox"
+              checked={activity.public}
+              onChange={(e) => {
+                set({ public: e.target.checked });
+              }}
+            />
+            <span>Alle ser alle meldingene til slutt</span>
+          </label>
+        </>
+      )}
+
+      {activity.kind === 'telephone' && (
+        <label className="studio-setting">
+          <span>Fortsetter fra</span>
+          <select
+            value={activity.previousDoorId ?? ''}
+            onChange={(e) => {
+              set({ previousDoorId: e.target.value === '' ? null : (e.target.value as DoorId) });
+            }}
+          >
+            <option value="">Første luke</option>
+            {telephoneDoors.map((door) => (
+              <option key={door.id} value={door.id}>
+                Luke {door.number}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+    </>
   );
 }

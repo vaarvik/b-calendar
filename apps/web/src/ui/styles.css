@@ -19,7 +19,8 @@
   color-scheme: dark;
 }
 
-:root[data-theme='christmas'] {
+:root[data-theme='christmas'],
+[data-theme='christmas'] {
   --bg: #0f2a22;
   --bg-2: #173d31;
   --door: #8c1d2c;
@@ -795,7 +796,8 @@ button {
   --ribbon-shade: #e0a93a;
 }
 
-:root[data-theme='christmas'] {
+:root[data-theme='christmas'],
+[data-theme='christmas'] {
   --wrap-a: #b3263a;
   --wrap-b: #7d1426;
   --ribbon: #f3d27a;
@@ -2085,19 +2087,7 @@ button {
   }
 }
 
-/* Choosing a door's activity in the admin. */
-.activity-editor {
-  display: grid;
-  gap: 12px;
-}
-
-.activity-editor__kinds {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.activity-editor__kinds .chip {
+button.chip {
   border: 1px solid transparent;
   color: var(--text);
   font: inherit;
@@ -2106,23 +2096,13 @@ button {
   cursor: pointer;
 }
 
+button.chip:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+}
+
 .chip--on {
   border-color: var(--accent) !important;
   background: color-mix(in srgb, var(--accent) 25%, transparent);
-}
-
-.activity-editor__options {
-  display: grid;
-  gap: 6px;
-}
-
-.activity-editor__option {
-  display: flex;
-  gap: 6px;
-}
-
-.activity-editor__option input {
-  flex: 1;
 }
 
 .member__group {
@@ -2402,39 +2382,6 @@ button {
   .door-form {
     padding: 14px;
   }
-
-  .activity-editor__kinds {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-  }
-}
-
-/* Activity kinds as Kahoot-like tiles. */
-.activity-editor__kinds .chip {
-  min-height: 48px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  text-align: left;
-}
-
-.activity-editor__kinds .chip:nth-child(2) {
-  background: color-mix(in srgb, #e8546b 28%, transparent);
-}
-
-.activity-editor__kinds .chip:nth-child(3) {
-  background: color-mix(in srgb, #4f8de8 28%, transparent);
-}
-
-.activity-editor__kinds .chip:nth-child(4) {
-  background: color-mix(in srgb, #f3c74a 28%, transparent);
-}
-
-.activity-editor__kinds .chip:nth-child(5) {
-  background: color-mix(in srgb, #4fbf7f 28%, transparent);
-}
-
-.activity-editor__kinds .chip:nth-child(6) {
-  background: color-mix(in srgb, #b46be8 28%, transparent);
 }
 
 /* The door strip scrolls inside its column instead of widening the page. */
@@ -2611,20 +2558,6 @@ button {
 
 .activity__guessed--right {
   background: color-mix(in srgb, var(--accent) 25%, transparent);
-}
-
-.activity-editor__image {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
-}
-
-.activity-editor__image img {
-  width: 64px;
-  height: 64px;
-  object-fit: cover;
-  border-radius: 10px;
 }
 
 /* GIFs: a sheet to pick one, and a GIF in a comment the way Messenger shows it. */
@@ -3034,4 +2967,782 @@ button {
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+}
+
+/* ---------- Door studio: the door edited where it shows ---------- */
+
+.admin:has(.studio) {
+  max-width: 1180px;
+}
+
+.studio {
+  display: grid;
+  gap: 12px;
+}
+
+.studio__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+
+.studio__number {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.studio__when {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.studio__status {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.studio__status--saved {
+  color: #7fd1c7;
+}
+
+.studio__status--problem {
+  color: var(--accent-2);
+}
+
+.studio__body {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 920px) {
+  .studio__body {
+    grid-template-columns: minmax(0, 1fr) 300px;
+    align-items: start;
+  }
+
+  .studio__panel {
+    position: sticky;
+    top: 16px;
+  }
+}
+
+.studio__stage {
+  position: relative;
+  display: grid;
+  gap: 16px;
+  padding: 18px 22px 24px;
+  border: 1px solid var(--line);
+  border-top: 6px solid var(--kind);
+  border-radius: 24px;
+  background:
+    radial-gradient(
+      120% 70% at 50% -20%,
+      color-mix(in srgb, var(--kind) 22%, transparent),
+      transparent 60%
+    ),
+    var(--bg-2);
+  color: var(--text);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  transition:
+    border-color 0.3s,
+    background 0.3s;
+}
+
+.studio__stage--drop {
+  outline: 3px dashed var(--accent);
+  outline-offset: 4px;
+}
+
+.studio__stage--featured {
+  box-shadow:
+    0 0 0 3px var(--wrap-a),
+    0 18px 50px rgba(0, 0, 0, 0.35);
+}
+
+.studio__kindbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.studio__kind,
+.studio__dice {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    filter 0.15s,
+    background 0.15s;
+}
+
+.studio__kind {
+  background: var(--kind);
+  color: #fff;
+}
+
+.studio__kind:hover {
+  filter: brightness(1.1);
+}
+
+.studio__dice {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+.studio__dice:hover {
+  background: var(--surface-strong);
+}
+
+.studio__kind:active,
+.studio__dice:active {
+  transform: scale(0.96);
+}
+
+/* Text written straight onto the door: looks like the door until touched. */
+.studio__inline {
+  display: block;
+  width: calc(100% + 12px);
+  margin: -4px -6px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  outline: none;
+  transition: background 0.15s;
+}
+
+.studio__inline::placeholder {
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.studio__inline:hover {
+  background: var(--surface);
+}
+
+.studio__inline:focus {
+  background: var(--surface-strong);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 60%, transparent);
+}
+
+.studio__title {
+  font-family: var(--serif);
+  font-size: clamp(1.8rem, 7vw, 2.4rem);
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.studio__message {
+  min-height: 1.6em;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  resize: none;
+  overflow: hidden;
+}
+
+.studio__removable {
+  position: relative;
+}
+
+.studio__remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.studio__remove:hover {
+  background: var(--accent-2);
+}
+
+.studio__add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.studio__add-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1.5px dashed var(--line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background 0.15s;
+}
+
+.studio__add-button:hover {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+.studio__drop-hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.studio__countdown {
+  display: grid;
+  gap: 6px;
+}
+
+.studio__countdown .studio__inline {
+  text-align: center;
+}
+
+/* The activity on the door: answers as Kahoot blocks. */
+.studio-activity {
+  margin-top: 0;
+}
+
+.studio-activity__pair {
+  display: flex;
+  gap: 6px;
+  align-items: baseline;
+}
+
+.studio-activity__pair .studio__inline {
+  flex: 1;
+  width: auto;
+  margin-right: 0;
+}
+
+.studio-blocks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.studio-block {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 8px 10px 8px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--block);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.22);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+
+.studio-block--right {
+  box-shadow:
+    inset 0 -4px 0 rgba(0, 0, 0, 0.22),
+    0 0 0 3px #fff;
+}
+
+.studio-block__shape {
+  font-size: 1.1rem;
+  opacity: 0.9;
+}
+
+.studio-block__text {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  outline: none;
+}
+
+.studio-block__text::placeholder {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+input.studio-block__text:hover,
+input.studio-block__text:focus {
+  background: rgba(0, 0, 0, 0.16);
+}
+
+.studio-block__tick {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid rgba(255, 255, 255, 0.85);
+  border-radius: 50%;
+  background: transparent;
+  color: transparent;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.studio-block__tick:hover {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.studio-block__tick[aria-pressed='true'] {
+  background: #fff;
+  color: #26890c;
+}
+
+.studio-block__remove {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  display: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.75);
+  color: #fff;
+  font-size: 0.7rem;
+  cursor: pointer;
+}
+
+.studio-block:hover .studio-block__remove,
+.studio-block:focus-within .studio-block__remove {
+  display: grid;
+}
+
+@media (hover: none) {
+  .studio-block__remove {
+    display: grid;
+  }
+}
+
+.studio-block--add {
+  justify-content: center;
+  border: 1.5px dashed var(--line);
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.studio-block--add:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.studio-activity__switch {
+  justify-self: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.studio-activity__switch:hover {
+  text-decoration: underline;
+}
+
+.studio-activity__hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.studio-activity__add {
+  justify-self: start;
+  padding: 8px 14px;
+  border: 1.5px dashed var(--line);
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.studio-activity__add:hover {
+  border-color: var(--accent);
+}
+
+.studio-activity__riddle {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.studio-activity__riddle-image {
+  width: 100%;
+  max-height: 260px;
+  object-fit: cover;
+  border-radius: 12px;
+}
+
+.studio-activity__riddle-image--blur {
+  filter: blur(8px);
+}
+
+.studio-activity__riddle-image--zoom {
+  object-position: 50% 40%;
+  transform: scale(1.8);
+}
+
+.studio-activity__riddle:has(.studio-activity__riddle-image--zoom) {
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.studio-activity__riddle-tools {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.studio-activity__riddle-tools .studio__remove {
+  position: static;
+  margin-left: auto;
+}
+
+.studio-answer {
+  display: grid;
+  gap: 10px;
+}
+
+.studio-answer__row {
+  display: grid;
+  gap: 4px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: color-mix(in srgb, #26890c 30%, transparent);
+}
+
+.studio-answer__row > span {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.studio-answer__row .studio__inline {
+  font-size: 1.1rem;
+  font-weight: 700;
+  resize: none;
+}
+
+.studio-answer__row--small {
+  background: var(--surface);
+}
+
+.studio-answer__row--small .studio__inline {
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.studio-camera {
+  display: grid;
+  place-items: center;
+  min-height: 110px;
+  border: 1.5px dashed var(--line);
+  border-radius: 14px;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.studio-friend__people {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Beside the door: when it opens and the few switches. */
+.studio__panel {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.studio__group {
+  display: grid;
+  gap: 12px;
+}
+
+.studio__group + .studio__group {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.studio__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.studio-setting {
+  display: grid;
+  gap: 6px;
+}
+
+.studio-setting > span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.studio-setting > small {
+  color: var(--muted);
+}
+
+.studio-setting input,
+.studio-setting select {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--text);
+  font: inherit;
+}
+
+.studio-segment {
+  display: flex;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.studio-segment button {
+  flex: 1;
+  min-height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.studio-segment button:last-child {
+  flex: 0 0 44px;
+}
+
+.studio-segment button:hover {
+  background: var(--surface);
+}
+
+.studio-segment button[aria-checked='true'] {
+  background: var(--accent);
+  color: var(--inside-text);
+}
+
+.studio__more summary {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.studio__more[open] {
+  display: grid;
+  gap: 10px;
+}
+
+.studio__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.studio__actions .button:last-child {
+  margin-left: auto;
+}
+
+.studio__delete {
+  color: var(--accent-2);
+}
+
+/* What kind of door: big coloured tiles, like Kahoot's question types. */
+.kinds {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.kinds__backdrop {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  background: rgba(10, 6, 20, 0.6);
+  backdrop-filter: blur(6px);
+  animation: fade 0.25s;
+}
+
+.kinds__panel {
+  position: relative;
+  width: min(760px, 100%);
+  max-height: 90dvh;
+  overflow-y: auto;
+  padding: 18px 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--bg-2);
+  animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.kinds__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+}
+
+.kinds__title {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.kinds__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.kinds__tile {
+  display: grid;
+  align-content: end;
+  gap: 4px;
+  min-height: 100px;
+  padding: 14px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--kind);
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  transition:
+    transform 0.15s,
+    filter 0.15s;
+}
+
+.kinds__tile:hover {
+  filter: brightness(1.08);
+  transform: translateY(-2px);
+}
+
+.kinds__tile:active {
+  transform: scale(0.97);
+}
+
+.kinds__tile--on {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.kinds__label {
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.kinds__hint {
+  font-size: 0.8rem;
+  line-height: 1.3;
+  opacity: 0.88;
+}
+
+@media (max-width: 640px) {
+  .kinds {
+    align-items: end;
+    padding: 0;
+  }
+
+  .kinds__panel {
+    border-radius: 24px 24px 0 0;
+    padding-bottom: calc(env(safe-area-inset-bottom) + 22px);
+  }
+
+  .kinds__grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .kinds__tile {
+    min-height: 84px;
+    padding: 12px;
+  }
+
+  .studio__stage {
+    padding: 14px 14px 20px;
+    border-radius: 20px;
+  }
+
+  .studio-blocks {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kinds__tile,
+  .studio-block,
+  .studio__kind {
+    transition: none;
+  }
+}
+
+.studio-activity .activity__prompt {
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+@media (max-width: 640px) {
+  .studio__drop-hint {
+    display: none;
+  }
 }
