@@ -5,13 +5,13 @@ import type { CameraCopy, MadeCopy } from '../shared/shared.model';
 import { PhotoPicker } from './photo-picker';
 import { GifPicker, useGifsEnabled } from './gif-picker';
 
-const WHEN = new Intl.DateTimeFormat(undefined, {
+const WHEN = {
   weekday: 'long',
   day: 'numeric',
   month: 'long',
   hour: '2-digit',
   minute: '2-digit',
-});
+} as const;
 
 /** The doors a member makes for the others, each with its own little form; nothing when none. */
 export function MadeDoors({
@@ -74,7 +74,10 @@ function MadeDoorForm({
     (query: string) => calendars.gifs(access, query),
     [calendars, access],
   );
-  const heading = copy.door(door.number, WHEN.format(Date.parse(door.opensAt)));
+  const heading = copy.door(
+    door.number,
+    new Intl.DateTimeFormat(copy.intlLocale, WHEN).format(Date.parse(door.opensAt)),
+  );
 
   if (door.opened) {
     return (

@@ -2,6 +2,8 @@ import type { CalendarLocale } from '@b-calendar/contracts';
 
 /** Fixed UI copy for the recipient, per calendar locale. Door content is written by hand. */
 export interface RecipientCopy {
+  /** For dates and times, e.g. `nb-NO`: the calendar's language, not the browser's. */
+  readonly intlLocale: string;
   readonly hello: (name: string) => string;
   /** Shown on a follower's link. */
   readonly following: string;
@@ -64,6 +66,8 @@ export interface RecipientCopy {
 
 /** The words around the doors a member makes. */
 export interface MadeCopy {
+  /** For dates and times, e.g. `nb-NO`: the calendar's language, not the browser's. */
+  readonly intlLocale: string;
   readonly title: string;
   readonly intro: string;
   readonly door: (number: number, when: string) => string;
@@ -89,6 +93,8 @@ export interface CameraCopy {
 }
 
 export interface ActivityCopy {
+  /** For dates and times, e.g. `nb-NO`: the calendar's language, not the browser's. */
+  readonly intlLocale: string;
   readonly camera: CameraCopy;
   readonly answered: (count: number, of: number) => string;
   readonly revealsAt: (when: string) => string;
@@ -140,6 +146,7 @@ export interface ActivityCopy {
 
 export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
   nb: {
+    intlLocale: 'nb-NO',
     hello: (name) => `Hei, ${name}`,
     following: 'Du følger med. Åpner du en luke her, teller det ikke for noen.',
     nextDoorIn: 'Neste luke åpner om',
@@ -170,6 +177,7 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     fromSomeone: 'Fra noen 🤫',
     madeBy: (name) => `Laget av ${name}`,
     made: {
+      intlLocale: 'nb-NO',
       title: 'Luker du lager',
       intro:
         'Ingen ser det du skriver før luken åpner. Navnet ditt holdes hemmelig en stund etterpå.',
@@ -193,6 +201,7 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     searchGifs: 'Søk etter GIF …',
     noGifs: 'Ingen GIF-er funnet.',
     activity: {
+      intlLocale: 'nb-NO',
       camera: {
         camera: 'Kamera',
         upload: 'Last opp',
@@ -262,6 +271,7 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     door: (number) => `Luke ${String(number)}`,
   },
   en: {
+    intlLocale: 'en-GB',
     hello: (name) => `Hi, ${name}`,
     following: 'You are following along. Opening a door here does not count for anyone.',
     nextDoorIn: 'Next door opens in',
@@ -292,6 +302,7 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     fromSomeone: 'From someone 🤫',
     madeBy: (name) => `Made by ${name}`,
     made: {
+      intlLocale: 'en-GB',
       title: 'Doors you make',
       intro:
         'Nobody sees what you write until the door opens. Your name stays a secret for a while after.',
@@ -315,6 +326,7 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     searchGifs: 'Search GIFs …',
     noGifs: 'No GIFs found.',
     activity: {
+      intlLocale: 'en-GB',
       camera: {
         camera: 'Camera',
         upload: 'Upload',

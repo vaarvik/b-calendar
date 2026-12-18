@@ -18,6 +18,8 @@ import type { ReactionCopy } from './reaction-bar';
 
 /** The words of the comment section, in her language on her calendar, Norwegian in the admin. */
 export interface CommentsCopy extends ReactionCopy, BubbleCopy, GifPickerCopy {
+  /** For the times on comments, e.g. `nb-NO`. */
+  readonly intlLocale: string;
   readonly comments: string;
   readonly noComments: string;
   readonly writeComment: string;
@@ -88,7 +90,7 @@ export function DoorComments({
   const [reacted, setReacted] = useState<DoorReactionsResponseDto>(NO_REACTIONS);
   const [pickingGif, setPickingGif] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
-  const format = new Intl.DateTimeFormat(undefined, {
+  const format = new Intl.DateTimeFormat(copy.intlLocale, {
     weekday: 'short',
     hour: '2-digit',
     minute: '2-digit',
@@ -338,6 +340,7 @@ export function RecipientDoorComments({
 }
 
 const GIVER_COPY: CommentsCopy = {
+  intlLocale: 'nb-NO',
   comments: 'Kommentarer',
   noComments: 'Ingen kommentarer ennå.',
   writeComment: 'Skriv en kommentar som giver …',

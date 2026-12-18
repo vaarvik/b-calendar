@@ -44,10 +44,10 @@ interface ActivityCardProps {
   readonly reactionCopy: ReactionCopy;
 }
 
-function when(iso: string): string {
+function when(iso: string, locale: string): string {
   const date = new Date(iso);
   const sameDay = new Date().toDateString() === date.toDateString();
-  return new Intl.DateTimeFormat(undefined, {
+  return new Intl.DateTimeFormat(locale, {
     ...(sameDay ? {} : { weekday: 'long' }),
     hour: '2-digit',
     minute: '2-digit',
@@ -151,7 +151,7 @@ export function ActivityCard({
         )}
       </h3>
       <p className="activity__status">
-        {view.revealed ? copy.revealed : copy.revealsAt(when(view.revealAt))}
+        {view.revealed ? copy.revealed : copy.revealsAt(when(view.revealAt, copy.intlLocale))}
         {' · '}
         {copy.answered(view.answered, view.expected)}
       </p>
@@ -174,7 +174,7 @@ export function ActivityCard({
             ) : (
               <>
                 <p className="activity__meetup-when">
-                  {copy.meetupDecided(view.meetup.what, when(view.meetup.at))}
+                  {copy.meetupDecided(view.meetup.what, when(view.meetup.at, copy.intlLocale))}
                 </p>
                 {view.meetup.link !== null && (
                   <a className="button" href={view.meetup.link} target="_blank" rel="noreferrer">

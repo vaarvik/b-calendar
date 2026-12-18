@@ -175,9 +175,13 @@ export function SandboxActivity({
 }) {
   const mine = useRef<Mine | null>(null);
   const { summaries, toggle } = useSandboxReactions();
+  // The screens around this rebuild `others` on every tick of their clock. A new array would
+  // reload the card and wipe what the member is typing, so it only counts when the names change.
+  const othersKey = others.join('\n');
+  const names = useMemo(() => (othersKey === '' ? [] : othersKey.split('\n')), [othersKey]);
   const view = useCallback(
-    () => sandboxView(settings, opensAt, me, others, mine.current, revealed),
-    [settings, opensAt, me, others, revealed],
+    () => sandboxView(settings, opensAt, me, names, mine.current, revealed),
+    [settings, opensAt, me, names, revealed],
   );
   const load = useCallback(() => Promise.resolve(view()), [view]);
   const answer = useCallback(
