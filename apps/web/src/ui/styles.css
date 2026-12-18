@@ -254,11 +254,30 @@ button {
   color: var(--text);
 }
 
-.door__when {
-  font-size: 0.8rem;
+.door__number--small {
+  position: absolute;
+  top: 10px;
+  left: 12px;
+  font-size: 1rem;
   color: var(--muted);
+}
+
+.door__weekday {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.door__day {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: clamp(1.5rem, 6.5vw, 2.1rem);
+  line-height: 1.05;
+  color: var(--text);
   text-align: center;
-  padding: 0 8px;
+  padding: 0 6px;
 }
 
 .door__lock {
@@ -886,17 +905,32 @@ button {
     inset 0 0 0 3px var(--ribbon);
 }
 
-.door--featured .door__when,
+.door--featured .door__weekday,
+.door--featured .door__day,
 .door--featured .door__cta {
   position: relative;
   margin-top: 4px;
 }
 
-.door--featured .door__when {
+.door--featured .door__weekday,
+.door--featured .door__day {
   color: #fff;
   background: rgba(0, 0, 0, 0.35);
-  padding: 3px 10px;
+  padding: 3px 12px;
   border-radius: 999px;
+}
+
+.door--featured .door__number--small {
+  position: absolute;
+  z-index: 1;
+  width: auto;
+  height: auto;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 2px 10px;
+  border-radius: 999px;
+  box-shadow: none;
+  color: #fff;
+  font-size: 1rem;
 }
 
 .door--featured .door__lock {
@@ -2917,43 +2951,135 @@ button.chip:hover:not(:disabled) {
 /* A friend's doors to make, above the calendar. */
 .made {
   display: grid;
-  gap: 12px;
+  gap: 10px;
   margin: 0 0 20px;
 }
 
-.made__title {
-  margin: 0;
-  font-size: 1.2rem;
-}
-
-.made__intro {
-  margin: 0;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
-.made__door {
-  display: grid;
-  gap: 10px;
-  padding: 14px;
+/* A door this member makes: loud while it is empty, calm once it is filled in. */
+.made__banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--surface);
 }
 
-.made__door h3 {
-  margin: 0;
-  font-size: 1rem;
+.made__banner--empty {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+  animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.made__empty {
-  color: var(--accent-2);
-  font-weight: 600;
+.made__text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 220px;
+}
+
+.made__text strong {
+  font-size: 1.05rem;
+}
+
+.made__text span:last-child {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.made__task {
+  color: var(--accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.made__done {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.made__sheet {
+  display: grid;
+  gap: 4px;
+}
+
+.made__intro-step,
+.made__form {
+  display: grid;
+  gap: 12px;
+}
+
+.made__heading {
+  margin: 4px 0 0;
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+
+.made__lead {
+  margin: 0;
+  color: var(--muted);
+}
+
+.made__steps {
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: made-step;
+  display: grid;
+  gap: 10px;
+}
+
+.made__steps li {
+  counter-increment: made-step;
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  gap: 10px;
+  align-items: start;
+}
+
+.made__steps li::before {
+  content: counter(made-step);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.made__secret {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  font-size: 0.85rem;
+  color: var(--muted);
 }
 
 .made__image {
   max-width: min(220px, 100%);
   border-radius: 12px;
+}
+
+.made__media {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.made__saved {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 600;
 }
 
 .made__actions {

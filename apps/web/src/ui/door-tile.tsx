@@ -28,6 +28,13 @@ export function DoorTile({
   secret = false,
 }: DoorTileProps) {
   const inside = door.state === 'opened' ? door.content : null;
+  const locked = door.state === 'locked';
+  // A locked door is about when it opens: the day big, the number small in the corner.
+  const opensAt = new Date(door.opensAt);
+  const weekday = new Intl.DateTimeFormat(copy.intlLocale, { weekday: 'long' }).format(opensAt);
+  const day = new Intl.DateTimeFormat(copy.intlLocale, { day: 'numeric', month: 'short' }).format(
+    opensAt,
+  );
   const classes = [
     'door',
     `door--${door.state}`,
@@ -41,7 +48,7 @@ export function DoorTile({
     <button
       className={classes.join(' ')}
       onClick={onTap}
-      aria-label={`${copy.door(door.number)}, ${door.state === 'locked' ? copy.opensAt(when) : copy.open}`}
+      aria-label={`${copy.door(door.number)}, ${locked ? copy.opensAt(when) : copy.open}`}
     >
       <span className="door__inside">
         {inside?.imageUrl != null ? (
@@ -75,10 +82,17 @@ export function DoorTile({
             </span>
           </>
         )}
-        <span className="door__number">{door.number}</span>
-        {door.state === 'locked' && <span className="door__when">{when}</span>}
+        {locked ? (
+          <>
+            <span className="door__number door__number--small">{door.number}</span>
+            <span className="door__weekday">{weekday}</span>
+            <span className="door__day">{day}</span>
+          </>
+        ) : (
+          <span className="door__number">{door.number}</span>
+        )}
         {door.state === 'ready' && <span className="door__cta">{copy.open}</span>}
-        {door.state === 'locked' && (
+        {locked && (
           <span className="door__lock" aria-hidden="true">
             🔒
           </span>

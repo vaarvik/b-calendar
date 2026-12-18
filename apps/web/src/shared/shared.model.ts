@@ -69,15 +69,29 @@ export interface MadeCopy {
   /** For dates and times, e.g. `nb-NO`: the calendar's language, not the browser's. */
   readonly intlLocale: string;
   readonly title: string;
-  readonly intro: string;
-  readonly door: (number: number, when: string) => string;
+  /** Over the banner and the popup. */
+  readonly task: string;
+  readonly banner: (number: number) => string;
+  readonly bannerEmpty: (when: string) => string;
+  readonly bannerReady: (number: number) => string;
+  readonly bannerReadyWhen: (when: string) => string;
+  readonly bannerOpened: (number: number) => string;
+  readonly start: string;
+  readonly change: string;
+  readonly later: string;
+  readonly close: string;
+  readonly popupTitle: string;
+  readonly popupLead: (number: number, when: string) => string;
+  readonly steps: readonly string[];
+  readonly secret: (hours: number) => string;
   readonly doorTitle: string;
+  readonly titlePlaceholder: string;
   readonly message: string;
+  readonly messagePlaceholder: string;
   readonly removePhoto: string;
   readonly save: string;
   readonly saved: string;
-  readonly empty: string;
-  readonly opened: string;
+  readonly done: string;
   readonly failed: string;
 }
 
@@ -179,16 +193,35 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     made: {
       intlLocale: 'nb-NO',
       title: 'Luker du lager',
-      intro:
-        'Ingen ser det du skriver før luken åpner. Navnet ditt holdes hemmelig en stund etterpå.',
-      door: (number, when) => `Luke ${String(number)} · åpner ${when}`,
+      task: 'Din oppgave',
+      banner: (number) => `Du lager luke ${String(number)}`,
+      bannerEmpty: (when) => `Den åpner ${when} og er tom ennå.`,
+      bannerReady: (number) => `Luke ${String(number)} er klar`,
+      bannerReadyWhen: (when) => `Den åpner ${when}. Du kan endre den helt til da.`,
+      bannerOpened: (number) => `Luke ${String(number)} har åpnet. Takk for at du laget den!`,
+      start: 'Kom i gang',
+      change: 'Endre',
+      later: 'Senere',
+      close: 'Lukk',
+      popupTitle: 'Du har fått en oppgave!',
+      popupLead: (number, when) =>
+        `Du skal lage luke ${String(number)} til de andre. Den åpner ${when}, og da ser alle det du har laget.`,
+      steps: [
+        'Gi luken en tittel.',
+        'Skriv en hilsen, et minne, en vits eller en utfordring til de andre.',
+        'Legg gjerne til et bilde eller en GIF.',
+        'Trykk Lagre. Du kan endre luken helt til den åpner.',
+      ],
+      secret: (hours) =>
+        `Det er hemmelig: ingen ser luken før den åpner, heller ikke giveren. De første ${String(hours)} timene står det «Fra noen», så får alle vite at det var deg.`,
       doorTitle: 'Tittel',
+      titlePlaceholder: 'F.eks. «Sommeren vi aldri glemmer»',
       message: 'Tekst',
+      messagePlaceholder: 'Skriv noe til de andre …',
       removePhoto: 'Fjern bildet',
       save: 'Lagre',
-      saved: 'Lagret',
-      empty: 'Tom ennå',
-      opened: 'Åpnet – den kan ikke endres lenger.',
+      saved: 'Lagret! Luken er klar, og du kan endre den helt til den åpner.',
+      done: 'Ferdig',
       failed: 'Ble ikke lagret. Prøv igjen.',
     },
     edit: 'Rediger',
@@ -304,16 +337,35 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     made: {
       intlLocale: 'en-GB',
       title: 'Doors you make',
-      intro:
-        'Nobody sees what you write until the door opens. Your name stays a secret for a while after.',
-      door: (number, when) => `Door ${String(number)} · opens ${when}`,
+      task: 'Your task',
+      banner: (number) => `You are making door ${String(number)}`,
+      bannerEmpty: (when) => `It opens ${when} and is still empty.`,
+      bannerReady: (number) => `Door ${String(number)} is ready`,
+      bannerReadyWhen: (when) => `It opens ${when}. You can change it until then.`,
+      bannerOpened: (number) => `Door ${String(number)} has opened. Thanks for making it!`,
+      start: 'Get started',
+      change: 'Change',
+      later: 'Later',
+      close: 'Close',
+      popupTitle: 'You have a task!',
+      popupLead: (number, when) =>
+        `You are making door ${String(number)} for the others. It opens ${when}, and then everyone sees what you made.`,
+      steps: [
+        'Give the door a title.',
+        'Write a greeting, a memory, a joke or a challenge for the others.',
+        'Add a photo or a GIF if you like.',
+        'Tap Save. You can change the door until it opens.',
+      ],
+      secret: (hours) =>
+        `It is a secret: nobody sees the door before it opens, not even the giver. For the first ${String(hours)} hours it says “From someone”, then everyone learns it was you.`,
       doorTitle: 'Title',
+      titlePlaceholder: 'E.g. “The summer we never forget”',
       message: 'Text',
+      messagePlaceholder: 'Write something to the others …',
       removePhoto: 'Remove the photo',
       save: 'Save',
-      saved: 'Saved',
-      empty: 'Empty so far',
-      opened: 'Opened – it can no longer change.',
+      saved: 'Saved! The door is ready, and you can change it until it opens.',
+      done: 'Done',
       failed: 'Not saved. Try again.',
     },
     edit: 'Edit',
