@@ -53,6 +53,7 @@ export * from './activities/reader-meetup.loader.js';
 export * from './activities/notify-meetups.use-case.js';
 export * from './scores/view-giver-scoreboard.use-case.js';
 export * from './scores/view-scoreboard.use-case.js';
+export * from './gifts/gift-activity-door.reader.js';
 export * from './gifts/list-made-doors.use-case.js';
 export * from './gifts/notify-maker-reminders.use-case.js';
 export * from './gifts/write-door-gift.use-case.js';

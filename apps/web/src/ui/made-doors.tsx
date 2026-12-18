@@ -1,8 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { MAKER_SECRET_HOURS } from '@b-calendar/contracts';
-import type { CalendarAccess, MadeDoorDto } from '@b-calendar/contracts';
+import type {
+  CalendarAccess,
+  DoorActivitySettings,
+  GiftContent,
+  MadeDoorDto,
+} from '@b-calendar/contracts';
 import { useServices } from '../app/services';
-import type { CameraCopy, MadeCopy } from '../shared/shared.model';
+import { GIFT_KINDS } from '../shared/shared.model';
+import type { CameraCopy, GiftKind, MadeCopy } from '../shared/shared.model';
 import { PhotoPicker } from './photo-picker';
 import { GifPicker, useGifsEnabled } from './gif-picker';
 
@@ -20,6 +26,104 @@ interface GifCopy {
   readonly noGifs: string;
   readonly close: string;
   readonly camera: CameraCopy;
+}
+
+/** The challenge as the friend fills it in; only the fields of its kind count. */
+interface Challenge {
+  readonly kind: GiftKind;
+  readonly prompt: string;
+  readonly options: readonly string[];
+  readonly correct: string | null;
+  readonly answer: string;
+}
+
+const PLAIN: Challenge = { kind: 'post', prompt: '', options: ['', ''], correct: null, answer: '' };
+
+function challengeOf(settings: DoorActivitySettings | null | undefined): Challenge {
+  const activity = settings?.activity;
+  switch (activity?.kind) {
+    case 'choice':
+      return {
+        ...PLAIN,
+        kind:
+          activity.scoring === 'correct'
+            ? 'quiz'
+            : activity.scoring === 'majority'
+              ? 'herd'
+              : 'poll',
+        prompt: activity.prompt,
+        options: activity.options.length >= 2 ? activity.options : [...activity.options, ''],
+        correct: activity.correct,
+      };
+    case 'guess':
+      return { ...PLAIN, kind: 'guess', prompt: activity.prompt, answer: activity.answer };
+    case 'photo':
+      return { ...PLAIN, kind: 'photo', prompt: activity.prompt };
+    default:
+      return PLAIN;
+  }
+}
+
+/** Answers come out at 20:00 on the day the door opens, or two hours after a late opening. */
+function revealAfterMinutes(opensAt: string): number {
+  const open = new Date(opensAt);
+  const evening = new Date(open);
+  evening.setHours(20, 0, 0, 0);
+  const minutes = Math.round((evening.getTime() - open.getTime()) / 60_000);
+  return minutes >= 60 ? minutes : 120;
+}
+
+/** The door's activity from the challenge; null for a plain post or one not filled in. */
+function settingsOf(challenge: Challenge, opensAt: string): DoorActivitySettings | null {
+  const prompt = challenge.prompt.trim();
+  const options = challenge.options
+    .map((option) => option.trim())
+    .filter((option) => option !== '');
+  const base = { revealAfterMinutes: revealAfterMinutes(opensAt), image: null, sound: null };
+  switch (challenge.kind) {
+    case 'post':
+      return null;
+    case 'poll':
+    case 'herd':
+    case 'quiz': {
+      const scoring =
+        challenge.kind === 'quiz' ? 'correct' : challenge.kind === 'herd' ? 'majority' : 'none';
+      const correct =
+        challenge.kind === 'quiz' &&
+        challenge.correct !== null &&
+        options.includes(challenge.correct.trim())
+          ? challenge.correct.trim()
+          : null;
+      if (prompt === '' || options.length < 2 || (challenge.kind === 'quiz' && correct === null)) {
+        return null;
+      }
+      return {
+        ...base,
+        activity: {
+          kind: 'choice',
+          prompt,
+          options,
+          optionsFromMembers: false,
+          scoring,
+          correct,
+          answerGroup: null,
+          guessGroup: null,
+          meetup: null,
+        },
+      };
+    }
+    case 'guess':
+      return prompt === '' || challenge.answer.trim() === ''
+        ? null
+        : {
+            ...base,
+            activity: { kind: 'guess', prompt, answer: challenge.answer.trim(), alsoAccepted: [] },
+          };
+    case 'photo':
+      return prompt === ''
+        ? null
+        : { ...base, activity: { kind: 'photo', prompt, onTimeMinutes: 10 } };
+  }
 }
 
 /**
@@ -146,7 +250,14 @@ function MadeDoorSheet({
   const [title, setTitle] = useState(door.content?.title ?? '');
   const [message, setMessage] = useState(door.content?.message ?? '');
   const [imageUrl, setImageUrl] = useState<string | null>(door.content?.imageUrl ?? null);
+  const [challenge, setChallenge] = useState<Challenge>(() => challengeOf(door.content?.activity));
   const [state, setState] = useState<'idle' | 'busy' | 'saved' | 'failed'>('idle');
+  const activity = settingsOf(challenge, door.opensAt);
+  const ready = title.trim() !== '' && (challenge.kind === 'post' || activity !== null);
+  const change = (next: Partial<Challenge>) => {
+    setChallenge((current) => ({ ...current, ...next }));
+    setState('idle');
+  };
   const [pickingGif, setPickingGif] = useState(false);
   const gifsEnabled = useGifsEnabled();
   const searchGifs = useCallback(
@@ -209,7 +320,7 @@ function MadeDoorSheet({
             onSubmit={(event) => {
               event.preventDefault();
               setState('busy');
-              const content = { title: title.trim(), message, imageUrl };
+              const content: GiftContent = { title: title.trim(), message, imageUrl, activity };
               calendars.writeMadeDoor(access, door.doorId, content).then(
                 () => {
                   setState('saved');
@@ -223,6 +334,23 @@ function MadeDoorSheet({
           >
             <h2 className="made__heading">{copy.banner(door.number)}</h2>
             <p className="made__lead">{copy.bannerReadyWhen(when)}</p>
+            <fieldset className="made__kinds">
+              <legend>{copy.kindTitle}</legend>
+              {GIFT_KINDS.map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  className={`made__kind${challenge.kind === kind ? ' made__kind--on' : ''}`}
+                  aria-pressed={challenge.kind === kind}
+                  onClick={() => {
+                    change({ kind });
+                  }}
+                >
+                  <strong>{copy.kinds[kind].label}</strong>
+                  <span>{copy.kinds[kind].hint}</span>
+                </button>
+              ))}
+            </fieldset>
             <label className="field">
               {copy.doorTitle}
               <input
@@ -248,6 +376,9 @@ function MadeDoorSheet({
                 }}
               />
             </label>
+            {challenge.kind !== 'post' && (
+              <ChallengeFields challenge={challenge} copy={copy} onChange={change} />
+            )}
             {imageUrl !== null && <img className="made__image" src={imageUrl} alt="" />}
             <div className="made__media">
               <PhotoPicker
@@ -302,11 +433,7 @@ function MadeDoorSheet({
                   {copy.done}
                 </button>
               ) : (
-                <button
-                  className="button"
-                  type="submit"
-                  disabled={state === 'busy' || title.trim() === ''}
-                >
+                <button className="button" type="submit" disabled={state === 'busy' || !ready}>
                   {copy.save}
                 </button>
               )}
@@ -328,6 +455,121 @@ function MadeDoorSheet({
           </form>
         )}
       </div>
+    </div>
+  );
+}
+
+/** What a challenge needs: the question, and the options or the right answer. */
+function ChallengeFields({
+  challenge,
+  copy,
+  onChange,
+}: {
+  readonly challenge: Challenge;
+  readonly copy: MadeCopy;
+  readonly onChange: (next: Partial<Challenge>) => void;
+}) {
+  if (challenge.kind === 'post') {
+    return null;
+  }
+  const choice =
+    challenge.kind === 'poll' || challenge.kind === 'herd' || challenge.kind === 'quiz';
+  return (
+    <div className="made__challenge">
+      <label className="field">
+        {copy.question}
+        <input
+          value={challenge.prompt}
+          maxLength={300}
+          placeholder={copy.questionPlaceholder[challenge.kind]}
+          onChange={(event) => {
+            onChange({ prompt: event.target.value });
+          }}
+        />
+      </label>
+      {choice && (
+        <div className="made__options">
+          <span className="made__label">{copy.options}</span>
+          {challenge.kind === 'quiz' && <span className="made__hint">{copy.pickCorrect}</span>}
+          {challenge.options.map((option, index) => {
+            const right =
+              challenge.kind === 'quiz' && option.trim() !== '' && challenge.correct === option;
+            return (
+              <div key={index} className="made__option">
+                {challenge.kind === 'quiz' && (
+                  <button
+                    type="button"
+                    className={`made__right${right ? ' made__right--on' : ''}`}
+                    aria-pressed={right}
+                    aria-label={copy.correct}
+                    onClick={() => {
+                      onChange({ correct: option });
+                    }}
+                  >
+                    {copy.correct}
+                  </button>
+                )}
+                <input
+                  value={option}
+                  maxLength={80}
+                  placeholder={copy.option(index + 1)}
+                  aria-label={copy.option(index + 1)}
+                  onChange={(event) => {
+                    const options = challenge.options.map((other, at) =>
+                      at === index ? event.target.value : other,
+                    );
+                    onChange({
+                      options,
+                      correct:
+                        challenge.correct === option ? event.target.value : challenge.correct,
+                    });
+                  }}
+                />
+                {challenge.options.length > 2 && (
+                  <button
+                    type="button"
+                    className="made__remove"
+                    aria-label={copy.removeOption}
+                    onClick={() => {
+                      onChange({
+                        options: challenge.options.filter((_, at) => at !== index),
+                        correct: challenge.correct === option ? null : challenge.correct,
+                      });
+                    }}
+                  >
+                    ✕
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          {challenge.options.length < 6 && (
+            <button
+              type="button"
+              className="button button--ghost button--small made__add"
+              onClick={() => {
+                onChange({ options: [...challenge.options, ''] });
+              }}
+            >
+              {copy.addOption}
+            </button>
+          )}
+        </div>
+      )}
+      {challenge.kind === 'guess' && (
+        <label className="field">
+          {copy.answer}
+          <input
+            value={challenge.answer}
+            maxLength={120}
+            placeholder={copy.answerPlaceholder}
+            onChange={(event) => {
+              onChange({ answer: event.target.value });
+            }}
+          />
+        </label>
+      )}
+      <p className="made__hint">{copy.revealNote}</p>
     </div>
   );
 }

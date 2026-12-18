@@ -54,6 +54,7 @@ import {
   ReaderTelephoneChainLoader,
   ViewGiverScoreboardUseCase,
   ViewScoreboardUseCase,
+  GiftActivityDoorReader,
   ListMadeDoorsUseCase,
   NotifyMakerRemindersUseCase,
   WriteDoorGiftUseCase,
@@ -388,7 +389,7 @@ export class CompositionRoot {
         : null;
     const {
       calendars,
-      doors,
+      doors: doorStore,
       drafts,
       versions,
       comments,
@@ -405,6 +406,8 @@ export class CompositionRoot {
       accounts,
       mediaFiles,
     } = this.db === null ? this.inMemoryStorage() : this.postgresStorage(this.db);
+    // Everything that reads published doors sees a friend's challenge behind their door.
+    const doors = new GiftActivityDoorReader(doorStore, gifts, clock);
 
     const push: PushSender =
       config.push === undefined
@@ -482,16 +485,16 @@ export class CompositionRoot {
     this.publishCalendar = new PublishCalendarUseCase(
       calendars,
       drafts,
-      doors,
-      doors,
+      doorStore,
+      doorStore,
       versions,
       versions,
       draftPresenter,
       clock,
     );
     this.notifyOpenedDoors = new NotifyOpenedDoorsUseCase(
-      doors,
-      doors,
+      doorStore,
+      doorStore,
       calendars,
       subscriptions,
       subscriptions,

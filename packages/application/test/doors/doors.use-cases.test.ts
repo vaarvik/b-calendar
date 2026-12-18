@@ -344,7 +344,7 @@ describe('OpenDoor', () => {
     await gifts.upsert({
       doorId: door.id,
       memberId: maker.id,
-      content: { title: 'Fra Ola', message: 'Hei!', imageUrl: null },
+      content: { title: 'Fra Ola', message: 'Hei!', imageUrl: null, activity: null },
       updatedAt: T0,
     });
     clock.set(T0);

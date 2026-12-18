@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { DoorActivitySettingsSchema } from '../activities/activities.model.js';
+import type { DoorActivitySettings } from '../activities/activities.model.js';
 import { GifUrlSchema } from '../gifs/gifs.model.js';
 import type { DoorId, MemberId } from '../shared/shared.model.js';
 
@@ -8,7 +10,28 @@ export interface GiftContent {
   readonly message: string;
   /** An uploaded photo, or a GIF from Giphy; null for none. */
   readonly imageUrl: string | null;
+  /**
+   * A challenge the friend sets behind their door: a poll, follow the herd, a quiz, a guess or a
+   * photo (`GIFT_ACTIVITIES`); null for words and a photo only.
+   */
+  readonly activity: DoorActivitySettings | null;
 }
+
+/**
+ * What a friend can set up behind their door: what needs groups, pairs or a chain of doors, or a
+ * sound or a meetup, stays with the giver.
+ */
+export const GiftActivitySchema = DoorActivitySettingsSchema.refine(
+  ({ activity, sound }) =>
+    sound === null &&
+    (activity.kind === 'guess' ||
+      activity.kind === 'photo' ||
+      (activity.kind === 'choice' &&
+        activity.meetup === null &&
+        activity.answerGroup === null &&
+        activity.guessGroup === null)),
+  { message: 'A friend can set a poll, a quiz, a guess or a photo.', path: ['activity'] },
+);
 
 export const GiftContentSchema: z.ZodType<GiftContent> = z.object({
   title: z.string().trim().min(1).max(120),
@@ -22,6 +45,7 @@ export const GiftContentSchema: z.ZodType<GiftContent> = z.object({
       GifUrlSchema,
     ])
     .nullable(),
+  activity: GiftActivitySchema.nullable().default(null),
 });
 
 /** A friend door's content, as its maker wrote it. Replaces the door's own content when it opens. */

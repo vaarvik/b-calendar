@@ -719,7 +719,8 @@ button {
 .comments__name,
 .comments__input,
 .member__name,
-.member__group {
+.member__group,
+.made__option input {
   font: inherit;
   font-size: 1rem;
   color: var(--text);
@@ -2146,7 +2147,8 @@ button.chip:hover:not(:disabled) {
   background: color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
-.member__group {
+.member__group,
+.made__option input {
   width: 7.5em;
   min-width: 0;
 }
@@ -3063,6 +3065,95 @@ button.chip:hover:not(:disabled) {
   background: var(--surface);
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+.made__kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.made__kinds legend {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+.made__kind {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.made__kind span {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.made__kind--on {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--surface));
+}
+
+.made__challenge,
+.made__options {
+  display: grid;
+  gap: 8px;
+}
+
+.made__label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.made__hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.made__option {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.made__option input {
+  flex: 1;
+  min-width: 0;
+}
+
+.made__right,
+.made__remove {
+  flex: none;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.made__right--on {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--bg);
+  font-weight: 700;
+}
+
+.made__add {
+  justify-self: start;
 }
 
 .made__image {

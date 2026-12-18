@@ -68,6 +68,7 @@ describe('friend doors over HTTP', () => {
       title: 'Fra Ida',
       message: 'Hei!',
       imageUrl: null,
+      activity: null,
     });
     expect(noKey.statusCode).toBe(401);
   });

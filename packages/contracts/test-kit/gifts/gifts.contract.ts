@@ -46,19 +46,29 @@ export function describeDoorGiftRepositoryContract(
       const gift = {
         doorId: door.id,
         memberId: ida.id,
-        content: { title: 'Fra meg', message: 'Linje 1\nLinje 2', imageUrl: '/media/a.jpg' },
+        content: {
+          title: 'Fra meg',
+          message: 'Linje 1\nLinje 2',
+          imageUrl: '/media/a.jpg',
+          activity: null,
+        },
         updatedAt: T0,
       };
       await fixture.current.writer.upsert(gift);
       await fixture.current.writer.upsert({
         doorId: other.door.id,
         memberId: other.ida.id,
-        content: { title: 'Annet', message: '', imageUrl: null },
+        content: { title: 'Annet', message: '', imageUrl: null, activity: null },
         updatedAt: T0,
       });
       const changed = {
         ...gift,
-        content: { ...gift.content, title: 'Fra meg 🎁', imageUrl: null },
+        content: {
+          ...gift.content,
+          title: 'Fra meg 🎁',
+          imageUrl: null,
+          activity: data.activity({ scoring: 'none' }),
+        },
         updatedAt: hoursAfter(T0, 1),
       };
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DoorActivitySettingsSchema } from '../activities/activities.model.js';
 import type { GiftContent } from './gifts.model.js';
 
 /** A door a member makes, on the wire. */
@@ -14,6 +15,7 @@ const GiftContentDtoSchema = z.object({
   title: z.string(),
   message: z.string(),
   imageUrl: z.string().nullable(),
+  activity: DoorActivitySettingsSchema.nullable().default(null),
 });
 
 export const MadeDoorDtoSchema: z.ZodType<MadeDoorDto> = z.object({

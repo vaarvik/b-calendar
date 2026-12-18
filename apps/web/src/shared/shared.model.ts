@@ -65,6 +65,10 @@ export interface RecipientCopy {
 }
 
 /** The words around the doors a member makes. */
+/** What a friend can put behind their door: a plain post, or one of the challenges. */
+export const GIFT_KINDS = ['post', 'poll', 'herd', 'quiz', 'guess', 'photo'] as const;
+export type GiftKind = (typeof GIFT_KINDS)[number];
+
 export interface MadeCopy {
   /** For dates and times, e.g. `nb-NO`: the calendar's language, not the browser's. */
   readonly intlLocale: string;
@@ -89,6 +93,20 @@ export interface MadeCopy {
   readonly message: string;
   readonly messagePlaceholder: string;
   readonly removePhoto: string;
+  /** The challenge: what kind of door, and what to fill in for it. */
+  readonly kindTitle: string;
+  readonly kinds: Readonly<Record<GiftKind, { readonly label: string; readonly hint: string }>>;
+  readonly question: string;
+  readonly questionPlaceholder: Readonly<Record<Exclude<GiftKind, 'post'>, string>>;
+  readonly options: string;
+  readonly option: (number: number) => string;
+  readonly addOption: string;
+  readonly removeOption: string;
+  readonly correct: string;
+  readonly pickCorrect: string;
+  readonly answer: string;
+  readonly answerPlaceholder: string;
+  readonly revealNote: string;
   readonly save: string;
   readonly saved: string;
   readonly done: string;
@@ -207,8 +225,8 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       popupLead: (number, when) =>
         `Du skal lage luke ${String(number)} til de andre. Den åpner ${when}, og da ser alle det du har laget.`,
       steps: [
-        'Gi luken en tittel.',
-        'Skriv en hilsen, et minne, en vits eller en utfordring til de andre.',
+        'Velg hva slags luke: et innlegg, eller en utfordring som avstemning, quiz eller gjett.',
+        'Gi den en tittel og en beskrivelse.',
         'Legg gjerne til et bilde eller en GIF.',
         'Trykk Lagre. Du kan endre luken helt til den åpner.',
       ],
@@ -216,9 +234,35 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
         `Det er hemmelig: ingen ser luken før den åpner, heller ikke giveren. De første ${String(hours)} timene står det «Fra noen», så får alle vite at det var deg.`,
       doorTitle: 'Tittel',
       titlePlaceholder: 'F.eks. «Sommeren vi aldri glemmer»',
-      message: 'Tekst',
+      message: 'Beskrivelse',
       messagePlaceholder: 'Skriv noe til de andre …',
       removePhoto: 'Fjern bildet',
+      kindTitle: 'Hva slags luke?',
+      kinds: {
+        post: { label: 'Innlegg', hint: 'En hilsen, et minne, et bilde' },
+        poll: { label: 'Avstemning', hint: 'Alle stemmer, resultatet kommer i kveld' },
+        herd: { label: 'Følg flokken', hint: 'Poeng hvis du velger som de fleste' },
+        quiz: { label: 'Quiz', hint: 'Ett svar er riktig' },
+        guess: { label: 'Gjett', hint: 'Alle skriver svaret sitt' },
+        photo: { label: 'BeReal', hint: 'Alle tar et bilde' },
+      },
+      question: 'Spørsmålet',
+      questionPlaceholder: {
+        poll: 'F.eks. Hvilken julefilm er best?',
+        herd: 'F.eks. Ananas på pizza?',
+        quiz: 'F.eks. Hvor mange reinsdyr har julenissen?',
+        guess: 'F.eks. Hvem var verst til å stå på ski i fjor?',
+        photo: 'F.eks. Ta bilde av det du spiser akkurat nå',
+      },
+      options: 'Svaralternativer',
+      option: (number) => `Alternativ ${String(number)}`,
+      addOption: 'Legg til alternativ',
+      removeOption: 'Fjern alternativet',
+      correct: 'Riktig',
+      pickCorrect: 'Trykk på det riktige svaret.',
+      answer: 'Riktig svar',
+      answerPlaceholder: 'Det de skal gjette',
+      revealNote: 'Svarene vises for alle kl. 20:00 samme dag.',
       save: 'Lagre',
       saved: 'Lagret! Luken er klar, og du kan endre den helt til den åpner.',
       done: 'Ferdig',
@@ -351,8 +395,8 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       popupLead: (number, when) =>
         `You are making door ${String(number)} for the others. It opens ${when}, and then everyone sees what you made.`,
       steps: [
-        'Give the door a title.',
-        'Write a greeting, a memory, a joke or a challenge for the others.',
+        'Pick what kind of door: a post, or a challenge like a poll, a quiz or a guess.',
+        'Give it a title and a description.',
         'Add a photo or a GIF if you like.',
         'Tap Save. You can change the door until it opens.',
       ],
@@ -360,9 +404,35 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
         `It is a secret: nobody sees the door before it opens, not even the giver. For the first ${String(hours)} hours it says “From someone”, then everyone learns it was you.`,
       doorTitle: 'Title',
       titlePlaceholder: 'E.g. “The summer we never forget”',
-      message: 'Text',
+      message: 'Description',
       messagePlaceholder: 'Write something to the others …',
       removePhoto: 'Remove the photo',
+      kindTitle: 'What kind of door?',
+      kinds: {
+        post: { label: 'Post', hint: 'A greeting, a memory, a photo' },
+        poll: { label: 'Poll', hint: 'Everyone votes, the result comes tonight' },
+        herd: { label: 'Follow the herd', hint: 'Points for picking what most pick' },
+        quiz: { label: 'Quiz', hint: 'One answer is right' },
+        guess: { label: 'Guess', hint: 'Everyone writes their answer' },
+        photo: { label: 'BeReal', hint: 'Everyone takes a photo' },
+      },
+      question: 'The question',
+      questionPlaceholder: {
+        poll: 'E.g. Which Christmas film is best?',
+        herd: 'E.g. Pineapple on pizza?',
+        quiz: 'E.g. How many reindeer does Santa have?',
+        guess: 'E.g. Who was worst at skiing last year?',
+        photo: 'E.g. Take a photo of what you are eating right now',
+      },
+      options: 'Options',
+      option: (number) => `Option ${String(number)}`,
+      addOption: 'Add an option',
+      removeOption: 'Remove the option',
+      correct: 'Right',
+      pickCorrect: 'Tap the right answer.',
+      answer: 'The right answer',
+      answerPlaceholder: 'What they guess',
+      revealNote: 'The answers show for everyone at 20:00 the same day.',
       save: 'Save',
       saved: 'Saved! The door is ready, and you can change it until it opens.',
       done: 'Done',

@@ -75,7 +75,7 @@ async function setup() {
   };
 }
 
-const content = { title: 'Fra meg 🎁', message: 'Hei!', imageUrl: null };
+const content = { title: 'Fra meg 🎁', message: 'Hei!', imageUrl: null, activity: null };
 
 describe('ListMadeDoors and WriteDoorGift', () => {
   it('shows a member the doors they make, and lets them write one until it opens', async () => {
@@ -106,6 +106,25 @@ describe('ListMadeDoors and WriteDoorGift', () => {
     await expect(
       write.execute({ ...idas, doorId: soon.id, content: { ...content, title: ' ' } }),
     ).rejects.toBeInstanceOf(ValidationError);
+  });
+
+  it('takes a poll, a quiz, a guess or a photo from a friend, and leaves the rest to the giver', async () => {
+    const { write, idas, soon, data } = await setup();
+    const poll = data.activity({ scoring: 'none' });
+    const team = data.activity({ answerGroup: 'Jenter' });
+    const pair = {
+      ...poll,
+      activity: { kind: 'pair', prompt: 'Skriv til', anonymous: true, public: false },
+    };
+
+    await expect(
+      write.execute({ ...idas, doorId: soon.id, content: { ...content, activity: poll } }),
+    ).resolves.toMatchObject({ content: { activity: poll } });
+    for (const refused of [team, pair, { ...poll, sound: { url: '/media/a.m4a' } }]) {
+      await expect(
+        write.execute({ ...idas, doorId: soon.id, content: { ...content, activity: refused } }),
+      ).rejects.toBeInstanceOf(ValidationError);
+    }
   });
 });
 

@@ -15,7 +15,7 @@ describe('SecretMakerGiftDoorMapper', () => {
   const gift = {
     doorId: door.id,
     memberId: ida.id,
-    content: { title: 'Fra meg', message: 'Hei', imageUrl: '/media/a.jpg' },
+    content: { title: 'Fra meg', message: 'Hei', imageUrl: '/media/a.jpg', activity: null },
     updatedAt: T0,
   };
 
