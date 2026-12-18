@@ -1,4 +1,5 @@
 import { PathPushMessageFactory } from '@b-calendar/domain';
+import type { DoorActivitySettings } from '@b-calendar/contracts';
 import { TestData } from '@b-calendar/contracts/test-kit';
 import { describe, expect, it } from 'vitest';
 
@@ -104,18 +105,6 @@ describe('PathPushMessageFactory', () => {
     expect(factory.reactionToPhoto(english, door, null, '🔥').title).toBe(
       '🔥 The giver reacted to your photo',
     );
-    expect(factory.activityRevealed(calendar, door, { option: 'Pizza', count: 6 })).toEqual({
-      title: '📣 Svarene på luke 4 er ute!',
-      body: 'Flest valgte Pizza (6).',
-      url: '/c/ida-30?door=4',
-      tag: `revealed-${door.id}`,
-    });
-    expect(factory.activityRevealed(calendar, door, null).body).toBe('Se hva alle svarte.');
-    expect(factory.activityRevealed(english, door, { option: 'Pizza', count: 6 })).toMatchObject({
-      title: '📣 The answers to door 4 are out!',
-      body: 'Most picked Pizza (6).',
-    });
-    expect(factory.activityRevealed(english, door, null).body).toBe('See what everyone said.');
     expect(factory.pairMessage(calendar, door, 'Ida')).toEqual({
       title: '💌 Du har fått noe fra Ida',
       body: 'Luke 4',
@@ -165,5 +154,77 @@ describe('PathPushMessageFactory', () => {
     expect(factory.makerReminder({ ...calendar, locale: 'en' }, door).title).toBe(
       '🎁 Door 7 opens tomorrow',
     );
+  });
+
+  it('teases a reveal by what the door was, without giving the result away', () => {
+    const english = data.calendar({ slug: 'ida-30', locale: 'en' });
+    const choice = data.activity();
+    const revealed = (activity: DoorActivitySettings['activity'] | null, on = calendar) =>
+      factory.activityRevealed(
+        on,
+        data.door(calendar.id, {
+          number: 4,
+          activity: activity === null ? null : { ...choice, activity },
+        }),
+      );
+    const base = choice.activity;
+    if (base.kind !== 'choice') {
+      throw new Error('a choice');
+    }
+    const door = data.door(calendar.id, { number: 4, activity: choice });
+
+    expect(factory.activityRevealed(calendar, door)).toEqual({
+      title: '📣 Fulgte du flokken?',
+      body: 'Se hva de fleste valgte i luke 4.',
+      url: '/c/ida-30?door=4',
+      tag: `revealed-${door.id}`,
+    });
+    expect(revealed({ ...base, scoring: 'none' }).title).toBe('📣 Hvem vant?');
+    expect(revealed({ ...base, scoring: 'correct' }).title).toBe('📣 Fasiten er klar');
+    expect(revealed({ ...base, answerGroup: 'Jenter' }).title).toBe('📣 Kjenner dere hverandre?');
+    expect(revealed({ ...base, meetup: { what: 'FaceTime', link: null } }).body).toBe(
+      'FaceTime: se når i luke 4.',
+    );
+    expect(revealed({ kind: 'guess', prompt: '?', answer: 'Ja', alsoAccepted: [] }).body).toBe(
+      'Se hvem som gjettet riktig i luke 4.',
+    );
+    expect(revealed({ kind: 'photo', prompt: '?', onTimeMinutes: 2 }).title).toBe(
+      '📣 Bildene er ute',
+    );
+    const pair = { kind: 'pair', prompt: '?', anonymous: true, public: false } as const;
+    expect(revealed(pair).title).toBe('📣 Hvem var nissen din?');
+    expect(revealed({ ...pair, anonymous: false, public: true }).title).toBe(
+      '📣 Se hva alle skrev',
+    );
+    expect(revealed({ ...pair, anonymous: false }).title).toBe('📣 Svarene er ute');
+    expect(
+      revealed({ kind: 'telephone', prompt: '?', words: ['Snø'], previousDoorId: null }).title,
+    ).toBe('📣 Bildetelefonen er videre');
+    expect(revealed(null)).toMatchObject({
+      title: '📣 Svarene er ute',
+      body: 'Se hva alle svarte i luke 4.',
+    });
+    const every: (DoorActivitySettings['activity'] | null)[] = [
+      base,
+      { ...base, scoring: 'none' },
+      { ...base, scoring: 'correct' },
+      { ...base, answerGroup: 'Jenter' },
+      { ...base, meetup: { what: 'FaceTime', link: null } },
+      { kind: 'guess', prompt: '?', answer: 'Ja', alsoAccepted: [] },
+      { kind: 'photo', prompt: '?', onTimeMinutes: 2 },
+      pair,
+      { ...pair, anonymous: false, public: true },
+      { kind: 'telephone', prompt: '?', words: ['Snø'], previousDoorId: null },
+      null,
+    ];
+    const titles = every.map((activity) => revealed(activity, english).title);
+    expect(new Set(titles).size).toBe(10);
+    expect(every.every((activity) => revealed(activity, english).body.includes('door 4'))).toBe(
+      true,
+    );
+    expect(revealed(pair, english)).toMatchObject({
+      title: '📣 Who was your Secret Santa?',
+      body: 'See who wrote to you in door 4.',
+    });
   });
 });

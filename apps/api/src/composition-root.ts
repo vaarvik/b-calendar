@@ -539,7 +539,6 @@ export class CompositionRoot {
     );
     const notifyActivityReveals = new NotifyActivityRevealsUseCase(
       doors,
-      answers,
       reveals,
       calendars,
       subscriptions,

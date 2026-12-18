@@ -1,6 +1,5 @@
 import { ConflictError } from '@b-calendar/contracts';
 import type {
-  ActivityAnswerReader,
   ActivityRevealWriter,
   CalendarReader,
   Clock,
@@ -22,7 +21,6 @@ export interface NotifyActivityRevealsUseCaseConfig {
 export class NotifyActivityRevealsUseCase implements NotifyActivityReveals {
   public constructor(
     private readonly doors: DoorReader,
-    private readonly answers: ActivityAnswerReader,
     private readonly reveals: ActivityRevealWriter,
     private readonly calendars: CalendarReader,
     private readonly subscriptionReader: SubscriptionReader,
@@ -56,18 +54,7 @@ export class NotifyActivityRevealsUseCase implements NotifyActivityReveals {
         continue;
       }
       const calendar = await this.calendars.getById(door.calendarId);
-      const counts = new Map<string, number>();
-      for (const answer of await this.answers.listByDoor(door.id)) {
-        if (answer.choice !== null) {
-          counts.set(answer.choice, (counts.get(answer.choice) ?? 0) + 1);
-        }
-      }
-      const [top] = [...counts].sort((a, b) => b[1] - a[1]);
-      const message = this.messages.activityRevealed(
-        calendar,
-        door,
-        top === undefined ? null : { option: top[0], count: top[1] },
-      );
+      const message = this.messages.activityRevealed(calendar, door);
       for (const subscription of await this.subscriptionReader.listByCalendar(calendar.id)) {
         const outcome = await this.push.send(subscription, message);
         if (outcome === 'gone') {

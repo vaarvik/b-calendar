@@ -68,24 +68,99 @@ const MAKER_REMINDER: Readonly<Record<CalendarLocale, (number: number) => PushCo
   }),
 };
 
+/** What came out at a reveal, as the push teases it. */
+type RevealTease =
+  | 'poll'
+  | 'quiz'
+  | 'herd'
+  | 'team'
+  | 'meetup'
+  | 'guess'
+  | 'photo'
+  | 'santa'
+  | 'letters'
+  | 'telephone'
+  | 'answers';
+
 const REVEALED: Readonly<
-  Record<
-    CalendarLocale,
-    (number: number, top: { option: string; count: number } | null) => PushCopy
-  >
+  Record<CalendarLocale, Readonly<Record<RevealTease, (door: string, what: string) => PushCopy>>>
 > = {
-  nb: (number, top) => ({
-    title: `📣 Svarene på luke ${String(number)} er ute!`,
-    body:
-      top === null ? 'Se hva alle svarte.' : `Flest valgte ${top.option} (${String(top.count)}).`,
-  }),
-  en: (number, top) => ({
-    title: `📣 The answers to door ${String(number)} are out!`,
-    body:
-      top === null
-        ? 'See what everyone said.'
-        : `Most picked ${top.option} (${String(top.count)}).`,
-  }),
+  nb: {
+    poll: (door) => ({ title: '📣 Hvem vant?', body: `Se hva alle stemte på i ${door}.` }),
+    quiz: (door) => ({ title: '📣 Fasiten er klar', body: `Se hvem som hadde rett i ${door}.` }),
+    herd: (door) => ({
+      title: '📣 Fulgte du flokken?',
+      body: `Se hva de fleste valgte i ${door}.`,
+    }),
+    team: (door) => ({
+      title: '📣 Kjenner dere hverandre?',
+      body: `Se hvordan gjetningene traff i ${door}.`,
+    }),
+    meetup: (door, what) => ({
+      title: '📣 Tidspunktet er bestemt',
+      body: `${what}: se når i ${door}.`,
+    }),
+    guess: (door) => ({
+      title: '📣 Fasiten er klar',
+      body: `Se hvem som gjettet riktig i ${door}.`,
+    }),
+    photo: (door) => ({ title: '📣 Bildene er ute', body: `Se hva alle holdt på med i ${door}.` }),
+    santa: (door) => ({
+      title: '📣 Hvem var nissen din?',
+      body: `Se hvem som skrev til deg i ${door}.`,
+    }),
+    letters: (door) => ({ title: '📣 Se hva alle skrev', body: `Meldingene i ${door} er ute.` }),
+    telephone: (door) => ({
+      title: '📣 Bildetelefonen er videre',
+      body: `Se hva som skjedde i ${door}.`,
+    }),
+    answers: (door) => ({ title: '📣 Svarene er ute', body: `Se hva alle svarte i ${door}.` }),
+  },
+  en: {
+    poll: (door) => ({ title: '📣 Who won?', body: `See what everyone voted for in ${door}.` }),
+    quiz: (door) => ({ title: '📣 The answer is out', body: `See who got it right in ${door}.` }),
+    herd: (door) => ({
+      title: '📣 Did you follow the herd?',
+      body: `See what most people picked in ${door}.`,
+    }),
+    team: (door) => ({
+      title: '📣 How well do you know each other?',
+      body: `See how the guesses landed in ${door}.`,
+    }),
+    meetup: (door, what) => ({
+      title: '📣 The time is set',
+      body: `${what}: see when in ${door}.`,
+    }),
+    guess: (door) => ({
+      title: '📣 The answer is out',
+      body: `See who guessed right in ${door}.`,
+    }),
+    photo: (door) => ({
+      title: '📣 The photos are out',
+      body: `See what everyone was up to in ${door}.`,
+    }),
+    santa: (door) => ({
+      title: '📣 Who was your Secret Santa?',
+      body: `See who wrote to you in ${door}.`,
+    }),
+    letters: (door) => ({
+      title: '📣 See what everyone wrote',
+      body: `The messages in ${door} are out.`,
+    }),
+    telephone: (door) => ({
+      title: '📣 The photo telephone moved on',
+      body: `See what happened in ${door}.`,
+    }),
+    answers: (door) => ({
+      title: '📣 The answers are out',
+      body: `See what everyone answered in ${door}.`,
+    }),
+  },
+};
+
+const DOOR_NAME: Readonly<Record<CalendarLocale, (number: number) => string>> = {
+  nb: (number) => `luke ${String(number)}`,
+  en: (number) => `door ${String(number)}`,
 };
 
 const PAIRED: Readonly<Record<CalendarLocale, (from: string | null, number: number) => PushCopy>> =
@@ -196,13 +271,11 @@ export class PathPushMessageFactory implements PushMessageFactory {
     };
   }
 
-  public activityRevealed(
-    calendar: Calendar,
-    door: Door,
-    top: { readonly option: string; readonly count: number } | null,
-  ): PushMessage {
+  public activityRevealed(calendar: Calendar, door: Door): PushMessage {
+    const activity = door.activity?.activity;
+    const what = activity?.kind === 'choice' ? (activity.meetup?.what ?? '') : '';
     return {
-      ...REVEALED[calendar.locale](door.number, top),
+      ...REVEALED[calendar.locale][this.tease(door)](DOOR_NAME[calendar.locale](door.number), what),
       url: this.doorPath(calendar, door),
       tag: `revealed-${door.id}`,
     };
@@ -226,6 +299,34 @@ export class PathPushMessageFactory implements PushMessageFactory {
 
   public test(calendar: Calendar): PushMessage {
     return { ...TEST_COPY[calendar.locale], url: this.path(calendar), tag: 'test' };
+  }
+
+  private tease(door: Door): RevealTease {
+    const activity = door.activity?.activity;
+    switch (activity?.kind) {
+      case 'choice':
+        if (activity.meetup !== null) {
+          return 'meetup';
+        }
+        if (activity.answerGroup !== null) {
+          return 'team';
+        }
+        return activity.scoring === 'correct'
+          ? 'quiz'
+          : activity.scoring === 'majority'
+            ? 'herd'
+            : 'poll';
+      case 'guess':
+        return 'guess';
+      case 'photo':
+        return 'photo';
+      case 'pair':
+        return activity.anonymous ? 'santa' : activity.public ? 'letters' : 'answers';
+      case 'telephone':
+        return 'telephone';
+      case undefined:
+        return 'answers';
+    }
   }
 
   private path(calendar: Calendar): string {

@@ -43,12 +43,8 @@ export interface PushMessageFactory {
   ): PushMessage;
   /** To a friend door's maker, the day before it opens: it is still empty. */
   makerReminder(calendar: Calendar, door: Door): PushMessage;
-  /** A door's answers are out; `top` is the option most picked, when there is one. */
-  activityRevealed(
-    calendar: Calendar,
-    door: Door,
-    top: { readonly option: string; readonly count: number } | null,
-  ): PushMessage;
+  /** A door's answers are out: a teaser that fits the activity, never the result itself. */
+  activityRevealed(calendar: Calendar, door: Door): PushMessage;
   /** To everyone, at a meetup's time: "Now: FaceTime with everyone". */
   meetupStarting(calendar: Calendar, door: Door, what: string): PushMessage;
   /** To a pair door's receiver: their message arrived; `from` null while anonymous. */

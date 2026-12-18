@@ -150,7 +150,6 @@ async function setup(
     ),
     reveal: new NotifyActivityRevealsUseCase(
       doors,
-      answers,
       reveals,
       calendars,
       subscriptions,
@@ -572,7 +571,7 @@ describe('Meetups', () => {
 });
 
 describe('NotifyActivityReveals', () => {
-  it('announces each reveal once, naming the option most picked, and forgets gone phones', async () => {
+  it('announces each reveal once, teasing without the result, and forgets gone phones', async () => {
     const { answer, reveal, idas, olas, subscriptions, data, calendar, clock, push } = await setup({
       'https://push.example.com/gone': 'gone',
       'https://push.example.com/broken': 'failed',
@@ -592,8 +591,10 @@ describe('NotifyActivityReveals', () => {
     await expect(reveal.execute()).resolves.toEqual({ sent: 2 });
     await expect(reveal.execute()).resolves.toEqual({ sent: 0 });
 
-    expect(push.sent.map((sent) => sent.message.body)).toContain('Flest valgte 🔥 (1).');
-    expect(push.sent.map((sent) => sent.message.body)).toContain('Se hva alle svarte.');
+    expect(new Set(push.sent.map((sent) => sent.message.title))).toEqual(
+      new Set(['📣 Fulgte du flokken?', '📣 Hvem var nissen din?']),
+    );
+    expect(push.sent.map((sent) => sent.message.body).join(' ')).not.toContain('🔥');
     await expect(subscriptions.listByCalendar(calendar.id)).resolves.toHaveLength(2);
   });
 
