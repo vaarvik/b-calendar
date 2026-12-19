@@ -25,12 +25,12 @@ export interface MakerReminderWriter {
 export interface GiftDoorMapper {
   /**
    * @returns the door with the gift as its content (unchanged without a gift), and the maker:
-   * null for the giver's door, a name once the secret hours have passed.
+   * null for the giver's door, else their name (null if they have left the calendar). Nothing of
+   * a door reaches anyone before it opens, so the name comes with it.
    */
   map(
     door: Door,
     gift: DoorGift | undefined,
     members: readonly Member[],
-    now: Date,
   ): { readonly door: Door; readonly maker: { readonly name: string | null } | null };
 }

@@ -65,6 +65,3 @@ export interface MadeDoor {
   readonly opened: boolean;
   readonly content: GiftContent | null;
 }
-
-/** A friend door's maker stays a secret this long after it opens. */
-export const MAKER_SECRET_HOURS = 12;

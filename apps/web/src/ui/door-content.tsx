@@ -25,9 +25,6 @@ export function DoorContent({ content, now, copy }: DoorContentProps) {
           <strong className="door-content__maker-name">
             {content.maker.name === null ? copy.fromSomeone : copy.madeBy(content.maker.name)}
           </strong>
-          {content.maker.name === null && (
-            <span className="door-content__maker-hint">{copy.fromSomeoneHint}</span>
-          )}
         </p>
       )}
       <h2 className="door-content__title">{content.title}</h2>

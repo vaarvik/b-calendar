@@ -1,4 +1,4 @@
-import { T0, TestData, hoursAfter } from '@b-calendar/contracts/test-kit';
+import { T0, TestData } from '@b-calendar/contracts/test-kit';
 import { SecretMakerGiftDoorMapper } from '@b-calendar/domain';
 import { describe, expect, it } from 'vitest';
 
@@ -20,7 +20,7 @@ describe('SecretMakerGiftDoorMapper', () => {
   };
 
   it('puts the gift behind the door, keeping only the confetti of the placeholder', () => {
-    const { door: shown, maker } = mapper.map(door, gift, [ida], hoursAfter(T0, 1));
+    const { door: shown, maker } = mapper.map(door, gift, [ida]);
 
     expect(shown.content).toMatchObject({
       title: 'Fra meg',
@@ -29,16 +29,16 @@ describe('SecretMakerGiftDoorMapper', () => {
       linkUrl: null,
       confetti: true,
     });
-    expect(maker).toEqual({ name: null });
+    expect(maker).toEqual({ name: 'Ida' });
   });
 
-  it('names the maker once the secret hours have passed, and leaves the giver’s doors alone', () => {
-    expect(mapper.map(door, undefined, [ida], hoursAfter(T0, 12))).toEqual({
+  it('names the maker right away, and leaves the giver’s doors alone', () => {
+    expect(mapper.map(door, undefined, [ida])).toEqual({
       door,
       maker: { name: 'Ida' },
     });
-    expect(mapper.map(door, undefined, [], hoursAfter(T0, 12)).maker).toEqual({ name: null });
+    expect(mapper.map(door, undefined, []).maker).toEqual({ name: null });
     const givers = data.door(calendarId);
-    expect(mapper.map(givers, undefined, [ida], T0)).toEqual({ door: givers, maker: null });
+    expect(mapper.map(givers, undefined, [ida])).toEqual({ door: givers, maker: null });
   });
 });

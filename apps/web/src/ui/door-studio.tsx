@@ -516,7 +516,12 @@ export function DoorStudio({
             {maker !== null && (
               <p className="door-content__maker">
                 <span className="door-content__maker-label">{copy.friendDoor}</span>
-                <strong className="door-content__maker-name">{copy.fromSomeone}</strong>
+                <strong className="door-content__maker-name">
+                  {(() => {
+                    const name = members.find((member) => member.id === maker)?.name;
+                    return name === undefined ? copy.fromSomeone : copy.madeBy(name);
+                  })()}
+                </strong>
               </p>
             )}
             <input

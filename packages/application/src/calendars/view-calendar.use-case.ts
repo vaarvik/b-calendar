@@ -48,7 +48,7 @@ export class ViewCalendarUseCase implements ViewCalendar {
       doors: doors.flatMap((door): RecipientDoor[] => {
         // A friend door shows what its maker wrote, once opened.
         const gift = gifts.find((candidate) => candidate.doorId === door.id);
-        const { door: shown, maker } = this.mapper.map(door, gift, members, now);
+        const { door: shown, maker } = this.mapper.map(door, gift, members);
         const presented = this.presenter.present(shown, now, openedAt.get(door.id) ?? null);
         if (presented === null) {
           return [];

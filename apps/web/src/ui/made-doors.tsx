@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState } from 'react';
-import { MAKER_SECRET_HOURS } from '@b-calendar/contracts';
 import type {
   CalendarAccess,
   DoorActivitySettings,
@@ -339,7 +338,7 @@ function MadeDoorSheet({
                 <li key={line}>{line}</li>
               ))}
             </ol>
-            <p className="made__secret">{copy.secret(MAKER_SECRET_HOURS)}</p>
+            <p className="made__secret">{copy.secret}</p>
             <div className="made__actions">
               <button type="button" className="button button--ghost" onClick={onClose}>
                 {copy.later}

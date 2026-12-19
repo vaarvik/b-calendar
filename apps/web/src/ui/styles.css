@@ -3232,11 +3232,6 @@ button.chip:hover:not(:disabled) {
   font-size: 1.15rem;
 }
 
-.door-content__maker-hint {
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-
 .door__maker {
   margin-top: 2px;
   font-size: 0.7rem;

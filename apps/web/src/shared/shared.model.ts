@@ -37,8 +37,6 @@ export interface RecipientCopy {
   readonly mostLoved: string;
   /** Under a friend door's title while its maker is a secret, and after. */
   readonly fromSomeone: string;
-  /** Under "from someone": the name comes later. */
-  readonly fromSomeoneHint: string;
   /** Over a door a friend made. */
   readonly friendDoor: string;
   readonly madeBy: (name: string) => string;
@@ -99,7 +97,7 @@ export interface MadeCopy {
   readonly popupTitle: string;
   readonly popupLead: (number: number, when: string) => string;
   readonly steps: readonly string[];
-  readonly secret: (hours: number) => string;
+  readonly secret: string;
   readonly doorTitle: string;
   readonly titlePlaceholder: string;
   readonly message: string;
@@ -220,8 +218,7 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     watchOnly: 'Du følger med, så du kan lese, men ikke skrive eller reagere.',
     scoreboard: 'Poengtavle',
     mostLoved: 'Mest elsket',
-    fromSomeone: 'Fra en hemmelig venn',
-    fromSomeoneHint: 'Gjett hvem! Navnet kommer senere.',
+    fromSomeone: 'Fra en venn',
     friendDoor: 'Venneluke',
     madeBy: (name) => `Laget av ${name}`,
     made: {
@@ -253,8 +250,8 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
         'Legg gjerne til et bilde eller en GIF.',
         'Trykk Lagre. Du kan endre luken helt til den åpner.',
       ],
-      secret: (hours) =>
-        `Det er hemmelig: ingen ser luken før den åpner, heller ikke giveren. De første ${String(hours)} timene står det «Fra noen», så får alle vite at det var deg.`,
+      secret:
+        'Det er hemmelig: ingen ser luken før den åpner, heller ikke giveren. Når den åpner, står det at du laget den.',
       doorTitle: 'Tittel',
       titlePlaceholder: 'F.eks. «Sommeren vi aldri glemmer»',
       message: 'Beskrivelse',
@@ -400,8 +397,7 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     watchOnly: 'You are following along: you can read, not write or react.',
     scoreboard: 'Scoreboard',
     mostLoved: 'Most loved',
-    fromSomeone: 'From a secret friend',
-    fromSomeoneHint: 'Guess who! The name comes later.',
+    fromSomeone: 'From a friend',
     friendDoor: 'Friend door',
     madeBy: (name) => `Made by ${name}`,
     made: {
@@ -433,8 +429,8 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
         'Add a photo or a GIF if you like.',
         'Tap Save. You can change the door until it opens.',
       ],
-      secret: (hours) =>
-        `It is a secret: nobody sees the door before it opens, not even the giver. For the first ${String(hours)} hours it says “From someone”, then everyone learns it was you.`,
+      secret:
+        'It is a secret: nobody sees the door before it opens, not even the giver. When it opens, it says you made it.',
       doorTitle: 'Title',
       titlePlaceholder: 'E.g. “The summer we never forget”',
       message: 'Description',

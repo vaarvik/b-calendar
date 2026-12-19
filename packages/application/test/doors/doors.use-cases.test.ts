@@ -332,7 +332,7 @@ describe('OpenDoor', () => {
     ).rejects.toBeInstanceOf(NotFoundError);
   });
 
-  it('shows a friend door with what its maker wrote, from someone while it is a secret', async () => {
+  it('shows a friend door with what its maker wrote, from a friend once its maker has left', async () => {
     const { open, gifts, data, calendar, doors, clock } = await setup();
     const maker = data.member(calendar.id, { name: 'Ola' });
     const door = data.door(calendar.id, {

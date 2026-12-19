@@ -156,7 +156,7 @@ UI copy uses the Norwegian in brackets.
 - **Friend door** (venneluke): a door the giver hands to a member (`Door.maker`), who fills it in
   from their link until it opens (`DoorGift`), or once after it if it opened empty; nobody sees it
   before, not even the giver. It says
-  "from someone" for `MAKER_SECRET_HOURS`, then who made it; an empty one reminds its maker the day
+  who made it from the moment it opens; an empty one reminds its maker the day
   before.
 - **Subscription**: one browser's Web Push endpoint for a calendar.
 - **Account** (konto): someone who signed in with SSO (OpenID Connect: code flow, PKCE, nonce;

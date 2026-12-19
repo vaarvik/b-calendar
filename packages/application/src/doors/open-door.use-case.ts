@@ -49,7 +49,6 @@ export class OpenDoorUseCase implements OpenDoor {
       door,
       gifts.find((gift) => gift.doorId === door.id),
       members,
-      this.clock.now(),
     );
     return {
       number: door.number,
