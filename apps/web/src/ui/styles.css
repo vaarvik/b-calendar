@@ -3210,9 +3210,38 @@ button.chip:hover:not(:disabled) {
 }
 
 .door-content__maker {
-  margin: -6px 0 10px;
-  font-size: 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.door-content__maker-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.door-content__maker-name {
+  font-size: 1.15rem;
+}
+
+.door-content__maker-hint {
+  font-size: 0.85rem;
   color: var(--muted);
+}
+
+.door__maker {
+  margin-top: 2px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  opacity: 0.85;
 }
 
 .door-form__maker {

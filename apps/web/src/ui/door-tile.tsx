@@ -69,6 +69,9 @@ export function DoorTile({
           </span>
         )}
         {inside !== null && <span className="door__caption">{inside.title}</span>}
+        {inside?.maker?.name != null && (
+          <span className="door__maker">{copy.madeBy(inside.maker.name)}</span>
+        )}
       </span>
       {secret && <span className="door__secret">Hemmelig – ingen ser den ennå</span>}
       <span className="door__panel">

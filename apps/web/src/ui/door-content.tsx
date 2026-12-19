@@ -19,12 +19,18 @@ export function DoorContent({ content, now, copy }: DoorContentProps) {
   const cards = photos.length + (content.videoUrl === null ? 0 : 1);
   return (
     <div className="door-content">
-      <h2 className="door-content__title">{content.title}</h2>
       {content.maker !== null && (
         <p className="door-content__maker">
-          {content.maker.name === null ? copy.fromSomeone : copy.madeBy(content.maker.name)}
+          <span className="door-content__maker-label">{copy.friendDoor}</span>
+          <strong className="door-content__maker-name">
+            {content.maker.name === null ? copy.fromSomeone : copy.madeBy(content.maker.name)}
+          </strong>
+          {content.maker.name === null && (
+            <span className="door-content__maker-hint">{copy.fromSomeoneHint}</span>
+          )}
         </p>
       )}
+      <h2 className="door-content__title">{content.title}</h2>
       {content.message !== '' && <p className="door-content__message">{content.message}</p>}
       {content.audioUrl !== null && <SongGift src={content.audioUrl} copy={copy} />}
       {cards > 0 && (

@@ -513,6 +513,12 @@ export function DoorStudio({
           </div>
 
           <div className="door-content">
+            {maker !== null && (
+              <p className="door-content__maker">
+                <span className="door-content__maker-label">{copy.friendDoor}</span>
+                <strong className="door-content__maker-name">{copy.fromSomeone}</strong>
+              </p>
+            )}
             <input
               className="door-content__title studio__inline studio__title"
               value={title}
@@ -523,7 +529,6 @@ export function DoorStudio({
                 setTitle(e.target.value);
               }}
             />
-            {maker !== null && <p className="door-content__maker">{copy.fromSomeone}</p>}
             <textarea
               className="door-content__message studio__inline studio__message"
               value={message}

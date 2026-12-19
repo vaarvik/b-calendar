@@ -37,6 +37,10 @@ export interface RecipientCopy {
   readonly mostLoved: string;
   /** Under a friend door's title while its maker is a secret, and after. */
   readonly fromSomeone: string;
+  /** Under "from someone": the name comes later. */
+  readonly fromSomeoneHint: string;
+  /** Over a door a friend made. */
+  readonly friendDoor: string;
   readonly madeBy: (name: string) => string;
   readonly made: MadeCopy;
   readonly edit: string;
@@ -216,7 +220,9 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     watchOnly: 'Du følger med, så du kan lese, men ikke skrive eller reagere.',
     scoreboard: 'Poengtavle',
     mostLoved: 'Mest elsket',
-    fromSomeone: 'Fra noen 🤫',
+    fromSomeone: 'Fra en hemmelig venn',
+    fromSomeoneHint: 'Gjett hvem! Navnet kommer senere.',
+    friendDoor: 'Venneluke',
     madeBy: (name) => `Laget av ${name}`,
     made: {
       intlLocale: 'nb-NO',
@@ -394,7 +400,9 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     watchOnly: 'You are following along: you can read, not write or react.',
     scoreboard: 'Scoreboard',
     mostLoved: 'Most loved',
-    fromSomeone: 'From someone 🤫',
+    fromSomeone: 'From a secret friend',
+    fromSomeoneHint: 'Guess who! The name comes later.',
+    friendDoor: 'Friend door',
     madeBy: (name) => `Made by ${name}`,
     made: {
       intlLocale: 'en-GB',
