@@ -142,6 +142,8 @@ export interface ActivityCopy {
   readonly answerFor: (group: string) => string;
   readonly guessFor: (group: string) => string;
   readonly notAsked: string;
+  /** On a quiz or guess this member made: they know the answer. */
+  readonly madeByYou: string;
   readonly changeUntil: string;
   /** The play button of a sound riddle, with how much of it plays now. */
   readonly playSeconds: (seconds: number) => string;
@@ -308,6 +310,7 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       answerFor: (group) => `Du svarer for ${group}. Svar ærlig!`,
       guessFor: (group) => `Gjett hva ${group} svarte.`,
       notAsked: 'Denne gangen er det de andre som svarer. Følg med!',
+      madeByYou: 'Du laget denne, så du vet svaret. Følg med på hvordan de andre gjetter!',
       changeUntil: 'Du kan ombestemme deg helt til svarene kommer.',
       playSeconds: (seconds) => `Spill av ${String(seconds)} sek`,
       playAll: 'Spill hele',
@@ -485,6 +488,7 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       answerFor: (group) => `You answer for ${group}. Be honest!`,
       guessFor: (group) => `Guess what ${group} answered.`,
       notAsked: 'This time the others answer. Stay tuned!',
+      madeByYou: 'You made this one, so you know the answer. Watch how the others guess!',
       changeUntil: 'You can change your mind until the answers come out.',
       playSeconds: (seconds) => `Play ${String(seconds)} s`,
       playAll: 'Play it all',

@@ -51,7 +51,13 @@ export class RevealingActivityPresenter implements ActivityPresenter {
       (activity.kind === 'pair' || activity.kind === 'telephone') && ringDoor !== undefined
         ? this.matcher.match(ringDoor, members)
         : new Map();
+    // A friend who made a quiz or a guess knows the answer: they watch the others try.
+    const knowsAnswer =
+      activity.kind === 'guess' || (activity.kind === 'choice' && activity.scoring === 'correct');
     const role = (member: Member): 'answer' | 'guess' | 'all' | null => {
+      if (knowsAnswer && door.maker === member.id) {
+        return null;
+      }
       if (activity.kind === 'pair' || activity.kind === 'telephone') {
         return pairs.has(member.id) ? 'all' : null;
       }

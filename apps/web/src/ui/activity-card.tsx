@@ -42,6 +42,8 @@ interface ActivityCardProps {
   readonly reactions: PhotoReactions;
   readonly copy: ActivityCopy;
   readonly reactionCopy: ReactionCopy;
+  /** This member made the door (a friend door): a quiz or guess is not theirs to answer. */
+  readonly madeByYou?: boolean;
 }
 
 function when(iso: string, locale: string): string {
@@ -67,6 +69,7 @@ export function ActivityCard({
   reactions,
   copy,
   reactionCopy,
+  madeByYou = false,
 }: ActivityCardProps) {
   const [attached, setAttached] = useState<string | null>(null);
   const [pickingGif, setPickingGif] = useState(false);
@@ -205,7 +208,7 @@ export function ActivityCard({
         <p className="activity__role">{copy.guessFor(view.answerGroup)}</p>
       )}
       {answer !== null && !view.canAnswer && !view.revealed && view.mine === null && (
-        <p className="activity__role">{copy.notAsked}</p>
+        <p className="activity__role">{madeByYou ? copy.madeByYou : copy.notAsked}</p>
       )}
 
       {view.kind === 'choice' && results === null && (
@@ -593,10 +596,13 @@ export function RecipientActivity({
   viewer,
   copy,
   reactionCopy,
+  madeByYou = false,
 }: {
   readonly access: CalendarAccess;
   readonly number: number;
   readonly viewer: CalendarViewerKind;
+  /** This member made the door (a friend door). */
+  readonly madeByYou?: boolean;
   readonly copy: ActivityCopy;
   readonly reactionCopy: ReactionCopy;
 }) {
@@ -638,6 +644,7 @@ export function RecipientActivity({
       reactions={reactions}
       copy={copy}
       reactionCopy={reactionCopy}
+      madeByYou={madeByYou}
     />
   );
 }

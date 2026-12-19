@@ -347,6 +347,7 @@ export function CalendarScreen({ slug }: { readonly slug: string }) {
               viewer={calendar.viewer}
               copy={copy.activity}
               reactionCopy={copy}
+              madeByYou={madeDoors.some((made) => made.number === shown.number)}
             />
           )}
           <RecipientDoorComments

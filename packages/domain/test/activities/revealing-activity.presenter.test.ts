@@ -34,6 +34,35 @@ describe('RevealingActivityPresenter', () => {
     activity,
   });
 
+  describe('a friend door', () => {
+    const made = (activity: DoorActivitySettings) => ({ ...door(activity), maker: ida.id });
+    const asIda = { kind: 'member', memberId: ida.id } as const;
+
+    it('keeps the friend who made a quiz or a guess out of it: they know the answer', () => {
+      const quiz = made(data.activity({ scoring: 'correct', correct: '🔥' }));
+      const guess = made({
+        ...data.activity(),
+        activity: { kind: 'guess', prompt: 'Hvem?', answer: 'Ola', alsoAccepted: [] },
+      });
+
+      for (const shown of [quiz, guess]) {
+        expect(presenter.present(shown, asIda, members, [], before)).toMatchObject({
+          canAnswer: false,
+          expected: 2,
+        });
+      }
+    });
+
+    it('lets them vote in their own poll', () => {
+      const poll = made(data.activity({ scoring: 'none' }));
+
+      expect(presenter.present(poll, asIda, members, [], before)).toMatchObject({
+        canAnswer: true,
+        expected: 3,
+      });
+    });
+  });
+
   describe('a meetup', () => {
     const meetup = door({
       ...data.activity({
