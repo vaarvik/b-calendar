@@ -36,6 +36,7 @@ function contentOf(door: DoorPreviewDto): OpenDoorContentDto {
     link: door.link,
     activity: door.activity?.activity.kind ?? null,
     maker: door.maker === null ? null : { name: null },
+    giverPost: null,
   };
 }
 

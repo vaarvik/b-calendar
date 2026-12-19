@@ -13,10 +13,53 @@ interface DoorSheetProps {
   readonly onClose: () => void;
   /** Shown under the content, e.g. the comments. */
   readonly children?: ReactNode;
+  /** A friend door not opened on this device before: the giver's post comes first. */
+  readonly giverFirst?: boolean;
+  /** The giver's post was shown: from now on the friend's door comes first. */
+  readonly onGiverSeen?: () => void;
+  /** This member makes the door and has not yet: a box that sends them to make it. */
+  readonly onMake?: (() => void) | null;
 }
 
-/** A door's content over the calendar. */
-export function DoorSheet({ number, content, now, copy, onClose, children }: DoorSheetProps) {
+/**
+ * A door's content over the calendar. A friend door the friend has made shows the giver's post
+ * first the first time, with a button over to the friend's; after that the friend's comes first,
+ * with a way back.
+ */
+export function DoorSheet({
+  number,
+  content,
+  now,
+  copy,
+  onClose,
+  children,
+  giverFirst = false,
+  onGiverSeen,
+  onMake = null,
+}: DoorSheetProps) {
+  const { giverPost } = content;
+  const [onGiver, setOnGiver] = useState(giverFirst && giverPost !== null);
+  useEffect(() => {
+    if (onGiver) {
+      onGiverSeen?.();
+    }
+  }, [onGiver, onGiverSeen]);
+  const shown: OpenDoorContentDto =
+    onGiver && giverPost !== null
+      ? {
+          ...content,
+          title: giverPost.title,
+          message: giverPost.message,
+          imageUrl: giverPost.imageUrl,
+          secondImageUrl: null,
+          videoUrl: null,
+          audioUrl: null,
+          link: null,
+          countdown: null,
+          activity: null,
+          maker: null,
+        }
+      : content;
   const panel = useRef<HTMLDivElement>(null);
   const below = useRef<HTMLDivElement>(null);
   // Whether what comes under the content (the comments) is on screen; until then a hint shows
@@ -38,7 +81,7 @@ export function DoorSheet({ number, content, now, copy, onClose, children }: Doo
     return () => {
       observer.disconnect();
     };
-  }, []);
+  }, [onGiver]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -64,8 +107,44 @@ export function DoorSheet({ number, content, now, copy, onClose, children }: Doo
             ✕
           </button>
         </div>
-        <DoorContent content={content} now={now} copy={copy} />
-        {children !== undefined && (
+        {onMake !== null && (
+          <div className="made__banner made__banner--empty door-sheet__make">
+            <div className="made__text">
+              <span className="made__task">{copy.made.task}</span>
+              <strong>{copy.makeThis}</strong>
+              <span>{copy.makeThisWhat}</span>
+            </div>
+            <button type="button" className="button" onClick={onMake}>
+              {copy.made.start}
+            </button>
+          </div>
+        )}
+        <DoorContent content={shown} now={now} copy={copy} />
+        {onGiver && giverPost !== null && (
+          <button
+            type="button"
+            className="button door-sheet__switch"
+            onClick={() => {
+              setOnGiver(false);
+              panel.current?.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          >
+            {copy.seeFriendDoor(content.maker?.name ?? null)}
+          </button>
+        )}
+        {!onGiver && giverPost !== null && (
+          <button
+            type="button"
+            className="door-sheet__back"
+            onClick={() => {
+              setOnGiver(true);
+              panel.current?.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          >
+            {copy.seeGiverPost}
+          </button>
+        )}
+        {!onGiver && children !== undefined && (
           <>
             <div ref={below}>{children}</div>
             {!belowSeen && (

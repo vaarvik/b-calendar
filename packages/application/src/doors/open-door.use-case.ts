@@ -45,7 +45,11 @@ export class OpenDoorUseCase implements OpenDoor {
       this.gifts.listByCalendar(door.calendarId),
       this.members.listByCalendar(door.calendarId),
     ]);
-    const { door: shown, maker } = this.mapper.map(
+    const {
+      door: shown,
+      maker,
+      giverPost,
+    } = this.mapper.map(
       door,
       gifts.find((gift) => gift.doorId === door.id),
       members,
@@ -53,7 +57,7 @@ export class OpenDoorUseCase implements OpenDoor {
     return {
       number: door.number,
       opensAt: door.opensAt,
-      content: { ...this.presenter.content(shown), maker },
+      content: { ...this.presenter.content(shown), maker, giverPost },
     };
   }
 }

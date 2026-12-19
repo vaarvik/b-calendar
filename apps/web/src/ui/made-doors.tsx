@@ -158,7 +158,7 @@ export function useMadeDoors(access: CalendarAccess | null, member: boolean): Ma
     calendars.madeDoors(access).then(
       (loaded) => {
         setDoors(loaded);
-        const empty = loaded.find((door) => !door.opened && door.content === null);
+        const empty = loaded.find((door) => door.content === null);
         if (empty !== undefined) {
           setOpen({ doorId: empty.doorId, intro: true });
         }
@@ -334,11 +334,13 @@ function MadeDoorSheet({
               {door.opened ? copy.popupLeadLate(door.number) : copy.popupLead(door.number, when)}
             </p>
             <ol className="made__steps">
-              {copy.steps.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
+              {(door.opened ? [...copy.steps.slice(0, -1), copy.stepSaveLate] : copy.steps).map(
+                (line) => (
+                  <li key={line}>{line}</li>
+                ),
+              )}
             </ol>
-            <p className="made__secret">{copy.secret}</p>
+            {!door.opened && <p className="made__secret">{copy.secret}</p>}
             <div className="made__actions">
               <button type="button" className="button button--ghost" onClick={onClose}>
                 {copy.later}

@@ -162,7 +162,7 @@ export function CalendarScreen({ slug }: { readonly slug: string }) {
         (candidate) =>
           candidate.number === number && (!candidate.opened || candidate.content === null),
       );
-      if (mine !== undefined && (door.state === 'locked' || mine.content === null)) {
+      if (mine !== undefined && door.state === 'locked') {
         openMade({ doorId: mine.doorId, intro: mine.content === null });
         return;
       }
@@ -331,10 +331,26 @@ export function CalendarScreen({ slug }: { readonly slug: string }) {
 
       {shown !== null && (
         <DoorSheet
+          key={shown.number}
           number={shown.number}
           content={shown.content}
           now={now}
           copy={copy}
+          giverFirst={!services.giverPosts.listSeen(slug).includes(shown.number)}
+          onGiverSeen={() => {
+            services.giverPosts.saveSeen(slug, shown.number);
+          }}
+          onMake={(() => {
+            const mine = madeDoors.find(
+              (made) => made.number === shown.number && made.content === null,
+            );
+            return mine === undefined
+              ? null
+              : () => {
+                  setShown(null);
+                  openMade({ doorId: mine.doorId, intro: true });
+                };
+          })()}
           onClose={() => {
             setShown(null);
           }}

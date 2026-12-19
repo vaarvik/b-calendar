@@ -32,13 +32,26 @@ describe('SecretMakerGiftDoorMapper', () => {
     expect(maker).toEqual({ name: 'Ida' });
   });
 
-  it('names the maker right away, and leaves the giver’s doors alone', () => {
+  it('keeps the giver’s own post, for the door to show first', () => {
+    expect(mapper.map(door, gift, [ida]).giverPost).toEqual({
+      title: door.content.title,
+      message: door.content.message,
+      imageUrl: door.content.imageUrl,
+    });
+  });
+
+  it('leaves a door its friend has not made, and the giver’s doors, as they are', () => {
     expect(mapper.map(door, undefined, [ida])).toEqual({
       door,
-      maker: { name: 'Ida' },
+      maker: null,
+      giverPost: null,
     });
-    expect(mapper.map(door, undefined, []).maker).toEqual({ name: null });
+    expect(mapper.map(door, gift, []).maker).toEqual({ name: null });
     const givers = data.door(calendarId);
-    expect(mapper.map(givers, undefined, [ida])).toEqual({ door: givers, maker: null });
+    expect(mapper.map(givers, undefined, [ida])).toEqual({
+      door: givers,
+      maker: null,
+      giverPost: null,
+    });
   });
 });

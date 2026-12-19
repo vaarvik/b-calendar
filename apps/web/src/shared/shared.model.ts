@@ -39,6 +39,13 @@ export interface RecipientCopy {
   readonly fromSomeone: string;
   /** Over a door a friend made. */
   readonly friendDoor: string;
+  /** Under the giver's post on a friend door: over to the friend's. */
+  readonly seeFriendDoor: (name: string | null) => string;
+  /** On the friend's door: back to the giver's post. */
+  readonly seeGiverPost: string;
+  /** In their own door that opened empty. */
+  readonly makeThis: string;
+  readonly makeThisWhat: string;
   readonly madeBy: (name: string) => string;
   readonly made: MadeCopy;
   readonly edit: string;
@@ -87,6 +94,8 @@ export interface MadeCopy {
   readonly bannerLateWhat: string;
   readonly popupLeadLate: (number: number) => string;
   readonly savedLate: string;
+  /** The last step, for a door that has opened already. */
+  readonly stepSaveLate: string;
   /** On the hatch itself, while it is locked. */
   readonly tileEmpty: string;
   readonly tileReady: string;
@@ -220,6 +229,10 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     mostLoved: 'Mest elsket',
     fromSomeone: 'Fra en venn',
     friendDoor: 'Venneluke',
+    seeFriendDoor: (name) => (name === null ? 'Se vennens luke' : `Se luken ${name} laget`),
+    seeGiverPost: 'Se introen igjen',
+    makeThis: 'Du skal lage denne luken',
+    makeThisWhat: 'De andre ser bare introen til du har laget den.',
     madeBy: (name) => `Laget av ${name}`,
     made: {
       intlLocale: 'nb-NO',
@@ -235,6 +248,7 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       popupLeadLate: (number) =>
         `Du skal lage luke ${String(number)} til de andre. Den har alt åpnet, så lag den nå: alle ser den med en gang du lagrer.`,
       savedLate: 'Lagret! Nå ser alle luken din.',
+      stepSaveLate: 'Trykk Lagre. Da ser alle luken din med en gang.',
       tileEmpty: 'Din luke: trykk og lag den',
       tileReady: 'Din luke: klar',
       start: 'Kom i gang',
@@ -399,6 +413,11 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     mostLoved: 'Most loved',
     fromSomeone: 'From a friend',
     friendDoor: 'Friend door',
+    seeFriendDoor: (name) =>
+      name === null ? 'See your friend’s door' : `See the door ${name} made`,
+    seeGiverPost: 'See the intro again',
+    makeThis: 'You are making this door',
+    makeThisWhat: 'The others only see the intro until you have made it.',
     madeBy: (name) => `Made by ${name}`,
     made: {
       intlLocale: 'en-GB',
@@ -414,6 +433,7 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       popupLeadLate: (number) =>
         `You are making door ${String(number)} for the others. It has already opened, so make it now: everyone sees it as soon as you save.`,
       savedLate: 'Saved! Everyone can see your door now.',
+      stepSaveLate: 'Tap Save. Everyone sees your door right away.',
       tileEmpty: 'Your door: tap to make it',
       tileReady: 'Your door: ready',
       start: 'Get started',

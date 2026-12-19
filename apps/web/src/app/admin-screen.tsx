@@ -654,6 +654,7 @@ function CalendarEditor({
         ...draft.content,
         activity: draft.activity?.activity.kind ?? null,
         maker: draft.maker === null ? null : { name: null },
+        giverPost: null,
         link:
           draft.content.linkUrl === null
             ? null

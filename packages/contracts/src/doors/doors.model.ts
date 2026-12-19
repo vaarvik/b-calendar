@@ -165,13 +165,25 @@ export interface DoorPreview extends Door {
   readonly openings: DoorOpening[];
 }
 
+/** The giver's own post on a friend door: what they wrote before the friend made it. */
+export interface GiverPost {
+  readonly title: string;
+  readonly message: string;
+  readonly imageUrl: string | null;
+}
+
 /** The content of an open door as the recipient gets it. */
 export interface OpenDoorContent extends Omit<DoorContent, 'linkUrl'> {
   readonly link: DoorLink | null;
   /** The kind of activity behind the door; its details come from ViewActivity. */
   readonly activity: ActivityKind | null;
-  /** A friend door: who made it, `name` null while it is still a secret. null for the giver's. */
+  /** A friend door: who made it, `name` null once they have left. null for the giver's. */
   readonly maker: { readonly name: string | null } | null;
+  /**
+   * A friend door the friend has made: the giver's own post, shown first. null on the giver's
+   * doors, and while the friend has not made theirs (the door is then the giver's post).
+   */
+  readonly giverPost: GiverPost | null;
 }
 
 /**

@@ -68,6 +68,7 @@ describe('OpensAtRecipientDoorPresenter', () => {
         },
         activity: null,
         maker: null,
+        giverPost: null,
       },
     });
   });

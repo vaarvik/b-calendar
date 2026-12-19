@@ -4394,3 +4394,29 @@ input.studio-block__text:focus {
     box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
   }
 }
+
+/* A friend door: from the giver's post over to the friend's, and back. */
+.door-sheet__switch {
+  display: block;
+  width: 100%;
+  margin: 18px 0 6px;
+  padding: 14px 18px;
+  font-size: 1.05rem;
+}
+
+.door-sheet__back {
+  display: block;
+  margin: 4px 0 14px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.9rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.door-sheet__make {
+  margin: 0 0 16px;
+}

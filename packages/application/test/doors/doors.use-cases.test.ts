@@ -359,6 +359,7 @@ describe('OpenDoor', () => {
       title: 'Fra Ola',
       message: 'Hei!',
       maker: { name: null },
+      giverPost: { title: door.content.title, message: door.content.message },
     });
   });
 });

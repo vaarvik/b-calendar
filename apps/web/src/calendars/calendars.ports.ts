@@ -74,6 +74,15 @@ export interface AccessKeyStorage {
   save(access: CalendarAccess): void;
 }
 
+/**
+ * Remembers, on this device, the friend doors whose giver's post was seen: those open on the
+ * friend's door from then on.
+ */
+export interface GiverPostStorage {
+  listSeen(slug: string): number[];
+  saveSeen(slug: string, number: number): void;
+}
+
 /** Remembers the name a follower comments with, per calendar, on this device. */
 export interface CommenterNameStorage {
   find(slug: string): string | null;

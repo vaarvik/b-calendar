@@ -42,8 +42,16 @@ export interface OpenDoorContentDto {
    * an app from before a new kind still opens the door.
    */
   readonly activity: string | null;
-  /** A friend door: who made it, `name` null while it is a secret. null for the giver's. */
+  /** A friend door: who made it, `name` null once they have left. null for the giver's. */
   readonly maker: { readonly name: string | null } | null;
+  /** A friend door the friend has made: the giver's own post, shown first; else null. */
+  readonly giverPost: GiverPostDto | null;
+}
+
+export interface GiverPostDto {
+  readonly title: string;
+  readonly message: string;
+  readonly imageUrl: string | null;
 }
 
 export const OpenDoorContentDtoSchema: z.ZodType<OpenDoorContentDto> = z.object({
@@ -58,6 +66,10 @@ export const OpenDoorContentDtoSchema: z.ZodType<OpenDoorContentDto> = z.object(
   confetti: z.boolean(),
   activity: z.string().nullable().default(null),
   maker: z.object({ name: z.string().nullable() }).nullable().default(null),
+  giverPost: z
+    .object({ title: z.string(), message: z.string(), imageUrl: z.string().nullable() })
+    .nullable()
+    .default(null),
 });
 
 export type RecipientDoorDto =
