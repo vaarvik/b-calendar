@@ -62,7 +62,7 @@ async function setup() {
     idas: { slug: calendar.slug, accessKey: ida.key },
     followers: { slug: calendar.slug, accessKey: calendar.followerKey },
     list: new ListMadeDoorsUseCase(access, doors, gifts, clock),
-    write: new WriteDoorGiftUseCase(access, doors, gifts, clock, new ZodInputValidator()),
+    write: new WriteDoorGiftUseCase(access, doors, gifts, gifts, clock, new ZodInputValidator()),
     remind: new NotifyMakerRemindersUseCase(
       doors,
       gifts,
@@ -78,6 +78,22 @@ async function setup() {
 const content = { title: 'Fra meg 🎁', message: 'Hei!', imageUrl: null, activity: null };
 
 describe('ListMadeDoors and WriteDoorGift', () => {
+  it('lets a member make a door that opened empty, once', async () => {
+    const { list, write, idas, opened } = await setup();
+
+    await expect(write.execute({ ...idas, doorId: opened.id, content })).resolves.toMatchObject({
+      opened: true,
+      content,
+    });
+
+    await expect(list.execute(idas)).resolves.toContainEqual(
+      expect.objectContaining({ number: 3, opened: true, content }),
+    );
+    await expect(write.execute({ ...idas, doorId: opened.id, content })).rejects.toBeInstanceOf(
+      ActivityClosedError,
+    );
+  });
+
   it('shows a member the doors they make, and lets them write one until it opens', async () => {
     const { list, write, idas, followers, soon, opened } = await setup();
 
@@ -89,6 +105,7 @@ describe('ListMadeDoors and WriteDoorGift', () => {
       expect.objectContaining({ number: 3, opened: true }) as unknown,
     ]);
     await expect(list.execute(followers)).resolves.toEqual([]);
+    await write.execute({ ...idas, doorId: opened.id, content });
     await expect(write.execute({ ...idas, doorId: opened.id, content })).rejects.toBeInstanceOf(
       ActivityClosedError,
     );

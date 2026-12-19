@@ -13,7 +13,7 @@ import { RecipientScoreboard } from '../ui/scoreboard-section';
 import { RecipientDoorComments } from '../ui/door-comments';
 import { DoorSheet } from '../ui/door-sheet';
 import { DoorTile } from '../ui/door-tile';
-import { MadeDoors } from '../ui/made-doors';
+import { MadeDoors, useMadeDoors } from '../ui/made-doors';
 import { NotifyCard } from '../ui/notify-card';
 import { useServices } from './services';
 
@@ -56,6 +56,8 @@ export function CalendarScreen({ slug }: { readonly slug: string }) {
   const [subscribing, setSubscribing] = useState(false);
   const autoOpened = useRef(false);
   const now = useServerNow(offset);
+  const made = useMadeDoors(access, calendar?.viewer === 'member');
+  const { doors: madeDoors, setOpen: openMade } = made;
 
   const copy = RECIPIENT_COPY[calendar?.locale ?? 'nb'];
   const format = useMemo(
@@ -155,6 +157,15 @@ export function CalendarScreen({ slug }: { readonly slug: string }) {
       if (door === undefined || access === null) {
         return;
       }
+      // Their own door, still to make: the tap opens its popup, not the door.
+      const mine = madeDoors.find(
+        (candidate) =>
+          candidate.number === number && (!candidate.opened || candidate.content === null),
+      );
+      if (mine !== undefined && (door.state === 'locked' || mine.content === null)) {
+        openMade({ doorId: mine.doorId, intro: mine.content === null });
+        return;
+      }
       if (door.state === 'locked') {
         setShaking(number);
         setTimeout(() => {
@@ -197,7 +208,7 @@ export function CalendarScreen({ slug }: { readonly slug: string }) {
         setOpening(null);
       }
     },
-    [access, calendar, load, services],
+    [access, calendar, load, services, madeDoors, openMade],
   );
 
   // A tapped notification opens its door: /c/<slug>?k=…&door=3.
@@ -275,21 +286,44 @@ export function CalendarScreen({ slug }: { readonly slug: string }) {
       />
 
       {calendar.viewer === 'member' && (
-        <MadeDoors access={access} copy={copy.made} gifCopy={copy.activity} />
+        <MadeDoors
+          access={access}
+          made={made}
+          copy={copy.made}
+          gifCopy={copy.activity}
+          onSaved={() => void load()}
+        />
       )}
 
       <section className="doors" aria-label={calendar.title}>
-        {calendar.doors.map((door) => (
-          <DoorTile
-            key={door.number}
-            door={door}
-            opening={opening === door.number}
-            shaking={shaking === door.number}
-            when={format.format(Date.parse(door.opensAt))}
-            copy={copy}
-            onTap={() => void openDoor(door.number)}
-          />
-        ))}
+        {calendar.doors.map((door) => {
+          // Their own door: still to make, or opened before they made it.
+          const mine = madeDoors.find(
+            (candidate) =>
+              candidate.number === door.number && (!candidate.opened || candidate.content === null),
+          );
+          return (
+            <DoorTile
+              key={door.number}
+              door={door}
+              opening={opening === door.number}
+              shaking={shaking === door.number}
+              when={format.format(Date.parse(door.opensAt))}
+              copy={copy}
+              onTap={() => void openDoor(door.number)}
+              mine={
+                mine === undefined ||
+                door.state === 'opened' ||
+                (door.state === 'ready' && mine.content !== null)
+                  ? null
+                  : mine.content === null
+                    ? copy.made.tileEmpty
+                    : copy.made.tileReady
+              }
+              mineEmpty={mine?.content === null}
+            />
+          );
+        })}
       </section>
       {problem === 'offline' && <p className="calendar__offline">{copy.offline}</p>}
 

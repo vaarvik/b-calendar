@@ -154,7 +154,8 @@ UI copy uses the Norwegian in brackets.
   choice between times of day: from the reveal everyone sees the time most voted for
   (`MeetupResolver`), and a push goes out once when it comes. The follower link only watches.
 - **Friend door** (venneluke): a door the giver hands to a member (`Door.maker`), who fills it in
-  from their link until it opens (`DoorGift`); nobody sees it before, not even the giver. It says
+  from their link until it opens (`DoorGift`), or once after it if it opened empty; nobody sees it
+  before, not even the giver. It says
   "from someone" for `MAKER_SECRET_HOURS`, then who made it; an empty one reminds its maker the day
   before.
 - **Subscription**: one browser's Web Push endpoint for a calendar.

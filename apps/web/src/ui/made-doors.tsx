@@ -64,13 +64,17 @@ function challengeOf(settings: DoorActivitySettings | null | undefined): Challen
   }
 }
 
-/** Answers come out at 20:00 on the day the door opens, or two hours after a late opening. */
+/**
+ * Answers come out at 20:00 on the day the door opens, or two hours after a late opening; a door
+ * made after it opened gets at least two hours from now.
+ */
 function revealAfterMinutes(opensAt: string): number {
   const open = new Date(opensAt);
   const evening = new Date(open);
   evening.setHours(20, 0, 0, 0);
   const minutes = Math.round((evening.getTime() - open.getTime()) / 60_000);
-  return minutes >= 60 ? minutes : 120;
+  const sinceOpen = Math.round((Date.now() - open.getTime()) / 60_000);
+  return Math.max(minutes >= 60 ? minutes : 120, sinceOpen + 120);
 }
 
 /** The door's activity from the challenge; null for a plain post or one not filled in. */
@@ -126,27 +130,32 @@ function settingsOf(challenge: Challenge, opensAt: string): DoorActivitySettings
   }
 }
 
+/** Which door's popup is open, and whether it starts on the explanation or the form. */
+export interface MadeDoorsOpen {
+  readonly doorId: string;
+  readonly intro: boolean;
+}
+
+export interface MadeDoorsState {
+  readonly doors: readonly MadeDoorDto[];
+  readonly setDoors: (update: (current: readonly MadeDoorDto[]) => readonly MadeDoorDto[]) => void;
+  readonly open: MadeDoorsOpen | null;
+  readonly setOpen: (open: MadeDoorsOpen | null) => void;
+}
+
 /**
- * The doors a member makes for the others: a banner per door at the top of the calendar, and a
- * popup that says what to do, step by step, with the form. The popup opens by itself once per
- * visit while a door is still empty; "Later" leaves the banner. Nothing when they make no door.
+ * The doors this member makes, loaded once per link, and which popup is open. The calendar holds
+ * it, so tapping one's own locked hatch opens its popup too. The popup opens by itself once per
+ * visit while a door is still empty.
  */
-export function MadeDoors({
-  access,
-  copy,
-  gifCopy,
-}: {
-  readonly access: CalendarAccess;
-  readonly copy: MadeCopy;
-  readonly gifCopy: GifCopy;
-}) {
+export function useMadeDoors(access: CalendarAccess | null, member: boolean): MadeDoorsState {
   const { calendars } = useServices();
   const [doors, setDoors] = useState<readonly MadeDoorDto[]>([]);
-  // Which door's popup is open, and whether it starts on the explanation or the form.
-  const [open, setOpen] = useState<{ readonly doorId: string; readonly intro: boolean } | null>(
-    null,
-  );
+  const [open, setOpen] = useState<MadeDoorsOpen | null>(null);
   useEffect(() => {
+    if (access === null || !member) {
+      return;
+    }
     calendars.madeDoors(access).then(
       (loaded) => {
         setDoors(loaded);
@@ -157,10 +166,33 @@ export function MadeDoors({
       },
       () => undefined,
     );
-  }, [calendars, access]);
+  }, [calendars, access, member]);
+  return { doors, setDoors, open, setOpen };
+}
+
+/**
+ * The doors a member makes for the others: a banner per door at the top of the calendar, and a
+ * popup that says what to do, step by step, with the form. "Later" leaves the banner. Nothing
+ * when they make no door.
+ */
+export function MadeDoors({
+  access,
+  made,
+  copy,
+  gifCopy,
+  onSaved,
+}: {
+  readonly access: CalendarAccess;
+  readonly made: MadeDoorsState;
+  /** A door was saved: the calendar shows a late one right away. */
+  readonly onSaved: () => void;
+  readonly copy: MadeCopy;
+  readonly gifCopy: GifCopy;
+}) {
+  const { doors, setDoors, open, setOpen } = made;
   const close = useCallback(() => {
     setOpen(null);
-  }, []);
+  }, [setOpen]);
   if (doors.length === 0) {
     return null;
   }
@@ -170,7 +202,7 @@ export function MadeDoors({
   return (
     <section className="made" aria-label={copy.title}>
       {doors.map((door) =>
-        door.opened ? (
+        door.opened && door.content !== null ? (
           <p key={door.doorId} className="made__done">
             {copy.bannerOpened(door.number)}
           </p>
@@ -182,12 +214,18 @@ export function MadeDoors({
             <div className="made__text">
               <span className="made__task">{copy.task}</span>
               <strong>
-                {door.content === null ? copy.banner(door.number) : copy.bannerReady(door.number)}
+                {door.content !== null
+                  ? copy.bannerReady(door.number)
+                  : door.opened
+                    ? copy.bannerLate(door.number)
+                    : copy.banner(door.number)}
               </strong>
               <span>
-                {door.content === null
-                  ? copy.bannerEmpty(when(door))
-                  : copy.bannerReadyWhen(when(door))}
+                {door.content !== null
+                  ? copy.bannerReadyWhen(when(door))
+                  : door.opened
+                    ? copy.bannerLateWhat
+                    : copy.bannerEmpty(when(door))}
               </span>
             </div>
             <button
@@ -218,6 +256,7 @@ export function MadeDoors({
                 other.doorId === shown.doorId ? { ...other, content } : other,
               ),
             );
+            onSaved();
           }}
         />
       )}
@@ -292,7 +331,9 @@ function MadeDoorSheet({
         {step === 'intro' ? (
           <div className="made__intro-step">
             <h2 className="made__heading">{copy.popupTitle}</h2>
-            <p className="made__lead">{copy.popupLead(door.number, when)}</p>
+            <p className="made__lead">
+              {door.opened ? copy.popupLeadLate(door.number) : copy.popupLead(door.number, when)}
+            </p>
             <ol className="made__steps">
               {copy.steps.map((line) => (
                 <li key={line}>{line}</li>
@@ -425,7 +466,9 @@ function MadeDoorSheet({
                 </button>
               )}
             </div>
-            {state === 'saved' && <p className="made__saved">{copy.saved}</p>}
+            {state === 'saved' && (
+              <p className="made__saved">{door.opened ? copy.savedLate : copy.saved}</p>
+            )}
             {state === 'failed' && <p className="error">{copy.failed}</p>}
             <div className="made__actions">
               {state === 'saved' ? (

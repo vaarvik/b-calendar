@@ -2,6 +2,7 @@ import { ActivityClosedError, GiftContentSchema, NotFoundError } from '@b-calend
 import type {
   CalendarAccessAuthenticator,
   Clock,
+  DoorGiftReader,
   DoorGiftWriter,
   DoorReader,
   InputValidator,
@@ -15,6 +16,7 @@ export class WriteDoorGiftUseCase implements WriteDoorGift {
     private readonly access: CalendarAccessAuthenticator,
     private readonly doors: DoorReader,
     private readonly gifts: DoorGiftWriter,
+    private readonly made: DoorGiftReader,
     private readonly clock: Clock,
     private readonly validator: InputValidator,
   ) {}
@@ -30,8 +32,12 @@ export class WriteDoorGiftUseCase implements WriteDoorGift {
     }
     const content = this.validator.validate(GiftContentSchema, input.content);
     const now = this.clock.now();
+    // Until it opens they can change it; a door that opened empty they can still make, once.
     if (door.opensAt.getTime() <= now.getTime()) {
-      throw new ActivityClosedError('The door has opened; its content stays as it is.');
+      const made = await this.made.listByCalendar(viewer.calendar.id);
+      if (made.some((gift) => gift.doorId === door.id)) {
+        throw new ActivityClosedError('The door has opened; its content stays as it is.');
+      }
     }
     await this.gifts.upsert({
       doorId: door.id,
@@ -39,6 +45,12 @@ export class WriteDoorGiftUseCase implements WriteDoorGift {
       content,
       updatedAt: now,
     });
-    return { doorId: door.id, number: door.number, opensAt: door.opensAt, opened: false, content };
+    return {
+      doorId: door.id,
+      number: door.number,
+      opensAt: door.opensAt,
+      opened: door.opensAt.getTime() <= now.getTime(),
+      content,
+    };
   }
 }

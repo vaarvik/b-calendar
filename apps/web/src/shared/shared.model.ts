@@ -80,6 +80,14 @@ export interface MadeCopy {
   readonly bannerReady: (number: number) => string;
   readonly bannerReadyWhen: (when: string) => string;
   readonly bannerOpened: (number: number) => string;
+  /** Their door opened before they made it: they still can, and the others wait for it. */
+  readonly bannerLate: (number: number) => string;
+  readonly bannerLateWhat: string;
+  readonly popupLeadLate: (number: number) => string;
+  readonly savedLate: string;
+  /** On the hatch itself, while it is locked. */
+  readonly tileEmpty: string;
+  readonly tileReady: string;
   readonly start: string;
   readonly change: string;
   readonly later: string;
@@ -217,6 +225,13 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       bannerReady: (number) => `Luke ${String(number)} er klar`,
       bannerReadyWhen: (when) => `Den åpner ${when}. Du kan endre den helt til da.`,
       bannerOpened: (number) => `Luke ${String(number)} har åpnet. Takk for at du laget den!`,
+      bannerLate: (number) => `Luke ${String(number)} har åpnet, men du har ikke laget den ennå`,
+      bannerLateWhat: 'De andre venter på den. Lag den nå, så ser alle den med en gang.',
+      popupLeadLate: (number) =>
+        `Du skal lage luke ${String(number)} til de andre. Den har alt åpnet, så lag den nå: alle ser den med en gang du lagrer.`,
+      savedLate: 'Lagret! Nå ser alle luken din.',
+      tileEmpty: 'Din luke: trykk og lag den',
+      tileReady: 'Din luke: klar',
       start: 'Kom i gang',
       change: 'Endre',
       later: 'Senere',
@@ -387,6 +402,13 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       bannerReady: (number) => `Door ${String(number)} is ready`,
       bannerReadyWhen: (when) => `It opens ${when}. You can change it until then.`,
       bannerOpened: (number) => `Door ${String(number)} has opened. Thanks for making it!`,
+      bannerLate: (number) => `Door ${String(number)} has opened, but you have not made it yet`,
+      bannerLateWhat: 'The others are waiting for it. Make it now and everyone sees it right away.',
+      popupLeadLate: (number) =>
+        `You are making door ${String(number)} for the others. It has already opened, so make it now: everyone sees it as soon as you save.`,
+      savedLate: 'Saved! Everyone can see your door now.',
+      tileEmpty: 'Your door: tap to make it',
+      tileReady: 'Your door: ready',
       start: 'Get started',
       change: 'Change',
       later: 'Later',

@@ -12,6 +12,10 @@ interface DoorTileProps {
   readonly onTap: () => void;
   /** Admin preview only: a secret door she cannot see yet. */
   readonly secret?: boolean;
+  /** A locked door this member makes: what to say on it, e.g. "Your door: make it". */
+  readonly mine?: string | null;
+  /** Their door is still empty: it calls for them. */
+  readonly mineEmpty?: boolean;
 }
 
 /**
@@ -26,6 +30,8 @@ export function DoorTile({
   copy,
   onTap,
   secret = false,
+  mine = null,
+  mineEmpty = false,
 }: DoorTileProps) {
   const inside = door.state === 'opened' ? door.content : null;
   const locked = door.state === 'locked';
@@ -43,12 +49,14 @@ export function DoorTile({
     door.state === 'opened' || opening ? 'door--open' : '',
     shaking ? 'shake' : '',
     secret ? 'door--secret' : '',
+    mine !== null ? 'door--mine' : '',
+    mine !== null && mineEmpty ? 'door--mine-empty' : '',
   ].filter((name) => name !== '');
   return (
     <button
       className={classes.join(' ')}
       onClick={onTap}
-      aria-label={`${copy.door(door.number)}, ${locked ? copy.opensAt(when) : copy.open}`}
+      aria-label={`${copy.door(door.number)}, ${mine ?? (locked ? copy.opensAt(when) : copy.open)}`}
     >
       <span className="door__inside">
         {inside?.imageUrl != null ? (
@@ -92,11 +100,12 @@ export function DoorTile({
           <span className="door__number">{door.number}</span>
         )}
         {door.state === 'ready' && <span className="door__cta">{copy.open}</span>}
-        {locked && (
+        {locked && mine === null && (
           <span className="door__lock" aria-hidden="true">
             🔒
           </span>
         )}
+        {mine !== null && <span className="door__mine">{mine}</span>}
       </span>
     </button>
   );

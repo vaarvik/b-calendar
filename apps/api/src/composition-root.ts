@@ -740,7 +740,7 @@ export class CompositionRoot {
         new GiftsController(
           {
             listMadeDoors: new ListMadeDoorsUseCase(access, doors, gifts, clock),
-            writeDoorGift: new WriteDoorGiftUseCase(access, doors, gifts, clock, validator),
+            writeDoorGift: new WriteDoorGiftUseCase(access, doors, gifts, gifts, clock, validator),
           },
           validator,
         ),

@@ -301,6 +301,35 @@ button {
   filter: saturate(0.7);
 }
 
+/* A locked door this member makes: theirs to fill, so it does not look shut to them. */
+.door--mine .door__panel {
+  filter: none;
+  outline: 2px dashed var(--accent);
+  outline-offset: -6px;
+}
+
+.door--mine-empty .door__panel {
+  animation: glow 2.2s ease-in-out infinite;
+}
+
+.door__mine {
+  margin-top: 6px;
+  max-width: calc(100% - 12px);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--bg);
+  background: var(--accent);
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.door--featured .door__mine {
+  position: relative;
+  z-index: 1;
+}
+
 .door--ready .door__panel {
   animation: glow 2.2s ease-in-out infinite;
 }
