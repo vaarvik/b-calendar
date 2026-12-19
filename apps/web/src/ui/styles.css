@@ -4274,13 +4274,18 @@ input.studio-block__text:focus {
   position: fixed;
   inset: 0;
   z-index: 80;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
+  /* The phone's toolbar comes and goes: the visible height, so the shutter is never under it. */
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   background: #000;
   animation: fade 0.2s;
 }
 
+/* The picture fills the screen behind the buttons, whatever shape the camera's stream is. */
 .camera__video {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -4291,19 +4296,26 @@ input.studio-block__text:focus {
 }
 
 .camera__blocked {
-  align-self: center;
-  margin: 0 24px;
+  position: absolute;
+  top: 40%;
+  left: 24px;
+  right: 24px;
+  margin: 0;
   color: #fff;
   text-align: center;
 }
 
 .camera__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   gap: 16px;
-  padding: 18px 20px calc(env(safe-area-inset-bottom) + 22px);
-  background: #000;
+  padding: 40px 20px calc(env(safe-area-inset-bottom) + 22px);
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0));
 }
 
 .camera__side {
@@ -4351,6 +4363,7 @@ input.studio-block__text:focus {
     inset: 5vh auto auto 50%;
     width: min(760px, 92vw);
     height: 90vh;
+    height: 90dvh;
     transform: translateX(-50%);
     border-radius: 24px;
     overflow: hidden;
