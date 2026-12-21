@@ -60,7 +60,7 @@ export class GetCalendarDetailsUseCase implements GetCalendarDetails {
   private published(doors: readonly (Door | DoorPreview)[]): string {
     return JSON.stringify(
       doors.map(
-        ({ id, number, opensOn, openTime, opensAt, featured, hidden, content, notification }) => ({
+        ({
           id,
           number,
           opensOn,
@@ -70,6 +70,20 @@ export class GetCalendarDetailsUseCase implements GetCalendarDetails {
           hidden,
           content,
           notification,
+          activity,
+          maker,
+        }) => ({
+          id,
+          number,
+          opensOn,
+          openTime,
+          opensAt,
+          featured,
+          hidden,
+          content,
+          notification,
+          activity,
+          maker,
         }),
       ),
     );

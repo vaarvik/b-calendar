@@ -263,6 +263,29 @@ describe('ListCalendars and GetCalendarDetails', () => {
     await drafts.save({ ...door, content: data.content({ title: 'Endret' }) });
     await expect(changed()).resolves.toBe(true);
   });
+
+  it('counts a changed activity or maker as a change', async () => {
+    const { create, details, drafts, publish } = setup();
+    const calendar = await create.execute({ owner: OWNER, settings: SETTINGS });
+    const data = new TestData();
+    const changed = async () =>
+      (await details.execute({ calendarId: calendar.id })).unpublishedChanges;
+    const door = data.draftDoor(calendar.id, {
+      activity: data.activity({ answerGroup: 'Jenter', guessGroup: 'Gutter' }),
+    });
+    await drafts.create(door);
+    await publish.execute({ calendarId: calendar.id });
+
+    await drafts.save({
+      ...door,
+      activity: data.activity({ answerGroup: 'Svigerdøtrene', guessGroup: 'Fam' }),
+    });
+    await expect(changed()).resolves.toBe(true);
+    await publish.execute({ calendarId: calendar.id });
+    await expect(changed()).resolves.toBe(false);
+    await drafts.save({ ...door, activity: null, maker: data.memberId() });
+    await expect(changed()).resolves.toBe(true);
+  });
 });
 
 describe('PublishCalendar', () => {
