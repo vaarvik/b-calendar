@@ -4,6 +4,10 @@ import type { RecipientCopy } from '../shared/shared.model';
 interface SongGiftProps {
   readonly src: string;
   readonly copy: RecipientCopy;
+  /** The heading the giver gave it; null says "Hør på dette". */
+  readonly title?: string | null;
+  /** The studio: the heading is a field the giver types in. */
+  readonly onTitle?: (title: string) => void;
 }
 
 function clock(seconds: number): string {
@@ -18,7 +22,7 @@ function clock(seconds: number): string {
  * The door's song, wrapped like a small present: ribbons and a bow over wrapping paper, a big
  * play button. The bow lifts off the first time she plays it.
  */
-export function SongGift({ src, copy }: SongGiftProps) {
+export function SongGift({ src, copy, title = null, onTitle }: SongGiftProps) {
   const audio = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [unwrapped, setUnwrapped] = useState(false);
@@ -53,7 +57,20 @@ export function SongGift({ src, copy }: SongGiftProps) {
         {playing ? '❚❚' : '▶'}
       </button>
       <div className="song-gift__body">
-        <p className="song-gift__label">{copy.songForYou}</p>
+        {onTitle === undefined ? (
+          <p className="song-gift__label">{title ?? copy.songForYou}</p>
+        ) : (
+          <input
+            className="song-gift__label studio__inline"
+            value={title ?? ''}
+            placeholder={copy.songForYou}
+            maxLength={80}
+            aria-label="Overskrift på lyden"
+            onChange={(e) => {
+              onTitle(e.target.value);
+            }}
+          />
+        )}
         <input
           className="song-gift__progress"
           type="range"

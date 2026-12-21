@@ -220,6 +220,7 @@ export class TestData {
       secondImageUrl: null,
       videoUrl: null,
       audioUrl: null,
+      audioTitle: null,
       linkUrl: null,
       countdown: null,
       confetti: false,

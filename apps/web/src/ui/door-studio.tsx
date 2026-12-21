@@ -136,6 +136,7 @@ export function DoorStudio({
   const [secondImageUrl, setSecondImageUrl] = useState(initial.content.secondImageUrl ?? '');
   const [videoUrl, setVideoUrl] = useState(initial.content.videoUrl ?? '');
   const [audioUrl, setAudioUrl] = useState(initial.content.audioUrl ?? '');
+  const [audioTitle, setAudioTitle] = useState(initial.content.audioTitle ?? '');
   const [uploading, setUploading] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
   // No field for it any more; a link a door already has is kept.
@@ -191,6 +192,7 @@ export function DoorStudio({
       secondImageUrl: secondImageUrl === '' ? null : secondImageUrl,
       videoUrl: videoUrl === '' ? null : videoUrl,
       audioUrl: audioUrl === '' ? null : audioUrl,
+      audioTitle: audioUrl === '' || audioTitle.trim() === '' ? null : audioTitle.trim(),
       linkUrl: linkUrl.trim() === '' ? null : linkUrl.trim(),
       countdown:
         countdownTo === ''
@@ -568,7 +570,7 @@ export function DoorStudio({
             />
             {audioUrl !== '' && (
               <div className="studio__removable">
-                <SongGift src={audioUrl} copy={copy} />
+                <SongGift src={audioUrl} title={audioTitle} onTitle={setAudioTitle} copy={copy} />
                 <button
                   type="button"
                   className="studio__remove"

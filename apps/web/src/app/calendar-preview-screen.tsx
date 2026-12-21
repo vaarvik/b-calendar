@@ -22,8 +22,17 @@ interface CalendarPreviewScreenProps {
 }
 
 function contentOf(door: DoorPreviewDto): OpenDoorContentDto {
-  const { title, message, imageUrl, secondImageUrl, videoUrl, audioUrl, countdown, confetti } =
-    door.content;
+  const {
+    title,
+    message,
+    imageUrl,
+    secondImageUrl,
+    videoUrl,
+    audioUrl,
+    audioTitle,
+    countdown,
+    confetti,
+  } = door.content;
   return {
     title,
     message,
@@ -31,6 +40,7 @@ function contentOf(door: DoorPreviewDto): OpenDoorContentDto {
     secondImageUrl,
     videoUrl,
     audioUrl,
+    audioTitle,
     countdown,
     confetti,
     link: door.link,

@@ -39,6 +39,8 @@ export interface DoorContent {
   readonly videoUrl: string | null;
   /** An uploaded song, with a play button. */
   readonly audioUrl: string | null;
+  /** The heading over the audio ("Bestemors latter"); null says "Hør på dette". */
+  readonly audioTitle: string | null;
   /** A song, a video or any web page. */
   readonly linkUrl: string | null;
   readonly countdown: DoorCountdown | null;
@@ -127,6 +129,13 @@ export const DoorDraftSchema: z.ZodType<DoorDraft> = z.object({
     secondImageUrl: mediaUrl.nullable().default(null),
     videoUrl: mediaUrl.nullable().default(null),
     audioUrl: mediaUrl.nullable().default(null),
+    audioTitle: z
+      .string()
+      .trim()
+      .max(80)
+      .nullable()
+      .default(null)
+      .transform((title) => (title === '' ? null : title)),
     linkUrl: httpUrl.nullable(),
     countdown: z
       .object({

@@ -38,6 +38,7 @@ describe('friend doors over HTTP', () => {
           secondImageUrl: null,
           videoUrl: null,
           audioUrl: null,
+          audioTitle: null,
           linkUrl: null,
           countdown: null,
           confetti: false,

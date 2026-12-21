@@ -59,6 +59,7 @@ describe('OpensAtRecipientDoorPresenter', () => {
         secondImageUrl: null,
         videoUrl: null,
         audioUrl: null,
+        audioTitle: null,
         countdown: null,
         confetti: true,
         link: {

@@ -37,6 +37,7 @@ describe('a member’s calendar over HTTP', () => {
       secondImageUrl: null,
       videoUrl: null,
       audioUrl: null,
+      audioTitle: null,
       linkUrl: 'https://open.spotify.com/track/abc',
       countdown: { to: new Date(Date.now() + 2 * HOUR), label: 'til vi drar' },
       confetti: true,

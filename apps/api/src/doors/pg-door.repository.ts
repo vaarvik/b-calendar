@@ -121,6 +121,7 @@ export class PgDoorRepository implements DoorReader, DoorWriter {
       second_image_url: content.secondImageUrl,
       video_url: content.videoUrl,
       audio_url: content.audioUrl,
+      audio_title: content.audioTitle,
       link_url: content.linkUrl,
       countdown_to: content.countdown?.to ?? null,
       countdown_label: content.countdown?.label ?? null,
@@ -150,6 +151,7 @@ export class PgDoorRepository implements DoorReader, DoorWriter {
         secondImageUrl: row.second_image_url,
         videoUrl: row.video_url,
         audioUrl: row.audio_url,
+        audioTitle: row.audio_title,
         linkUrl: row.link_url,
         countdown:
           row.countdown_to === null

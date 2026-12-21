@@ -26,6 +26,7 @@ const DRAFT = {
     secondImageUrl: null,
     videoUrl: null,
     audioUrl: null,
+    audioTitle: null,
     linkUrl: 'https://youtu.be/dQw4w9WgXcQ',
     countdown: null,
     confetti: false,

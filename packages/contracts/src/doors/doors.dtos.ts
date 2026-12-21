@@ -34,6 +34,7 @@ export interface OpenDoorContentDto {
   readonly secondImageUrl: string | null;
   readonly videoUrl: string | null;
   readonly audioUrl: string | null;
+  readonly audioTitle: string | null;
   readonly link: DoorLinkDto | null;
   readonly countdown: DoorCountdownDto | null;
   readonly confetti: boolean;
@@ -61,6 +62,7 @@ export const OpenDoorContentDtoSchema: z.ZodType<OpenDoorContentDto> = z.object(
   secondImageUrl: z.string().nullable(),
   videoUrl: z.string().nullable(),
   audioUrl: z.string().nullable(),
+  audioTitle: z.string().nullable().default(null),
   link: DoorLinkDtoSchema.nullable(),
   countdown: DoorCountdownDtoSchema.nullable(),
   confetti: z.boolean(),
@@ -147,6 +149,7 @@ export interface DoorPreviewDto {
     readonly secondImageUrl: string | null;
     readonly videoUrl: string | null;
     readonly audioUrl: string | null;
+    readonly audioTitle: string | null;
     readonly linkUrl: string | null;
     readonly countdown: DoorCountdownDto | null;
     readonly confetti: boolean;
@@ -176,6 +179,7 @@ export const DoorPreviewDtoSchema: z.ZodType<DoorPreviewDto> = z.object({
     secondImageUrl: z.string().nullable(),
     videoUrl: z.string().nullable(),
     audioUrl: z.string().nullable(),
+    audioTitle: z.string().nullable().default(null),
     linkUrl: z.string().nullable(),
     countdown: DoorCountdownDtoSchema.nullable(),
     confetti: z.boolean(),

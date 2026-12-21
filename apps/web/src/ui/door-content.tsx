@@ -29,7 +29,9 @@ export function DoorContent({ content, now, copy }: DoorContentProps) {
       )}
       <h2 className="door-content__title">{content.title}</h2>
       {content.message !== '' && <p className="door-content__message">{content.message}</p>}
-      {content.audioUrl !== null && <SongGift src={content.audioUrl} copy={copy} />}
+      {content.audioUrl !== null && (
+        <SongGift src={content.audioUrl} title={content.audioTitle} copy={copy} />
+      )}
       {cards > 0 && (
         <div className={`photo-pair photo-pair--${String(cards)}`}>
           {photos.map((url) => (

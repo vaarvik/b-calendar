@@ -26,6 +26,8 @@ export const DoorDraftRowSchema: z.ZodType<DoorDraft> = z.object({
     // Drafts saved before videos and songs have neither.
     videoUrl: z.string().nullable().default(null),
     audioUrl: z.string().nullable().default(null),
+    // Drafts saved before audio titles have none.
+    audioTitle: z.string().nullable().default(null),
     linkUrl: z.string().nullable(),
     countdown: z.object({ to: InstantSchema, label: z.string() }).nullable(),
     confetti: z.boolean(),

@@ -54,6 +54,7 @@ export function DoorSheet({
           secondImageUrl: null,
           videoUrl: null,
           audioUrl: null,
+          audioTitle: null,
           link: null,
           countdown: null,
           activity: null,

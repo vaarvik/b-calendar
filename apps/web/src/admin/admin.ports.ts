@@ -35,6 +35,7 @@ export interface DoorDraftDto {
     readonly secondImageUrl: string | null;
     readonly videoUrl: string | null;
     readonly audioUrl: string | null;
+    readonly audioTitle: string | null;
     readonly linkUrl: string | null;
     readonly countdown: { readonly to: string; readonly label: string } | null;
     readonly confetti: boolean;
