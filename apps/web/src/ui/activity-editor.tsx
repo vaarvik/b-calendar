@@ -438,29 +438,24 @@ export function ActivityExtras({
         <>
           <label className="studio-setting">
             <span>Disse svarer</span>
-            <input
-              list="studio-groups"
+            <GroupSelect
               value={activity.answerGroup}
-              onChange={(e) => {
-                set({ answerGroup: e.target.value });
+              groups={groups}
+              onChange={(group) => {
+                set({ answerGroup: group });
               }}
             />
           </label>
           <label className="studio-setting">
             <span>Disse gjetter</span>
-            <input
-              list="studio-groups"
+            <GroupSelect
               value={activity.guessGroup ?? ''}
-              onChange={(e) => {
-                set({ guessGroup: e.target.value === '' ? null : e.target.value });
+              groups={groups}
+              onChange={(group) => {
+                set({ guessGroup: group });
               }}
             />
           </label>
-          <datalist id="studio-groups">
-            {groups.map((group) => (
-              <option key={group} value={group} />
-            ))}
-          </datalist>
         </>
       )}
 
@@ -524,5 +519,34 @@ export function ActivityExtras({
         </label>
       )}
     </>
+  );
+}
+
+/** One of the calendar's groups; empty until the giver picks, so a team vote is never guessed. */
+function GroupSelect({
+  value,
+  groups,
+  onChange,
+}: {
+  readonly value: string;
+  readonly groups: readonly string[];
+  readonly onChange: (group: string) => void;
+}) {
+  const known = groups.some((group) => group.trim().toLowerCase() === value.trim().toLowerCase());
+  return (
+    <select
+      value={value}
+      onChange={(e) => {
+        onChange(e.target.value);
+      }}
+    >
+      <option value="">Velg gruppe</option>
+      {value !== '' && !known && <option value={value}>{value} (ingen er i den)</option>}
+      {groups.map((group) => (
+        <option key={group} value={group}>
+          {group}
+        </option>
+      ))}
+    </select>
   );
 }

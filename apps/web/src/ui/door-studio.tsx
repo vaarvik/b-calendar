@@ -348,6 +348,25 @@ export function DoorStudio({
   const [savedAs, setSavedAs] = useState(serialized);
   // A save that failed is not retried until something changes again.
   const [failedAs, setFailedAs] = useState<string | null>(null);
+  // A team vote needs two real groups: a name nobody is in leaves everyone without a turn.
+  const answers = activity?.activity.kind === 'choice' ? activity.activity.answerGroup : null;
+  const guesses = activity?.activity.kind === 'choice' ? (activity.activity.guessGroup ?? '') : '';
+  const grouped = (name: string) =>
+    groups.some((group) => group.trim().toLowerCase() === name.trim().toLowerCase());
+  const teamProblem =
+    answers === null
+      ? null
+      : answers.trim() === ''
+        ? 'Velg hvem som svarer.'
+        : guesses.trim() === ''
+          ? 'Velg hvem som gjetter.'
+          : answers.trim().toLowerCase() === guesses.trim().toLowerCase()
+            ? 'De som svarer og de som gjetter må være to ulike grupper.'
+            : !grouped(answers)
+              ? `Ingen er i gruppen ${answers}.`
+              : !grouped(guesses)
+                ? `Ingen er i gruppen ${guesses}.`
+                : null;
   const problem =
     title.trim() === ''
       ? 'Skriv en tittel, så lagres luken.'
@@ -373,7 +392,7 @@ export function DoorStudio({
                         activity.activity.options.filter((option) => option.trim() !== '').length <
                           2
                       ? 'Skriv minst to svar.'
-                      : null;
+                      : teamProblem;
   const dirty = serialized !== savedAs;
   const save = useRef(onSave);
   useEffect(() => {

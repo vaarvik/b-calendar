@@ -96,8 +96,8 @@ export function activityFor(
                         ? 'correct'
                         : 'none',
                   correct: example.correct ?? null,
-                  answerGroup: kind === 'team' ? (context.groups[0] ?? 'Jenter') : null,
-                  guessGroup: kind === 'team' ? (context.groups[1] ?? 'Gutter') : null,
+                  answerGroup: kind === 'team' ? '' : null,
+                  guessGroup: kind === 'team' ? '' : null,
                   meetup:
                     kind === 'meetup' ? { what: example.what ?? 'Vi ringes', link: null } : null,
                 };
