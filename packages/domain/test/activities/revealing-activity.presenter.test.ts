@@ -385,6 +385,21 @@ describe('RevealingActivityPresenter', () => {
         ['Ola', '/media/b.jpg', true],
       ]);
     });
+
+    it('still takes a photo from whoever has none once they are out, but no new one from the rest', () => {
+      const photos = door({
+        activity: { kind: 'photo', prompt: 'Vis frokosten din', onTimeMinutes: 10 },
+        revealAfterMinutes: 120,
+        image: null,
+        sound: null,
+      });
+      const answers = [data.answer(photos.id, ida.id, { mediaUrl: '/media/a.jpg' })];
+      const as = (memberId: MemberId) =>
+        presenter.present(photos, { kind: 'member', memberId }, members, answers, after);
+
+      expect(as(kari.id)).toMatchObject({ revealed: true, canAnswer: true });
+      expect(as(ida.id)).toMatchObject({ revealed: true, canAnswer: false });
+    });
   });
 
   describe('a telephone chain', () => {

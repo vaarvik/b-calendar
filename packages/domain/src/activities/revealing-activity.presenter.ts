@@ -103,7 +103,9 @@ export class RevealingActivityPresenter implements ActivityPresenter {
               at: revealed || viewer.kind === 'giver' ? meetupAt : null,
             },
       revealed,
-      canAnswer: myRole !== null && !revealed,
+      // A photo that comes late is still welcome, marked late; one already in stays as it is.
+      canAnswer:
+        myRole !== null && (!revealed || (activity.kind === 'photo' && mine === undefined)),
       role: myRole === 'answer' || myRole === 'guess' ? myRole : null,
       answerGroup: activity.kind === 'choice' ? activity.answerGroup : null,
       options:

@@ -148,7 +148,7 @@ UI copy uses the Norwegian in brackets.
   loved door or comment is pushed once (`ReactionDigestDecider`, marked before it is sent).
 - **Activity** (aktivitet): what everyone does behind a door (`DoorActivitySettings`): a choice
   (poll, quiz, follow the herd, team vote by member **groups**), a guess (written answer), a photo
-  (like BeReal) or a pair message (each member writes to the one `PairMatcher` gives them). Answers
+  (like BeReal; a member without one can still add it after the reveal, marked late) or a pair message (each member writes to the one `PairMatcher` gives them). Answers
   stay hidden until the reveal (`revealAfterMinutes` after opening), announced once by push; a
   riddle photo clears up and a riddle sound plays longer until then. A **meetup** (avtale) is a
   choice between times of day: from the reveal everyone sees the time most voted for
