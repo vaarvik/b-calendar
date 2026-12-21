@@ -58,7 +58,7 @@ export interface RecipientCopy {
   readonly searchGifs: string;
   readonly noGifs: string;
   readonly activity: ActivityCopy;
-  /** Over a door's song. */
+  /** Over a door's sound: a song or any clip. */
   readonly songForYou: string;
   readonly openLink: string;
   readonly notifyTitle: string;
@@ -215,7 +215,7 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     countdownDone: 'Nå! 🎉',
     listen: 'Hør',
     pause: 'Pause',
-    songForYou: 'En sang til deg',
+    songForYou: 'Hør på dette',
     comments: 'Kommentarer',
     noComments: 'Ingen kommentarer ennå. Bli den første!',
     writeComment: 'Skriv en kommentar …',
@@ -399,7 +399,7 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
     countdownDone: 'Now! 🎉',
     listen: 'Listen',
     pause: 'Pause',
-    songForYou: 'A song for you',
+    songForYou: 'Listen to this',
     comments: 'Comments',
     noComments: 'No comments yet. Be the first!',
     writeComment: 'Write a comment …',
