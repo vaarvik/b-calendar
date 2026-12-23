@@ -30,6 +30,8 @@ export interface PhotoReactions {
     ((answerId: string, emoji: ReactionEmoji) => Promise<DoorReactionsResponseDto>) | null;
 }
 const KNOWN = new Set(Object.keys(ICONS));
+/** The kinds whose sent answer shows as a receipt; a telephone step has its own flow. */
+const RECEIPT = new Set(['choice', 'pair', 'photo', 'guess']);
 
 interface ActivityCardProps {
   readonly load: () => Promise<ActivityViewDto>;
@@ -79,6 +81,12 @@ export function ActivityCard({
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // Changing an answer already sent: the form instead of the receipt.
+  const [editing, setEditing] = useState(false);
+  // Just sent: the receipt pops in.
+  const [fresh, setFresh] = useState(false);
+  // The option being sent, which spins.
+  const [pending, setPending] = useState<string | null>(null);
 
   useEffect(() => {
     load().then(
@@ -132,16 +140,34 @@ export function ActivityCard({
     setBusy(true);
     setError(null);
     answer(body)
-      .then(setView, () => {
-        setError(copy.failed);
-      })
+      .then(
+        (next) => {
+          setView(next);
+          setEditing(false);
+          setFresh(true);
+          setAttached(null);
+        },
+        () => {
+          setError(copy.failed);
+        },
+      )
       .finally(() => {
         setBusy(false);
+        setPending(null);
       });
   };
   const canAnswer = view.canAnswer && answer !== null;
   const results = view.results;
   const top = Math.max(1, ...(results?.tally.map((entry) => entry.count) ?? [0]));
+  const mine = view.mine;
+  // Once sent, the answer shows as a receipt, with a way to change it until the reveal.
+  const receipt = mine !== null && results === null && !editing && RECEIPT.has(view.kind);
+  const sendLabel = busy ? copy.sending : copy.send;
+  const toComments = () => {
+    const comments = document.querySelector('.comments');
+    comments?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    comments?.querySelector<HTMLElement>('textarea, input')?.focus({ preventScroll: true });
+  };
 
   return (
     <section
@@ -211,16 +237,62 @@ export function ActivityCard({
         <p className="activity__role">{madeByYou ? copy.madeByYou : copy.notAsked}</p>
       )}
 
-      {view.kind === 'choice' && results === null && (
+      {receipt && (
+        <div className={`receipt${fresh ? ' receipt--fresh' : ''}`} role="status">
+          <p className="receipt__title">
+            <span className="receipt__tick" aria-hidden="true">
+              ✓
+            </span>
+            {view.kind === 'photo'
+              ? copy.receiptPhoto
+              : view.kind === 'pair'
+                ? copy.receiptPair(view.pairedWith)
+                : view.kind === 'guess'
+                  ? copy.receiptGuess
+                  : copy.receiptChoice}
+          </p>
+          {mine.mediaUrl !== null && <img className="receipt__photo" src={mine.mediaUrl} alt="" />}
+          {mine.choice !== null && <p className="receipt__answer">{mine.choice}</p>}
+          {mine.text !== null && (
+            <p className="receipt__answer">
+              {view.kind === 'guess' ? `«${mine.text}»` : mine.text}
+            </p>
+          )}
+          {canAnswer && <p className="receipt__note">{copy.changeUntil}</p>}
+          <div className="receipt__actions">
+            {canAnswer && (
+              <button
+                type="button"
+                className="button button--ghost button--small"
+                onClick={() => {
+                  setText(mine.text ?? '');
+                  setAttached(view.kind === 'pair' ? mine.mediaUrl : null);
+                  setFresh(false);
+                  setEditing(true);
+                }}
+              >
+                {view.kind === 'photo' ? copy.retake : copy.change}
+              </button>
+            )}
+            <button type="button" className="button button--small" onClick={toComments}>
+              {copy.toComments} ↓
+            </button>
+          </div>
+        </div>
+      )}
+
+      {view.kind === 'choice' && results === null && !receipt && (
         <div className="activity__options">
           {view.options.map((option) => (
             <button
               key={option}
               type="button"
-              className={`activity__option${view.mine?.choice === option ? ' activity__option--mine' : ''}`}
+              className={`activity__option${view.mine?.choice === option ? ' activity__option--mine' : ''}${pending === option ? ' activity__option--pending' : ''}`}
               disabled={!canAnswer || busy}
               aria-pressed={view.mine?.choice === option}
+              aria-busy={pending === option}
               onClick={() => {
+                setPending(option);
                 send({ choice: option });
               }}
             >
@@ -228,9 +300,6 @@ export function ActivityCard({
             </button>
           ))}
         </div>
-      )}
-      {view.kind === 'choice' && results === null && view.mine !== null && canAnswer && (
-        <p className="activity__hint">{copy.changeUntil}</p>
       )}
 
       {view.kind === 'choice' && results !== null && (
@@ -319,8 +388,12 @@ export function ActivityCard({
                   setText(event.target.value);
                 }}
               />
-              <button className="button" type="submit" disabled={busy || text.trim() === ''}>
-                {copy.send}
+              <button
+                className={`button${busy ? ' button--busy' : ''}`}
+                type="submit"
+                disabled={busy || text.trim() === ''}
+              >
+                {sendLabel}
               </button>
             </form>
           )}
@@ -354,6 +427,7 @@ export function ActivityCard({
 
       {(view.kind === 'photo' || view.telephone?.expects === 'photo') &&
         canAnswer &&
+        !receipt &&
         uploadPhoto !== null && (
           <div className="activity__camera">
             <PhotoPicker
@@ -361,7 +435,11 @@ export function ActivityCard({
               look="primary"
               facing={view.kind === 'photo' ? 'user' : 'environment'}
               cameraLabel={
-                uploading ? copy.uploading : view.mine === null ? copy.takePhoto : copy.retake
+                uploading || busy
+                  ? copy.uploading
+                  : view.mine === null
+                    ? copy.takePhoto
+                    : copy.retake
               }
               disabled={busy || uploading}
               onPick={(file) => {
@@ -381,14 +459,11 @@ export function ActivityCard({
             />
           </div>
         )}
-      {(view.kind === 'photo' || view.kind === 'telephone') &&
-        results === null &&
-        view.mine?.mediaUrl != null && (
-          <figure className="activity__mine">
-            <img src={view.mine.mediaUrl} alt="" />
-            <figcaption>{copy.yourPhoto}</figcaption>
-          </figure>
-        )}
+      {view.kind === 'telephone' && results === null && view.mine?.mediaUrl != null && (
+        <figure className="activity__mine">
+          <img src={view.mine.mediaUrl} alt="" />
+        </figure>
+      )}
       {view.kind === 'photo' && results === null && (
         <div className="activity__hidden" aria-hidden="true">
           {Array.from(
@@ -431,7 +506,7 @@ export function ActivityCard({
         </div>
       )}
 
-      {view.kind === 'guess' && canAnswer && (
+      {view.kind === 'guess' && canAnswer && !receipt && (
         <form
           className="activity__guess"
           onSubmit={(event) => {
@@ -450,13 +525,14 @@ export function ActivityCard({
               setText(event.target.value);
             }}
           />
-          <button className="button" type="submit" disabled={busy || text.trim() === ''}>
-            {copy.send}
+          <button
+            className={`button${busy ? ' button--busy' : ''}`}
+            type="submit"
+            disabled={busy || text.trim() === ''}
+          >
+            {sendLabel}
           </button>
         </form>
-      )}
-      {view.kind === 'guess' && results === null && view.mine?.text != null && (
-        <p className="activity__hint">{copy.guessed(view.mine.text)}</p>
       )}
       {view.kind === 'guess' && results !== null && (
         <>
@@ -477,7 +553,7 @@ export function ActivityCard({
         </>
       )}
 
-      {view.kind === 'pair' && canAnswer && (
+      {view.kind === 'pair' && canAnswer && !receipt && (
         <form
           className="activity__write"
           onSubmit={(event) => {
@@ -545,11 +621,11 @@ export function ActivityCard({
               </button>
             )}
             <button
-              className="button"
+              className={`button${busy ? ' button--busy' : ''}`}
               type="submit"
               disabled={busy || uploading || (text.trim() === '' && attached === null)}
             >
-              {copy.send}
+              {uploading ? copy.uploading : sendLabel}
             </button>
           </div>
           {pickingGif && searchGifs !== null && (
@@ -567,9 +643,6 @@ export function ActivityCard({
           )}
         </form>
       )}
-      {view.kind === 'pair' && view.mine !== null && canAnswer && (
-        <p className="activity__hint">{copy.sent}</p>
-      )}
       {view.received.map((message, index) => (
         <blockquote className="activity__letter" key={index}>
           <span className="activity__from">{copy.from(message.from)}</span>
@@ -584,6 +657,17 @@ export function ActivityCard({
           {message.text}
         </blockquote>
       ))}
+      {editing && results === null && (
+        <button
+          type="button"
+          className="activity__keep"
+          onClick={() => {
+            setEditing(false);
+          }}
+        >
+          {copy.keep}
+        </button>
+      )}
       {error !== null && <p className="error">{error}</p>}
     </section>
   );

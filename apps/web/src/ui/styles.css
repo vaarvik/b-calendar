@@ -2050,6 +2050,135 @@ button {
   opacity: 1;
 }
 
+/* Working: a small spinner after the label. */
+.button--busy::after,
+.activity__option--pending::after {
+  content: '';
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+.activity__option--pending {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  opacity: 1;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* What a member sent, once it is in. */
+.receipt {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid rgba(127, 209, 199, 0.45);
+  border-radius: var(--radius);
+  background: rgba(127, 209, 199, 0.1);
+}
+
+.receipt--fresh {
+  animation: receipt-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+.receipt--fresh .receipt__tick {
+  animation: receipt-tick 0.6s 0.15s cubic-bezier(0.2, 0.9, 0.3, 1.5) both;
+}
+
+.receipt__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.receipt__tick {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #7fd1c7;
+  color: #10302b;
+  font-size: 1rem;
+}
+
+.receipt__photo {
+  width: 100%;
+  max-height: 360px;
+  border-radius: 14px;
+  object-fit: cover;
+}
+
+.receipt__answer {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-strong);
+  font-weight: 600;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.receipt__note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.receipt__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.activity__keep {
+  justify-self: start;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@keyframes receipt-in {
+  from {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+}
+
+@keyframes receipt-tick {
+  from {
+    transform: scale(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .receipt--fresh,
+  .receipt--fresh .receipt__tick,
+  .button--busy::after,
+  .activity__option--pending::after {
+    animation: none;
+  }
+}
+
 .activity__tally {
   display: grid;
   gap: 8px;

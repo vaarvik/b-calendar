@@ -155,6 +155,7 @@ export interface ActivityCopy {
   readonly notAsked: string;
   /** On a quiz or guess this member made: they know the answer. */
   readonly madeByYou: string;
+  /** Under a receipt while the answer can still be changed. */
   readonly changeUntil: string;
   /** The play button of a sound riddle, with how much of it plays now. */
   readonly playSeconds: (seconds: number) => string;
@@ -168,7 +169,17 @@ export interface ActivityCopy {
   readonly meetupJoin: string;
   readonly writeHere: string;
   readonly send: string;
-  readonly sent: string;
+  /** On a button while it works. */
+  readonly sending: string;
+  /** The receipt over what a member sent, by kind. */
+  readonly receiptPhoto: string;
+  readonly receiptPair: (to: string | null) => string;
+  readonly receiptChoice: string;
+  readonly receiptGuess: string;
+  readonly change: string;
+  /** Back to the receipt without changing anything. */
+  readonly keep: string;
+  readonly toComments: string;
   readonly from: (name: string | null) => string;
   readonly to: (from: string, to: string) => string;
   readonly loneWolves: (names: string) => string;
@@ -180,7 +191,6 @@ export interface ActivityCopy {
   readonly failed: string;
   readonly takePhoto: string;
   readonly retake: string;
-  readonly yourPhoto: string;
   readonly late: string;
   readonly uploading: string;
   readonly yourGuess: string;
@@ -328,7 +338,7 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       guessFor: (group) => `Gjett hva ${group} svarte.`,
       notAsked: 'Denne gangen er det de andre som svarer. Følg med!',
       madeByYou: 'Du laget denne, så du vet svaret. Følg med på hvordan de andre gjetter!',
-      changeUntil: 'Du kan ombestemme deg helt til svarene kommer.',
+      changeUntil: 'Du kan endre helt til svarene kommer.',
       playSeconds: (seconds) => `Spill av ${String(seconds)} sek`,
       playAll: 'Spill hele',
       soundGrows: 'Klippet blir lengre utover dagen.',
@@ -338,7 +348,14 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       meetupJoin: 'Bli med',
       writeHere: 'Skriv her …',
       send: 'Send',
-      sent: 'Sendt ✓ Du kan endre den til svarene kommer.',
+      sending: 'Sender …',
+      receiptPhoto: 'Bildet ditt er med',
+      receiptPair: (to) => (to === null ? 'Sendt' : `Sendt til ${to}`),
+      receiptChoice: 'Svaret ditt er lagret',
+      receiptGuess: 'Gjetningen din er lagret',
+      change: 'Endre',
+      keep: 'Avbryt',
+      toComments: 'Skriv en kommentar',
       from: (name) => (name === null ? 'Fra noen 🤫' : `Fra ${name}`),
       to: (from, to) => `${from} → ${to}`,
       loneWolves: (names) => `Ensom ulv: ${names}`,
@@ -350,7 +367,6 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       failed: 'Svaret ble ikke sendt. Prøv igjen.',
       takePhoto: 'Ta bilde nå',
       retake: 'Ta nytt',
-      yourPhoto: 'Ditt bilde. De andre ser det ved avsløringen.',
       late: 'for sent',
       uploading: 'Laster opp …',
       yourGuess: 'Ditt gjett …',
@@ -513,7 +529,7 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       guessFor: (group) => `Guess what ${group} answered.`,
       notAsked: 'This time the others answer. Stay tuned!',
       madeByYou: 'You made this one, so you know the answer. Watch how the others guess!',
-      changeUntil: 'You can change your mind until the answers come out.',
+      changeUntil: 'You can change it until the answers come out.',
       playSeconds: (seconds) => `Play ${String(seconds)} s`,
       playAll: 'Play it all',
       soundGrows: 'The clip gets longer through the day.',
@@ -523,7 +539,14 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       meetupJoin: 'Join',
       writeHere: 'Write here …',
       send: 'Send',
-      sent: 'Sent ✓ You can change it until the answers come out.',
+      sending: 'Sending …',
+      receiptPhoto: 'Your photo is in',
+      receiptPair: (to) => (to === null ? 'Sent' : `Sent to ${to}`),
+      receiptChoice: 'Your answer is saved',
+      receiptGuess: 'Your guess is saved',
+      change: 'Change',
+      keep: 'Cancel',
+      toComments: 'Write a comment',
       from: (name) => (name === null ? 'From someone 🤫' : `From ${name}`),
       to: (from, to) => `${from} → ${to}`,
       loneWolves: (names) => `Lone wolf: ${names}`,
@@ -535,7 +558,6 @@ export const RECIPIENT_COPY: Readonly<Record<CalendarLocale, RecipientCopy>> = {
       failed: 'The answer was not sent. Try again.',
       takePhoto: 'Take a photo now',
       retake: 'Retake',
-      yourPhoto: 'Your photo. The others see it at the reveal.',
       late: 'late',
       uploading: 'Uploading …',
       yourGuess: 'Your guess …',
